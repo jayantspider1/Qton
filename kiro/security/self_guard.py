@@ -7,7 +7,9 @@ again after it and at the end of the task. Anything that changed is put back, an
 import time
 from pathlib import Path
 
-WATCHED_FOLDERS = ("kiro", "ui", "config", "tests")
+from .permissions import is_under
+
+WATCHED_FOLDERS = ("kiro", "ui", "config", "tests", "benchmarks")
 WATCHED_SUFFIXES = (".py", ".bat", ".ps1", ".txt", ".json")       # files next to main.py
 
 
@@ -22,11 +24,15 @@ class SelfGuard:
         for name in WATCHED_FOLDERS:
             folder = self.app_dir / name
             if folder.is_dir():
-                yield from (p for p in folder.rglob("*") if p.is_file())
+                yield from (p for p in folder.rglob("*") if p.is_file() and not self._report(p))
         if self.app_dir.is_dir():
             yield from (p for p in self.app_dir.iterdir() if p.is_file() and p.suffix.lower() in WATCHED_SUFFIXES)
         if self.settings_path.is_file():
             yield self.settings_path
+
+    def _report(self, p: Path) -> bool:
+        """Benchmark reports are results, not program code: a benchmark may write one while KIRO works."""
+        return is_under(p, self.app_dir / "benchmarks" / "reports")
 
     @staticmethod
     def _cache(p: Path) -> bool:

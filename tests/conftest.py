@@ -1,10 +1,13 @@
 """Test setup: point KIRO's data and workspace at a temporary folder BEFORE kiro is imported."""
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
 
 _TMP = Path(tempfile.mkdtemp(prefix="kiro_test_"))
+atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
 os.environ["KIRO_DATA_DIR"] = str(_TMP / "data")
 os.environ["KIRO_WORKSPACE"] = str(_TMP / "workspace")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))

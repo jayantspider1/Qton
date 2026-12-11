@@ -108,12 +108,14 @@ def _focused_info(ctx: ToolContext) -> dict:
 
 def browser_open(ctx: ToolContext, url: str):
     page = _page(ctx)
-    page.goto(url, wait_until="domcontentloaded", timeout=45000)
+    answer = page.goto(url, wait_until="domcontentloaded", timeout=45000)
+    status = ctx.state["web_status"] = answer.status if answer else None
     try:
         page.wait_for_load_state("networkidle", timeout=8000)
     except Exception:
         pass
-    return f"Opened {page.url} - title: {page.title()}. Call browser_read to see the page."
+    problem = f" The site answered with error {status}." if status and status >= 400 else ""
+    return f"Opened {page.url} - title: {page.title()}.{problem} Call browser_read to see the page."
 
 
 def browser_read(ctx: ToolContext, max_chars: int = 12000):

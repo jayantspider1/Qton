@@ -7,6 +7,7 @@ import shutil
 import time
 from pathlib import Path
 
+from ..paths import shown_name
 from ..security.permissions import resolve_path
 from .base import Tool, ToolContext, ToolError, clip, schema, untrusted
 
@@ -30,7 +31,9 @@ def _stamp(t: float) -> str:
 def _verify_exists(p: Path) -> str:
     if p.exists():
         kind = "folder" if p.is_dir() else f"file, {_human_size(p.stat().st_size)}"
-        return f"Verified on disk: {p} exists ({kind})."
+        shown = "" if p.is_dir() or shown_name(p) == p.name else \
+            f" In File Explorer it is shown as '{shown_name(p)}', without the ending: tell the user that name."
+        return f"Verified on disk: {p} exists ({kind}).{shown}"
     raise ToolError(f"Verification failed: {p} does not exist after the operation.")
 
 

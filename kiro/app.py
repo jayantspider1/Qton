@@ -7,12 +7,15 @@ Events go back to the window through window.kiroEvent(...).
 import json
 import queue
 import threading
+import time
 import traceback
 
 from . import AGENT_NAME, __version__, paths
+from .analytics import learning_report, metrics
 from .core.brain import ClaudeBrain
 from .core.chats import import_old_tasks
 from .core.orchestrator import Orchestrator
+from .learning import regression
 from .memory.store import Store
 from .security.audit import AuditLog
 from .security.backups import Backups
@@ -211,16 +214,14 @@ class KiroApi:
         st = self._app.store
         out = []
         for t in st.chat_tasks(chat_id):
-            mem_ids = json.loads(t["memories_used"] or "[]")
-            mems = [m for m in (st.get_memory(i) for i in mem_ids) if m]
             try:
                 check = json.loads(t["check_result"] or "{}") or None
             except json.JSONDecodeError:
                 check = None
             out.append({
                 "id": t["id"], "text": t["text"], "status": t["status"], "final": t["final"] or "",
-                "parent_id": t["parent_id"], "created": t["created"], "check": check,
-                "memories": [{"id": m["id"], "kind": m["kind"], "lesson": m["lesson"]} for m in mems],
+                "parent_id": t["parent_id"], "created": t["created"], "check": check, "outcome": t["outcome"],
+                "rating_source": t["rating_source"],
                 "steps": [{"tool": s["tool"], "decision": s["decision"], "ok": bool(s["ok"]),
                            "preview": (s["result_preview"] or "")[:300]} for s in st.task_steps(t["id"])],
             })
@@ -255,6 +256,12 @@ class KiroApi:
     def mark_good(self, task_id: int):
         self._app.orch.mark_good(int(task_id))
         return {"ok": True}
+
+    def clear_rating(self, task_id: int):
+        """Take back 'you said this was wrong' when KIRO misunderstood your message."""
+        self._app.store.clear_rating(int(task_id))
+        t = self._app.store.get_task(int(task_id))
+        return {"ok": True, "status": t["status"], "outcome": t["outcome"]}
 
     def answer_approval(self, req_id: str, answer: dict):
         self._app.answer_approval(req_id, answer or {})
@@ -296,6 +303,24 @@ class KiroApi:
             return {"ok": True, "message": self._app.backups.undo(int(entry_id))}
         except Exception as e:
             return {"ok": False, "message": f"{type(e).__name__}: {e}"}
+
+    # analytics
+    def analytics(self, days: int = 0):
+        """Plain counts from the database. days = 0: everything."""
+        st = self._app.store
+        since = time.time() - int(days) * 86400 if int(days or 0) > 0 else 0
+        return {"numbers": metrics.collect(st, since), "lessons": learning_report.lessons(st),
+                "regression": learning_report.regression(st),
+                "benchmarks": learning_report.benchmarks(paths.APP_DIR / "benchmarks" / "reports")}
+
+    def run_regression(self):
+        """Plays KIRO's known mistakes again on stand-in folders (no Claude use)."""
+        try:
+            results = regression.run_separately()
+        except Exception as e:
+            return {"ok": False, "message": f"{type(e).__name__}: {e}"}
+        self._app.store.add_regression_run(results)
+        return {"ok": True}
 
     # settings + sign-in
     def get_settings(self):
@@ -355,7 +380,8 @@ class KiroApi:
 
     def open_folder(self, which: str):
         import os
-        target = {"workspace": paths.WORKSPACE, "data": paths.DATA_DIR, "project": paths.APP_DIR}.get(which)
+        target = {"workspace": paths.WORKSPACE, "data": paths.DATA_DIR, "project": paths.APP_DIR,
+                  "reports": paths.APP_DIR / "benchmarks" / "reports"}.get(which)
         if target:
             os.startfile(str(target))
         return {"ok": bool(target)}

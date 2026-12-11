@@ -68,13 +68,16 @@ def _read(f) -> str:
 
 
 def run(args: list[str], *, cwd: str, timeout: float, stop: threading.Event | None = None,
-        env: dict | None = None) -> Result:
+        env: dict | None = None, typed: str = "") -> Result:
+    """typed: text the program gets as if you typed it."""
     suspended, no_window = 0x4, getattr(subprocess, "CREATE_NO_WINDOW", 0)
     # Output goes to temporary files: with pipes KIRO would wait for every program that still holds the pipe.
-    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err, tempfile.TemporaryFile() as into:
+        into.write(typed.encode("utf-8"))
+        into.seek(0)
         job = Job()
         try:
-            p = subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, env=env,
+            p = subprocess.Popen(args, cwd=cwd, stdin=into if typed else subprocess.DEVNULL, stdout=out, stderr=err, env=env,
                                  creationflags=no_window | suspended)
             try:
                 job.add(int(p._handle))             # before it runs its first instruction

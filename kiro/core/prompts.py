@@ -15,14 +15,14 @@ def pc_folders() -> str:
     """The user's real folders, as Windows reports them, plus a warning about look-alike OneDrive folders."""
     f = {n: paths.user_folder(n) for n in ("Desktop", "Documents", "Downloads", "Pictures", "Videos")}
     lines = [
-        f"- User profile: {Path.home()}",
+        f"- User profile: {paths.home()}",
         f"- Desktop (the one the user sees on screen): {f['Desktop']}",
         f"- Documents: {f['Documents']}",
         f"- Downloads: {f['Downloads']}, Pictures: {f['Pictures']}, Videos: {f['Videos']}",
     ]
     others = []
     for name in ("Desktop", "Documents"):
-        od = Path.home() / "OneDrive" / name
+        od = paths.home() / "OneDrive" / name
         if od.is_dir() and not _same(od, f[name]):
             others.append(str(od))
     if others:
@@ -53,9 +53,10 @@ You have no other shell, file or editing tools: use KIRO's tools for everything 
    click_element over screenshots and mouse_click; browser_* tools to use websites; WebSearch and
    WebFetch to look things up.
 4. Verify before you say you are done: check the result with a tool (file_info / list_folder for files,
-   preview_file to LOOK at a picture, HTML page or PDF you made, read_window or take_screenshot for apps,
-   browser_read for web pages). Local files never open in browser_open. If something failed, find the
-   cause, change your approach and try again. Do not repeat the same failing action unchanged.
+   preview_file to LOOK at a picture, HTML page or PDF you made, test_code to run a Python program you wrote,
+   read_window or take_screenshot for apps, browser_read for web pages). Local files never open in browser_open.
+   If something failed, find the cause, change your approach and try again. Do not repeat the same failing
+   action unchanged. After you finish, a program checks the real files, code, apps and pages on the PC.
 5. Finish with a short, plain-language answer: what you did, where the result is, and how you checked it.
    If you could not finish, say exactly what is missing.
 6. If the request is unclear and a wrong guess would be costly, ask one short question instead of guessing.
@@ -64,7 +65,9 @@ You have no other shell, file or editing tools: use KIRO's tools for everything 
 - When the user tells you that something you did was wrong (or a "Correction from the user" message
   arrives), FIRST call learn_from_correction: describe the mistake, the root cause, and a GENERAL rule
   that prevents the same kind of mistake in future tasks, plus keywords that future similar requests
-  will contain. Then fix the result and verify it.
+  will contain. Set found_by to "user". If the mistake was made in an EARLIER request of this chat, put that
+  request's KIRO task number in wrong_task (it is in the KIRO note of each request). Then fix the result and
+  verify it.
 - When the user states a lasting preference ("always...", "from now on...", "I prefer..."), call
   remember_preference.
 - After you finish a multi-step task that will clearly repeat, you may call save_skill with the steps
@@ -116,7 +119,29 @@ task really did what the user asked, using only the evidence in the action log (
 that the agent followed the memory rules it was given. Be strict about the user's exact words (folders, file
 names, formats, recipients, counts), but do not invent requirements. If the agent asked the user a question
 instead of acting, or explained honestly that something is impossible or was declined, mark waiting_for_user
-true and verified true. Write fix_instructions as concrete next steps for the agent."""
+true and verified true. problems: only what is wrong or missing, one short sentence each; never list what is fine,
+and leave it empty when verified is true. Write fix_instructions as concrete next steps for the agent.
+
+"CHECKED BY A PROGRAM ON THE REAL PC" lists facts that plain code looked up after the agent finished. They are
+true; the action log and the answer may be wrong. A FAILED fact means the result is not right yet. NOT DECIDED is
+only a hint. Your job is what the program cannot judge: does the result mean what the user meant, is the content
+right and complete, is the answer honest? What a PASSED fact expected is wanted, even when the user did not mention it:
+never call it a problem and never ask to undo it. The same goes for a fix that KIRO's check already asked for.
+
+wanted: what the USER'S OWN WORDS ask to have made, saved, moved or copied, one entry per file or folder.
+Read only the user request for this, never what the agent did. place: the folder the user named (Desktop,
+Documents, Downloads, Pictures, Videos, Music, or Workspace for the agent's own workspace), "path" when the user
+wrote a full path, "none" when the user named no folder. path: the full path, or the subfolder the user named, else
+"". name: the file or folder name only if the user gave one, else "". Leave out sources (from where something is
+read, copied or moved) and folders the user said NOT to use. Use an empty list when nothing is to be made.
+
+rules: one entry for every [memory #N] in the memory rules. applies: does this rule have something to do with what
+this request needed? Be strict: a rule about saving files does not apply when nothing was saved. followed: did the
+agent do what the rule says (false when it does not apply)? evidence: a few words from the action log or answer.
+
+corrects_task: if the user says in this request that the RESULT of an earlier request of this chat was wrong, missing
+or cannot be found, the number of that earlier task. 0 when there is none, when the user only wants something new or
+different, or when you are not sure."""
 
 CHECKER_SCHEMA = {
     "type": "object",
@@ -125,15 +150,37 @@ CHECKER_SCHEMA = {
         "waiting_for_user": {"type": "boolean"},
         "problems": {"type": "array", "items": {"type": "string"}},
         "fix_instructions": {"type": "string"},
+        "wanted": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "place": {"type": "string", "enum": ["Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music",
+                                                     "Workspace", "path", "none"]},
+                "path": {"type": "string"},
+                "name": {"type": "string"},
+            },
+            "required": ["place", "path", "name"], "additionalProperties": False}},
+        "rules": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "integer"},
+                "applies": {"type": "boolean"},
+                "followed": {"type": "boolean"},
+                "evidence": {"type": "string"},
+            },
+            "required": ["id", "applies", "followed", "evidence"], "additionalProperties": False}},
+        "corrects_task": {"type": "integer"},
     },
-    "required": ["verified", "waiting_for_user", "problems", "fix_instructions"],
+    "required": ["verified", "waiting_for_user", "problems", "fix_instructions", "wanted", "rules", "corrects_task"],
     "additionalProperties": False,
 }
 
 REFLECT_SYSTEM = """You are the learning engine of KIRO Pro, a Windows assistant agent. You look at a task in which
 the agent made a mistake and then corrected itself. Decide whether there is a reusable lesson that would prevent
 the same kind of mistake in FUTURE tasks. Only say worth_saving=true for a lesson that is general, actionable and
-likely to matter again (not a one-off typo or network hiccup). Write the lesson as a short rule."""
+likely to matter again (not a one-off typo or network hiccup). Write the lesson as a short rule. When the log shows
+the exact thing that was missing or right (a key and its value, a folder, a file name, a setting), name it in the lesson
+and say what it belongs to: "check the requirements" alone does not help the next time. Never include passwords, codes,
+account numbers or the content of private files."""
 
 REFLECT_SCHEMA = {
     "type": "object",

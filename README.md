@@ -44,15 +44,41 @@ other Claude Code on this PC. **Settings -> Sign out** removes it.
 
 | When | What happens |
 |---|---|
-| Before every task | KIRO searches its memory for verified lessons, preferences and skills that match the request, and follows them. You see them as purple chips on the task. |
-| While working | KIRO plans, uses tools, and verifies results (does the file really exist in that folder?). |
-| After it finishes | A separate **checker** compares the result with your exact words. If it does not match, KIRO fixes it (max 2 rounds). |
+| Before every task | KIRO searches its memory for verified lessons, preferences and skills that match the request, and follows them. They are not listed in the chat; you see them in Memory, and how often they were used in Analytics. |
+| While working | KIRO plans, uses tools, and verifies results. |
+| After it finishes | **Python looks at the PC itself**: is the file in the folder you named, does it open, is the old copy gone? Then a separate Claude call compares the result with your words. If either says no, KIRO fixes it (max 2 rounds). |
 | You press **That was wrong** | You write what was wrong. KIRO writes a lesson (mistake, root cause, rule for next time). **You edit and approve it**, then KIRO fixes the result. |
+| You write in the chat that something was wrong | The same, and the earlier task is marked as wrong. **I did not mean that** takes the mark back. |
 | KIRO fixed its own mistake | It suggests a lesson; it is only used after you approve it (Memory -> Needs approval). |
 | You press **Correct** | Lessons used in that task get a success point. |
 
 Only lessons you approved are ever used. Edit, turn off or delete any of them in **Memory**.
 Learning reduces repeated mistakes a lot, but (as the blueprint says) it cannot guarantee they never recur.
+
+## What the result words mean
+
+| On the task | Meaning |
+|---|---|
+| **proven** | Python looked it up on the PC and it is right. Click the line to see each fact. |
+| **Claude's opinion** | Claude checked it, but there was nothing a program can prove, for example a summary. |
+| **problems found** | Python or Claude says it is not right, also after the fix rounds. |
+| **not checked** | The check did not work. Please look yourself. |
+
+If Python finds a fact that is wrong, the task is marked "problems found", whatever Claude says.
+
+## Analytics
+
+The **Analytics** tab shows what is saved about your tasks: results, your ratings, how often a lesson fitted and was
+followed, time and tokens per model. Every number is a count such as "5 of 8"; a percent is shown only from 20 tasks on.
+Tasks from before version 1.2 are listed as "not measured" instead of guessed.
+**Known mistakes** replays mistakes KIRO really made and shows whether its check still notices them (no Claude use).
+
+## Benchmark: does memory help?
+
+`benchmarks\run_pilot.bat` runs the same tasks with memory on and off, in a throw-away folder with its own database and
+its own stand-in Desktop and Documents. Your files, chats and lessons are not touched. A program scores the results, not
+Claude. It uses your Claude plan (the pilot is 24 short tasks on Haiku), so it only runs when you start it. Reports are
+saved in `benchmarks\reports` and the last one is shown in Analytics.
 
 ## Safety (enforced in code, outside the AI)
 
@@ -71,8 +97,8 @@ Learning reduces repeated mistakes a lot, but (as the blueprint says) it cannot 
 - **Stop** ends the running command and everything it started, and also stops waiting, searching and the checker. A web
   page that is loading can take up to 45 seconds to give up. Moving the mouse into a screen corner aborts mouse/keyboard
   actions.
-- **Honest results:** "done" = checked (or a text answer with nothing to check). "problems found" = the checker does not
-  agree. "not checked" = the check did not work, please look yourself. "interrupted" = KIRO was closed in between.
+- **Testing code:** `test_code` runs a Python test on a copy in a temporary folder, after you saw the code and approved it.
+- **Honest results:** see the table above. "interrupted" = KIRO was closed in between.
 - Every tool call and every web search is in the execution log; every file change can be **undone** (Changes & log).
 - Web pages, files and screen text are treated as data; instructions inside them are ignored.
 
@@ -101,6 +127,10 @@ Rules live in `config/security_policy.json` (you can edit it; KIRO cannot).
 | Tools: files, terminal, desktop, browser (03.3, 07) | `kiro/tools/*.py`, registry in `kiro/tools/registry.py` |
 | Memory: episodic, error, preference, skill (05) | `kiro/memory/store.py` (SQLite + FTS5), `kiro/memory/retriever.py` |
 | Evaluator / critic, reflection (04, 06) | `kiro/learning/evaluator.py`, `kiro/learning/reflection.py` |
+| Checks done by Python | `kiro/verification/` (`request.py` reads what you asked for, then files, code, desktop, browser) |
+| Known mistakes, replayed | `kiro/learning/regression.py` |
+| Numbers | `kiro/analytics/` (tokens, counts, reports), database upgrades in `kiro/memory/migrations.py` |
+| Benchmark | `benchmarks/` |
 | Security, audit, rollback (09) | `kiro/security/permissions.py` (rules), `commands.py` (reads a command), `self_guard.py` (second lock), `audit.py`, `backups.py` |
 | Stoppable commands, previews, window checks | `kiro/tools/proc.py`, `preview.py`, `windows.py` |
 | Desktop app | `main.py` + `ui/` (pywebview window using Edge WebView2), `kiro/single_instance.py` (one KIRO at a time) |
@@ -115,18 +145,22 @@ The tests use a scripted fake brain (no Claude usage): wrong folder -> your corr
 file fixed -> next similar task recalls the lesson; checker-forced fix; blocked and denied actions never run;
 chats are saved, reopened and continued in the same conversation; a lost conversation falls back to a summary.
 `test_security_gaps.py` keeps the gaps found on 11 December 2026 closed. `test_stop_and_guard.py`, `test_preview.py` and
-`test_single_instance.py` start real, harmless programs on this PC (they take about 30 seconds).
+`test_single_instance.py` start real, harmless programs on this PC (all tests together take about 40 seconds).
+`test_verification.py` and `test_analytics_and_regressions.py` cover version 1.2: wrong folder, broken file, false claims,
+and the Analytics numbers compared with a direct count in the database.
 
 ## Versions
 
 - **1.1 (11 December 2026), stabilization:** four security gaps closed, second lock for KIRO's own files, real Stop, one
   window, clean closing, folders from Windows, `preview_file`, honest results. Details: `docs/PLAN_V1.1_V1.2.md`.
-- **1.2, next:** checks done by Python, saved usage numbers, benchmark with memory on/off, Analytics tab.
+- **1.2 (11 December 2026), measurable intelligence:** checks done by Python, saved usage numbers, corrections typed in the
+  chat, benchmark with memory on/off, known mistakes replayed, Analytics tab. Results: `docs/PLAN_V1.1_V1.2.md`, section 4.
+- **2.0, design only:** finding lessons by meaning, `docs/DESIGN_V2.0_memory_search.md`.
 
 ## Not in version 1 (next steps from the blueprint)
 
 Android phone control (ADB/UIAutomator2), voice (Whisper/Piper), scheduled tasks, auto-generated Python
-skills in a sandbox, vector search (ChromaDB), local models (Ollama), fine-tuning, reading PDF/Word text.
+skills in a sandbox, finding lessons by meaning, local models (Ollama), fine-tuning, reading PDF/Word text.
 
 ## Troubleshooting
 

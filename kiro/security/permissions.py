@@ -87,6 +87,22 @@ def network_or_device(raw) -> str:
     return "network" if s.startswith("\\\\") else ""
 
 
+def code_digest(script: Path, limit: int = 300) -> str:
+    """Fingerprint of a script AND the Python files next to it, because the script may import them. '' = too many."""
+    h, n = hashlib.sha256(script.read_bytes()), 0
+    for dirpath, dirs, names in os.walk(script.parent):
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__" and not d.startswith("."))
+        for name in sorted(names):
+            if name.lower().endswith((".py", ".pyw", ".pyd", ".pth")):
+                n += 1
+                if n > limit:
+                    return ""
+                p = Path(dirpath) / name
+                h.update(f"|{p.relative_to(script.parent)}|".encode())
+                h.update(p.read_bytes())
+    return h.hexdigest()
+
+
 class PermissionEngine:
     def __init__(self, settings, policy: dict, *, app_dir: Path | None = None, data_dir: Path | None = None,
                  workspace: Path | None = None):
@@ -395,7 +411,9 @@ class PermissionEngine:
             script = cwd / args[0] if args and not args[0].startswith("-") else None
             if script is None or not script.is_file():
                 return none
-            digest = hashlib.sha256(script.read_bytes()).hexdigest()
+            digest = code_digest(script)
+            if not digest:
+                return none
             return {"category": "command", "scope": f"{prog}|{_n(resolve_path(script))}|{digest}|{_n(cwd)}",
                     "grant_label": f"Allow '{script.name}' (unchanged) for this task"}
         sub_cmd = ""
@@ -405,6 +423,27 @@ class PermissionEngine:
             sub_cmd = " " + args[0].lower()
         return {"category": "command", "scope": f"{prog}{sub_cmd}|{_n(cwd)}",
                 "grant_label": f"Allow '{prog}{sub_cmd}' in '{cwd.name}' for this task"}
+
+    def check_test_code(self, args: dict) -> Verdict:
+        """Runs a Python file, so it needs the same approval as 'python file.py': for exactly this file content."""
+        raw = args.get("path", "")
+        v = self.check_read(raw)
+        p = resolve_path(raw)
+        title = f"Test run: {p}"
+        if v.level == BLOCK:
+            return v
+        if self._is_kiro_internal(p):
+            return Verdict(BLOCK, "this is KIRO's own program code.", title=title)
+        if p.suffix.lower() != ".py" or not p.is_file():
+            return Verdict(BLOCK, "only an existing Python file (.py) can be tested", title=title)
+        grant = {}
+        if v.level == AUTO:
+            digest = code_digest(p)
+            grant = {"category": "command", "scope": f"test|{_n(p)}|{digest}",
+                     "grant_label": f"Allow test runs of '{p.name}' (unchanged) for this task"} if digest else {}
+        return Verdict(ASK, "runs this Python program on a copy in a temporary folder. Your files there are not "
+                            "used, but the program itself can do what you can do: read its code first.",
+                       title=title, **grant)
 
     # ----- opening files and apps -----
     def check_open(self, raw_path) -> Verdict:
@@ -583,6 +622,8 @@ class PermissionEngine:
                            f"Delete (to Recycle Bin) {args.get('path')}")
         if tool == "run_command":
             return self.check_command(args.get("command", ""), args.get("working_folder", ""))
+        if tool == "test_code":
+            return self.check_test_code(args)
         if tool == "open_path":
             return self.check_open(args.get("path", ""))
         if tool == "open_app":
@@ -605,7 +646,8 @@ class PermissionEngine:
         if tool in ("browser_click", "browser_type", "browser_press", "browser_select"):
             return self.check_browser_action(tool, ctx)
         if tool == "learn_from_correction":
-            return Verdict(EXPLICIT, "KIRO wants to save a lesson. Check it, edit it if needed, then save.",
+            marks = f" This also marks task #{ctx['wrong_task']} as wrong." if ctx.get("wrong_task") else ""
+            return Verdict(EXPLICIT, "KIRO wants to save a lesson. Check it, edit it if needed, then save." + marks,
                            "", "Save a lesson")
         if tool == "remember_preference":
             return Verdict(EXPLICIT, "KIRO wants to remember a preference.", "", "Save a preference")

@@ -3,12 +3,15 @@ the worker-thread bridge, stop, sign-in status parsing, and model switching."""
 import asyncio
 import json
 import os
+import subprocess
 import threading
 from types import SimpleNamespace as NS
 
+import pytest
+
 from kiro import paths
 from kiro.core import brain as brain_mod
-from kiro.core.brain import ClaudeBrain, friendly_error, to_mcp_content
+from kiro.core.brain import BrainError, ClaudeBrain, friendly_error, to_mcp_content
 from kiro.tools.registry import Registry
 from test_learning_loop import FakeBrain, Harness, say
 
@@ -134,3 +137,66 @@ def test_model_switch_starts_new_chat(tmp_path, settings, policy):
     assert brain.new_chats == chats_before + 1
     assert [d for k, d in h.events if k == "notice"]
     assert h.orch.chat_model == "claude-sonnet-5-5"
+
+
+# ---------- the Claude program breaks off ----------
+def asking(monkeypatch, *answers):
+    """The SDK's query() with prepared answers: an exception, or the JSON Claude gives."""
+    import claude_agent_sdk as sdk
+    calls = []
+
+    async def query(*, prompt, options):
+        a = answers[len(calls)]
+        calls.append(prompt)
+        if isinstance(a, Exception):
+            raise a
+        yield sdk.ResultMessage(subtype="success", duration_ms=1, duration_api_ms=1, is_error=False, num_turns=1,
+                                session_id="s", structured_output=a, usage={"input_tokens": 5, "output_tokens": 2})
+    monkeypatch.setattr(sdk, "query", query)
+    return calls
+
+
+def test_a_broken_off_check_is_asked_once_more(settings, monkeypatch):
+    from claude_agent_sdk import ProcessError, ResultError
+    ended = ProcessError("Command failed", exit_code=129)
+    ask = dict(system="s", prompt="p", json_schema={})
+    b = ClaudeBrain(settings)
+    try:
+        calls = asking(monkeypatch, ended, {"verified": True})
+        assert b.structured(**ask) == {"verified": True} and calls == ["p", "p"]
+        assert len(b.take_usage()) == 1                           # only the try that gave an answer is counted
+        calls = asking(monkeypatch, ended, ended, {"verified": True})
+        with pytest.raises(BrainError, match="broke off twice .exit code 129"):
+            b.structured(**ask)
+        assert len(calls) == 2                                    # never a third time
+        # a used-up limit or another error is not asked again
+        for e in (ResultError("limit", {"result": "usage limit"}, exit_code=1), ValueError("x")):
+            calls = asking(monkeypatch, e, {"verified": True})
+            with pytest.raises(type(e)):
+                b.structured(**ask)
+            assert len(calls) == 1
+        # after Stop there is no second try
+        stop = threading.Event()
+        stop.set()
+        calls = asking(monkeypatch, ended, {"verified": True})
+        assert b.structured(**ask, stop_event=stop) is None and len(calls) < 2
+    finally:
+        b.close()
+
+
+def test_the_claude_program_starts_without_a_window(settings, monkeypatch):
+    """The SDK itself does not ask for this; if an update changes how it starts the program, this test fails."""
+    import anyio
+    started = []
+
+    async def open_process(*args, **kw):
+        started.append(kw)
+        raise OSError("not started in this test")
+    monkeypatch.setattr(anyio, "open_process", open_process)
+    b = ClaudeBrain(settings)
+    try:
+        with pytest.raises(Exception, match="not started in this test"):
+            b.structured(system="s", prompt="p", json_schema={})
+        assert len(started) == 1 and started[0]["creationflags"] & subprocess.CREATE_NO_WINDOW
+    finally:
+        b.close()

@@ -3,8 +3,32 @@ from ..memory.retriever import _fmt_lesson, _fmt_skill
 from .base import Tool, ToolContext, schema
 
 
+def _wrong_task(ctx: ToolContext, found_by: str, wrong_task: int) -> int | None:
+    """The earlier task that the user says went wrong. None when the mistake belongs to the task that runs now."""
+    now = ctx.store.get_task(ctx.task_id) if ctx.store and ctx.task_id else None
+    if found_by != "user" or not now:
+        return None
+    if now["parent_id"]:                        # the "That was wrong" button already marked it
+        return None
+    before = [t for t in ctx.store.chat_tasks(now["chat_id"]) if t["id"] < now["id"]] if now["chat_id"] else []
+    ids = {t["id"] for t in before}
+    if wrong_task in ids:
+        return wrong_task
+    did = [t["id"] for t in before if t["status"] not in ("error", "refused", "running", "interrupted")]
+    return did[-1] if did else None
+
+
+def preview_learn(ctx: ToolContext, found_by: str = "kiro", wrong_task: int = 0, **_) -> dict:
+    return {"wrong_task": _wrong_task(ctx, found_by, wrong_task)}
+
+
 def learn_from_correction(ctx: ToolContext, task_summary: str, mistake: str, root_cause: str, lesson: str,
-                          corrective_action: str, keywords: list | None = None, applies_always: bool = False):
+                          corrective_action: str, keywords: list | None = None, applies_always: bool = False,
+                          found_by: str = "kiro", wrong_task: int = 0):
+    wrong = _wrong_task(ctx, found_by, wrong_task)
+    if wrong:
+        ctx.store.rate_task(wrong, "wrong", "chat")
+        ctx.emit("task_rated", {"task_id": wrong, "rating": "wrong"})
     mem_id = ctx.store.add_memory(
         "lesson", lesson, task=task_summary, mistake=mistake, root_cause=root_cause,
         corrective_action=corrective_action, keywords=keywords or [],
@@ -45,7 +69,11 @@ TOOLS = [
          "Call this FIRST whenever the user says you did something wrong, or you find your own mistake that the "
          "user should know about. Describe the mistake, its root cause, and a general, reusable lesson written "
          "as a rule for next time (not just this case). The user reviews and may edit it before it is saved.",
-         schema({"task_summary": {"type": "string", "description": "What the task was, in one line"},
+         schema({"found_by": {"type": "string", "enum": ["user", "kiro"],
+                              "description": "user = the user said it was wrong; kiro = you noticed it yourself"},
+                 "wrong_task": {"type": "integer", "description": "KIRO task number of the earlier request whose "
+                                "result was wrong (leave out if the mistake is in the current request)"},
+                 "task_summary": {"type": "string", "description": "What the task was, in one line"},
                  "mistake": {"type": "string", "description": "What went wrong"},
                  "root_cause": {"type": "string", "description": "Why it went wrong"},
                  "lesson": {"type": "string", "description": "Rule for the future, e.g. 'Always save downloads "
@@ -55,8 +83,8 @@ TOOLS = [
                               "description": "Words that will appear in similar future requests"},
                  "applies_always": {"type": "boolean",
                                     "description": "true if the rule applies to every task, not only similar ones"}},
-                ["task_summary", "mistake", "root_cause", "lesson", "corrective_action", "keywords"]),
-         learn_from_correction),
+                ["found_by", "task_summary", "mistake", "root_cause", "lesson", "corrective_action", "keywords"]),
+         learn_from_correction, preview_learn),
     Tool("remember_preference",
          "Save a lasting user preference (e.g. 'Reports go in Documents\\Reports', 'Answer in short points'). "
          "Use when the user says how they always want something done.",

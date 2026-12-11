@@ -108,7 +108,7 @@ def test_correction_creates_lesson_fixes_and_is_recalled(tmp_path, settings, pol
         # task 1: saves to the wrong folder (tool names arrive with Claude Code's mcp__kiro__ prefix)
         [tool("mcp__kiro__write_file", path=str(wrong), content="Q1 plan"), say("Saved plan.txt.")],
         # correction: learn first, then fix
-        [tool("mcp__kiro__learn_from_correction", task_summary="Save a note in the reports folder",
+        [tool("mcp__kiro__learn_from_correction", found_by="user", task_summary="Save a note in the reports folder",
               mistake="Saved it in Downloads", root_cause="Used a default folder instead of the one asked",
               lesson="Save files in the folder the user names; verify it there",
               corrective_action="Move the file to Reports and check it exists", keywords=["save", "reports", "folder"]),

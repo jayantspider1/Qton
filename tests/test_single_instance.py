@@ -50,7 +50,7 @@ def test_closing_hides_the_window_then_ends_cleanly(tmp_path, settings, tmp_root
     brain.close = lambda: None
     app = KiroApp(lambda: w, brain=brain, settings=settings, store=Store(tmp_path / "k.db"))
     t0 = time.monotonic()
-    assert app.on_closing() is False and w.calls == ["hide"]        # returns at once, the window waits
+    assert app.on_closing() is False and w.calls[0] == "hide"       # returns at once, the window waits
     app.emit("notice", {"text": "x"})
     while not app.closed and time.monotonic() - t0 < 5:
         time.sleep(0.02)

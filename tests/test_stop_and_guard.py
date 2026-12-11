@@ -7,6 +7,7 @@ import time
 import pytest
 
 from kiro import paths
+from kiro.core.brain import BrainError
 from kiro.learning.evaluator import check_task
 from kiro.memory.store import Store
 from kiro.security.self_guard import SelfGuard
@@ -144,6 +145,17 @@ def test_failed_checker_is_shown_as_not_checked(tmp_path, settings, policy):
     brain.structured = lambda **kw: None
     r = h.orch.run_task("save a file")
     assert r["status"] == "unchecked" and h.store.get_task(r["task_id"])["status"] == "unchecked"
+
+
+def test_twice_broken_off_check_says_so_in_plain_words(tmp_path, settings, policy):
+    brain = FakeBrain([[tool("write_file", path="twice.txt", content="x"), say("Saved.")]])
+    h = Harness(tmp_path, settings, policy, brain)
+
+    def structured(**kw):
+        raise BrainError("the Claude program broke off twice (exit code 129)")
+    brain.structured = structured
+    assert h.orch.run_task("save a file")["check"]["problems"] == [
+        "the checker failed: the Claude program broke off twice (exit code 129)"]
 
 
 def test_text_answer_needs_no_check(tmp_path, settings, policy):

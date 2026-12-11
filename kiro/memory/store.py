@@ -18,6 +18,8 @@ import threading
 import time
 from pathlib import Path
 
+from . import migrations
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -72,6 +74,16 @@ CREATE TABLE IF NOT EXISTS chats (
 );
 """
 
+# What can happen to a lesson. "You approved it" and "it was shown to work" are different things.
+LESSON_EVENTS = (
+    "approved",             # you saved or approved it
+    "retrieved",            # it was given to Claude with a task
+    "relevant", "not_relevant",         # did it fit the task? (judged by Claude after the task)
+    "followed", "not_followed",         # only when it fitted: did KIRO do what it says? (judged by Claude)
+    "verified_success", "verified_failure",     # followed, and Python proved the result right or wrong
+    "regression_passed", "regression_failed",   # its own test case in the benchmark, scored by Python
+)
+
 _WORD = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]*")
 _STOP = set("""a an and are as at be but by can do does for from get got have how i if in into is it its
 let me my of on or our please so that the their then there these this to up us was we what when where which
@@ -109,11 +121,11 @@ class Store:
         self.conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         with self._lock:
-            self.conn.executescript(SCHEMA)
-            cols = {r[1] for r in self.conn.execute("PRAGMA table_info(tasks)")}
-            if "chat_id" not in cols:   # databases made before chats existed
-                self.conn.execute("ALTER TABLE tasks ADD COLUMN chat_id INTEGER")
-            self.conn.commit()
+            self.copy_before_upgrade = migrations.upgrade(self.conn, self.db_path, SCHEMA)
+
+    def close(self):
+        with self._lock:
+            self.conn.close()
 
     # ---------- helpers ----------
     def _exec(self, sql, params=()):
@@ -127,13 +139,34 @@ class Store:
             return [dict(r) for r in self.conn.execute(sql, params).fetchall()]
 
     # ---------- tasks (episodic memory) ----------
-    def create_task(self, text: str, parent_id: int | None = None, chat_id: int | None = None) -> int:
-        return self._exec("INSERT INTO tasks(created, text, parent_id, chat_id) VALUES (?,?,?,?)",
-                          (time.time(), text, parent_id, chat_id)).lastrowid
+    def create_task(self, text: str, parent_id: int | None = None, chat_id: int | None = None, model: str = "",
+                    effort: str = "") -> int:
+        return self._exec("INSERT INTO tasks(created, text, parent_id, chat_id, model, effort) VALUES (?,?,?,?,?,?)",
+                          (time.time(), text, parent_id, chat_id, model or "", effort or "")).lastrowid
 
-    def finish_task(self, task_id: int, status: str, final: str = "", check_result: dict | None = None):
-        self._exec("UPDATE tasks SET status=?, final=?, check_result=?, finished=? WHERE id=?",
-                   (status, final, json.dumps(check_result or {}), time.time(), task_id))
+    def finish_task(self, task_id: int, status: str, final: str = "", check_result: dict | None = None,
+                    measured: dict | None = None):
+        """measured: the numbers of this task (outcome, first_check, fix_rounds, tool_calls, ...)."""
+        allowed = {"outcome", "first_check", "fix_rounds", "tool_calls", "approvals", "declined", "duration", "waited"}
+        extra = {k: v for k, v in (measured or {}).items() if k in allowed}
+        sets = "".join(f", {k}=?" for k in extra)
+        self._exec(f"UPDATE tasks SET status=?, final=?, check_result=?, finished=?{sets} WHERE id=?",
+                   (status, final, json.dumps(check_result or {}, ensure_ascii=False), time.time(), *extra.values(),
+                    task_id))
+
+    def rate_task(self, task_id: int, rating: str, source: str):
+        """Your verdict. It is kept apart from what Python and Claude found (tasks.outcome)."""
+        if rating not in ("good", "wrong"):
+            raise ValueError("rating must be good or wrong")
+        self._exec("UPDATE tasks SET rating=?, rating_source=?, status=? WHERE id=?",
+                   (rating, source, "confirmed" if rating == "good" else "corrected", task_id))
+
+    def clear_rating(self, task_id: int):
+        """KIRO understood a message of yours as 'task N was wrong', but you did not mean it."""
+        t = self.get_task(task_id)
+        if t and t["rating_source"] == "chat":
+            status = {"failed": "unverified", "unchecked": "unchecked"}.get(t["outcome"], "done")
+            self._exec("UPDATE tasks SET rating='', rating_source='', status=? WHERE id=?", (status, task_id))
 
     def set_task_status(self, task_id: int, status: str):
         self._exec("UPDATE tasks SET status=? WHERE id=?", (status, task_id))
@@ -164,6 +197,49 @@ class Store:
 
     def task_steps(self, task_id: int) -> list[dict]:
         return self._rows("SELECT * FROM steps WHERE task_id=? ORDER BY id", (task_id,))
+
+    # ---------- what was measured ----------
+    def add_usage(self, task_id: int, purpose: str, usage: dict, model: str = "", seconds: float = 0):
+        self._exec("INSERT INTO ai_usage(task_id, ts, purpose, model, input, output, cache_read, cache_write, requests, "
+                   "seconds) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                   (task_id, time.time(), purpose, model or "", *(int(usage.get(k) or 0) for k in (
+                       "input", "output", "cache_read", "cache_write", "requests")), float(seconds or 0)))
+
+    def task_usage(self, task_id: int) -> list[dict]:
+        return self._rows("SELECT * FROM ai_usage WHERE task_id=? ORDER BY id", (task_id,))
+
+    def add_verifications(self, task_id: int, round_no: int, facts: list[dict]):
+        for f in facts:
+            passed = f.get("passed")
+            self._exec("INSERT INTO verifications(task_id, round, ts, kind, subject, expected, found, passed) "
+                       "VALUES (?,?,?,?,?,?,?,?)",
+                       (task_id, round_no, time.time(), f["kind"], f["subject"][:500], f["expected"][:500],
+                        f["found"][:500], None if passed is None else int(passed)))
+
+    def task_verifications(self, task_id: int) -> list[dict]:
+        return self._rows("SELECT * FROM verifications WHERE task_id=? ORDER BY id", (task_id,))
+
+    def add_lesson_event(self, memory_id: int, event: str, *, task_id: int | None = None, source: str = "",
+                         detail: str = ""):
+        if event not in LESSON_EVENTS:
+            raise ValueError(f"unknown lesson event '{event}'")
+        self._exec("INSERT INTO lesson_events(ts, memory_id, task_id, event, source, detail) VALUES (?,?,?,?,?,?)",
+                   (time.time(), memory_id, task_id, event, source, detail[:500]))
+
+    def lesson_counts(self) -> dict[int, dict[str, int]]:
+        out: dict[int, dict[str, int]] = {}
+        for r in self._rows("SELECT memory_id, event, COUNT(*) AS n FROM lesson_events GROUP BY memory_id, event"):
+            out.setdefault(r["memory_id"], {})[r["event"]] = r["n"]
+        return out
+
+    def add_regression_run(self, results: list[dict]):
+        now = time.time()
+        for r in results:
+            self._exec("INSERT INTO regression_runs(ts, case_id, title, about, passed, detail) VALUES (?,?,?,?,?,?)",
+                       (now, r["case"], r["title"], r["about"], int(r["passed"]), r["detail"][:500]))
+
+    def last_regression(self) -> list[dict]:
+        return self._rows("SELECT * FROM regression_runs WHERE ts = (SELECT MAX(ts) FROM regression_runs) ORDER BY id")
 
     # ---------- chats (a conversation = several tasks + Claude's saved session) ----------
     def create_chat(self, title: str, model: str = "", effort: str = "", session_id: str = "",
@@ -239,11 +315,14 @@ class Store:
              keywords or "", json.dumps(list(steps or [])), scope, feedback_source, validation_status,
              source_task_id)).lastrowid
         self._index(mem_id)
+        if validation_status == "verified":             # every way to get here is a click of yours
+            self.add_lesson_event(mem_id, "approved", task_id=source_task_id, source="user")
         return mem_id
 
     def update_memory(self, mem_id: int, changes: dict):
         allowed = {"task", "mistake", "root_cause", "lesson", "corrective_action", "keywords", "scope",
                    "validation_status", "steps"}
+        before = self.get_memory(mem_id)
         sets, params = [], []
         for k, v in changes.items():
             if k not in allowed:
@@ -258,6 +337,8 @@ class Store:
         params += [time.time(), mem_id]
         self._exec(f"UPDATE memories SET {', '.join(sets)} WHERE id=?", params)
         self._index(mem_id)
+        if before and before["validation_status"] == "candidate" and changes.get("validation_status") == "verified":
+            self.add_lesson_event(mem_id, "approved", task_id=before["source_task_id"], source="user")
 
     def delete_memory(self, mem_id: int):
         self._exec("DELETE FROM memories WHERE id=?", (mem_id,))
@@ -277,9 +358,10 @@ class Store:
             params.append(status)
         return self._rows(sql + " ORDER BY id DESC", params)
 
-    def mark_reused(self, mem_ids: list[int]):
+    def mark_reused(self, mem_ids: list[int], task_id: int | None = None):
         for i in mem_ids:
             self._exec("UPDATE memories SET reuse_count = reuse_count + 1 WHERE id=?", (i,))
+            self.add_lesson_event(i, "retrieved", task_id=task_id, source="python")
 
     def mark_success(self, mem_ids: list[int]):
         for i in mem_ids:

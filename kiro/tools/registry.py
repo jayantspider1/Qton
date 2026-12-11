@@ -1,5 +1,5 @@
 """All tools KIRO can use (the MCP-style tool registry from blueprint section 07)."""
-from . import browser, desktop, filesystem, memory_tools, preview, terminal
+from . import browser, code, desktop, filesystem, memory_tools, preview, terminal
 from .base import Tool
 
 WEB_TOOLS = [
@@ -11,7 +11,7 @@ WEB_TOOLS = [
 class Registry:
     def __init__(self, extra: list[Tool] | None = None):
         self.tools: dict[str, Tool] = {}
-        for group in (filesystem.TOOLS, preview.TOOLS, terminal.TOOLS, desktop.TOOLS, browser.TOOLS, memory_tools.TOOLS,
+        for group in (filesystem.TOOLS, preview.TOOLS, code.TOOLS, terminal.TOOLS, desktop.TOOLS, browser.TOOLS, memory_tools.TOOLS,
                       extra or []):
             for t in group:
                 self.tools[t.name] = t

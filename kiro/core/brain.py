@@ -58,6 +58,35 @@ class BrainError(Exception):
     """A problem the user should see in plain words."""
 
 
+class _HiddenStart:
+    """`anyio` as the SDK sees it, but programs start without a window.
+
+    The SDK starts claude.exe without saying "no window". KIRO itself has no console, so Windows opened a black
+    terminal window for every chat and every check, and closing it by hand ended the work (exit code 129)."""
+
+    def __init__(self, real):
+        self._real = real
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def open_process(self, *args, **kw):
+        kw.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return self._real.open_process(*args, **kw)
+
+
+def hide_claude_window():
+    from claude_agent_sdk._internal.transport import subprocess_cli
+    if not isinstance(subprocess_cli.anyio, _HiddenStart):
+        subprocess_cli.anyio = _HiddenStart(subprocess_cli.anyio)
+
+
+def broke_off(e: Exception) -> bool:
+    """The Claude program ended in the middle. Not meant: Claude itself reported an error, such as a used-up limit."""
+    from claude_agent_sdk import ProcessError, ResultError
+    return isinstance(e, ProcessError) and not isinstance(e, ResultError)
+
+
 def cli_path() -> Path:
     import claude_agent_sdk
     return Path(claude_agent_sdk.__file__).parent / "_bundled" / "claude.exe"
@@ -131,15 +160,31 @@ class ClaudeBrain:
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever, name="kiro-claude", daemon=True)
         self._thread.start()
+        self._loop.call_soon_threadsafe(hide_claude_window)     # before the first request on this thread
         self._client = None
         self._client_key = None
         self._session_id: str | None = None
         self._calls: queue.Queue | None = None
         self.last_stderr: list[str] = []
+        self._used: list[dict] = []             # what Claude reported for each request, until KIRO saves it
 
     # ---------- helpers ----------
     def _submit(self, coro, timeout=None):
         return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
+
+    def _note_usage(self, result) -> dict:
+        """ResultMessage.usage counts this one request only (model_usage is the running total of the chat)."""
+        u = result.usage or {}
+        usage = {"input": u.get("input_tokens", 0) or 0, "output": u.get("output_tokens", 0) or 0,
+                 "cache_read": u.get("cache_read_input_tokens", 0) or 0,
+                 "cache_write": u.get("cache_creation_input_tokens", 0) or 0, "requests": result.num_turns or 0}
+        self._used.append({"usage": usage, "seconds": (result.duration_ms or 0) / 1000,
+                           "model": self.settings.get("model", "")})
+        return usage
+
+    def take_usage(self) -> list[dict]:
+        used, self._used = self._used, []
+        return used
 
     @property
     def has_history(self) -> bool:
@@ -380,10 +425,7 @@ class ClaudeBrain:
             await self._close_client()
             return {"lost_session": True}
         self._session_id = result.session_id or self._session_id
-        u = result.usage or {}
-        usage = {"input": u.get("input_tokens", 0) or 0, "output": u.get("output_tokens", 0) or 0,
-                 "cache_read": u.get("cache_read_input_tokens", 0) or 0,
-                 "cache_write": u.get("cache_creation_input_tokens", 0) or 0, "requests": result.num_turns or 0}
+        usage = self._note_usage(result)
         out = {"text": (result.result or last_text or "").strip(), "usage": usage,
                "stopped": (result.terminal_reason or "").startswith("aborted"),
                "max_turns": result.subtype == "error_max_turns" or result.terminal_reason == "max_turns",
@@ -405,9 +447,23 @@ class ClaudeBrain:
     # ---------- one-shot JSON answers (checker, learning engine) ----------
     def structured(self, *, system: str, prompt: str, json_schema: dict, effort: str | None = None,
                    stop_event=None, timeout: float = 600) -> dict | None:
-        """None when Claude gave no usable answer, or when the user pressed Stop."""
-        fut = asyncio.run_coroutine_threadsafe(self._structured_async(system, prompt, json_schema, effort), self._loop)
+        """None when Claude gave no usable answer, or when the user pressed Stop.
+        If the Claude program breaks off, the same question is asked once more."""
         end = time.monotonic() + timeout
+        for last in (False, True):
+            try:
+                return self._structured_once(system, prompt, json_schema, effort, stop_event, end, timeout)
+            except Exception as e:
+                if not broke_off(e):
+                    raise
+                if stop_event is not None and stop_event.is_set():
+                    return None
+                if last:
+                    raise BrainError("the Claude program broke off twice "
+                                     f"(exit code {getattr(e, 'exit_code', None)})") from e
+
+    def _structured_once(self, system, prompt, json_schema, effort, stop_event, end, timeout):
+        fut = asyncio.run_coroutine_threadsafe(self._structured_async(system, prompt, json_schema, effort), self._loop)
         while True:
             try:
                 return fut.result(0.2)
@@ -435,6 +491,8 @@ class ClaudeBrain:
         async for msg in query(prompt=prompt, options=opts):
             if isinstance(msg, ResultMessage):
                 result = msg
+        if result is not None:
+            self._note_usage(result)
         if result is None or result.is_error:
             return None
         if isinstance(result.structured_output, dict):

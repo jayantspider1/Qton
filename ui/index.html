@@ -16,6 +16,7 @@
     <button class="nav active" data-view="chat">Chat</button>
     <button class="nav" data-view="memory">Memory <span class="badge hidden" id="pendingBadge">0</span></button>
     <button class="nav" data-view="history">History</button>
+    <button class="nav" data-view="analytics">Analytics</button>
     <button class="nav" data-view="changes">Changes &amp; log</button>
     <button class="nav" data-view="settings">Settings</button>
   </nav>
@@ -87,6 +88,16 @@
     <header class="bar"><div class="title">History</div><div class="spacer"></div>
       <button class="btn ghost" id="refreshHistory">Refresh</button></header>
     <div class="page" id="historyList"></div>
+  </section>
+
+  <!-- ANALYTICS -->
+  <section class="view hidden" id="view-analytics">
+    <header class="bar"><div class="title">Analytics</div>
+      <div class="picker"><label>Show <select id="anaDays"><option value="0">all tasks</option>
+        <option value="30">last 30 days</option><option value="7">last 7 days</option></select></label></div>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="refreshAnalytics">Refresh</button></header>
+    <div class="page" id="anaPage"></div>
   </section>
 
   <!-- CHANGES -->

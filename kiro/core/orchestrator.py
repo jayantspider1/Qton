@@ -1,5 +1,5 @@
 """KIRO's orchestrator: receive -> recall lessons -> plan/act (tools, with permission checks)
--> verify (checker) -> fix within a fixed budget -> finish -> learn.
+-> verify (Python looks at the PC, Claude judges the intent) -> fix within a fixed budget -> finish -> learn.
 
 The brain (core/brain.py) keeps the conversation with Claude and runs Claude's tool calls back
 through _run_tool() here, so every action passes KIRO's permission engine, approvals and audit log.
@@ -7,14 +7,18 @@ through _run_tool() here, so every action passes KIRO's permission engine, appro
 import json
 import re
 import threading
+import time
 import uuid
 
+from ..analytics.token_tracker import TokenTracker
+from ..learning import evaluator
 from ..learning.evaluator import check_task
 from ..learning.reflection import reflect_on_self_correction
 from ..memory.retriever import build_memory_note
-from ..security.permissions import ASK, BLOCK
+from ..security.permissions import ASK, AUTO, BLOCK
 from ..tools.base import ToolContext, ToolError, validate_args
-from .brain import PREFIX
+from ..verification import Evidence, Verifier, read_request
+from .brain import PREFIX, BrainError
 from .chats import recap
 from .prompts import CORRECTION_FRESH_TEMPLATE, CORRECTION_TEMPLATE, system_prompt, task_note
 
@@ -25,7 +29,8 @@ EDITABLE_FIELDS = {
 }
 _UNTRUSTED_TAG = re.compile(r"</?untrusted_content[^>]*>\n?")       # a mark for the AI, not for the window
 # Actions that run other programs: KIRO's own files are compared before and after them.
-GUARDED = {"run_command", "open_path", "open_app", "click_element", "type_text", "press_keys", "mouse_click"}
+GUARDED = {"run_command", "open_path", "open_app", "click_element", "type_text", "press_keys", "mouse_click",
+           "test_code"}
 
 
 def _clip_args(args: dict, n: int = 300) -> dict:
@@ -50,13 +55,10 @@ def _text_of(content) -> str:
     return "\n".join(parts)
 
 
-def _empty_usage() -> dict:
-    return {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "requests": 0}
-
-
 class Orchestrator:
     def __init__(self, *, brain, store, registry, permissions, settings, backups, audit, emit, ask_user,
-                 guard=None):
+                 guard=None, extra_checks=()):
+        """extra_checks: functions(evidence, answer) -> list of facts, checked like KIRO's own (used by benchmarks)."""
         self.brain = brain
         self.store = store
         self.registry = registry
@@ -69,7 +71,16 @@ class Orchestrator:
         self.guard = guard
         self.stop_event = threading.Event()
         self.tool_state: dict = {}
+        self.extra_checks = list(extra_checks)
+        self.tokens = TokenTracker(store, brain, settings)
+        self.verifier = Verifier(may_look=self._may_look, state=self.tool_state)
+        self.evidence = Evidence()
+        self.measured: dict = {}
         self.new_chat()
+
+    def _may_look(self, path) -> bool:
+        """The checks may open the same files as KIRO's tools without asking, and no others."""
+        return self.permissions.check_read(path).level == AUTO
 
     # ---------- conversation control ----------
     def new_chat(self):
@@ -108,6 +119,10 @@ class Orchestrator:
     def run_task(self, text: str, *, parent_id: int | None = None, display_text: str | None = None,
                  retrieval_text: str | None = None) -> dict:
         self.stop_event.clear()
+        began = time.monotonic()
+        self.evidence = Evidence()
+        self.measured = {"outcome": "", "first_check": "", "fix_rounds": 0, "tool_calls": 0, "approvals": 0,
+                         "declined": 0, "waited": 0.0}
         model = self.settings.get("model", "")
         if self.turns_in_chat and self.chat_model and model != self.chat_model:
             # A model switch starts a fresh chat. Lessons and preferences are kept (they live in memory).
@@ -119,7 +134,9 @@ class Orchestrator:
             self.chat_id = self.store.create_chat(display_text or text, model=model,
                                                   effort=self.settings.get("effort", ""))
         earlier = recap(self.store, self.chat_id)          # only used if the saved conversation is gone
-        task_id = self.store.create_task(display_text or text, parent_id, chat_id=self.chat_id)
+        task_id = self.store.create_task(display_text or text, parent_id, chat_id=self.chat_id, model=model,
+                                         effort=self.settings.get("effort", ""))
+        self.tokens.discard()
         self.store.update_chat(self.chat_id)               # moves the chat to the top of the list
         self.permissions.reset_grants()
         self.emit("task_started", {"task_id": task_id, "text": display_text or text, "parent_id": parent_id,
@@ -129,7 +146,7 @@ class Orchestrator:
         limit = int(self.settings.get("lessons_per_task", 6))
         memory_note, mem_ids = build_memory_note(self.store, retrieval_text or text, limit=limit)
         self.store.set_task_memories(task_id, mem_ids)
-        self.store.mark_reused(mem_ids)
+        self.store.mark_reused(mem_ids, task_id)
         if mem_ids:
             used = [self.store.get_memory(i) for i in mem_ids]
             self.emit("memories_used", {"task_id": task_id, "memories": [
@@ -139,14 +156,20 @@ class Orchestrator:
         self.last_task_id = task_id
         self.turns_in_chat += 1
         try:
-            result = self._loop(task_id, text, memory_note, prompt, earlier)
+            # A correction also tells what went wrong, so only Claude can say which folder in it is the right one.
+            said = retrieval_text or text               # only your own words, not KIRO's earlier answer
+            words = [] if parent_id else read_request(said)
+            result = self._loop(task_id, text, memory_note, prompt, earlier, mem_ids, said, words)
         except Exception as e:
             result = {"status": "error", "final": f"KIRO had an internal error: {type(e).__name__}: {e}", "usage": {},
                       "check": None}
         self._check_own_files(task_id)          # a command may have started something that worked on later
         if self.guard:
             self.guard.forget()
-        self.store.finish_task(task_id, result["status"], result["final"], result.get("check"))
+        self.measured["duration"] = time.monotonic() - began
+        result["usage"] = self.tokens.total(task_id)
+        result["outcome"] = self.measured["outcome"]
+        self.store.finish_task(task_id, result["status"], result["final"], result.get("check"), self.measured)
         session = getattr(self.brain, "session_id", None)
         self.store.update_chat(self.chat_id, model=model, effort=self.settings.get("effort", ""),
                                **({"session_id": session} if session else {}))
@@ -160,7 +183,7 @@ class Orchestrator:
             raise ValueError(f"task {task_id} not found")
         if t.get("chat_id") and t["chat_id"] != self.chat_id:
             self.open_chat(t["chat_id"])      # a correction continues the chat the task belongs to
-        self.store.set_task_status(task_id, "corrected")
+        self.store.rate_task(task_id, "wrong", "correction")
         same_chat = self.turns_in_chat and self.chat_model == self.settings.get("model", "")
         if task_id == self.last_task_id and same_chat and self.brain.has_history:
             msg = CORRECTION_TEMPLATE.format(task_id=task_id, text=text)
@@ -174,13 +197,13 @@ class Orchestrator:
         t = self.store.get_task(task_id)
         if not t:
             return
-        self.store.set_task_status(task_id, "confirmed")
+        self.store.rate_task(task_id, "good", "button")
         self.store.mark_success(json.loads(t["memories_used"] or "[]"))
 
     # ---------- the loop ----------
-    def _loop(self, task_id: int, task_text: str, memory_note: str, prompt: str, earlier: str = "") -> dict:
+    def _loop(self, task_id: int, task_text: str, memory_note: str, prompt: str, earlier: str = "", mem_ids=(),
+              said: str = "", words=()) -> dict:
         actions: list[dict] = []
-        usage = _empty_usage()
         problems_seen: list[str] = []
         fix_rounds = 0
         max_turns = int(self.settings.get("max_turns_per_task", 40))
@@ -188,6 +211,9 @@ class Orchestrator:
         tools = self.registry.tool_list()
         web = bool(self.settings.get("web_tools", True))
         check = None
+        now = self.store.get_task(task_id)
+        before = [] if now["parent_id"] else [t for t in self.store.chat_tasks(self.chat_id) if t["id"] < task_id
+                                              and t["status"] not in ("error", "refused", "interrupted")][-8:]
 
         def runner(name, args):
             return self._run_tool(task_id, name, args, actions)
@@ -205,70 +231,98 @@ class Orchestrator:
 
         while True:
             if self.stopped:
-                return {"status": "stopped", "final": "Stopped.", "usage": usage, "check": check}
+                return {"status": "stopped", "final": "Stopped.", "check": check}
             self.emit("status", {"task_id": task_id, "text": "Thinking..."})
             try:
                 r = self.brain.run(prompt, system=self.system, tools=tools, web=web, max_turns=max_turns,
                                    tool_runner=runner, on_event=on_event, stop_event=self.stop_event, recap=earlier)
             except Exception as e:
+                self.tokens.collect(task_id, "work")
                 return {"status": "error", "final": f"The AI request failed: {type(e).__name__}: {e}",
-                        "usage": usage, "check": check}
-            for k, v in (r.get("usage") or {}).items():
-                usage[k] = usage.get(k, 0) + (v or 0)
+                        "check": check}
+            self.tokens.collect(task_id, "work", r.get("usage"))
 
             if r.get("error"):
-                return {"status": "error", "final": r["error"], "usage": usage, "check": check}
+                return {"status": "error", "final": r["error"], "check": check}
             if self.stopped or r.get("stopped"):
-                return {"status": "stopped", "final": "Stopped.", "usage": usage, "check": check}
+                return {"status": "stopped", "final": "Stopped.", "check": check}
             if r.get("refused"):
-                return {"status": "refused", "final": "The AI declined this request.", "usage": usage,
+                return {"status": "refused", "final": "The AI declined this request.",
                         "check": check}
             if r.get("max_turns"):
                 return {"status": "failed", "final": f"I stopped after {max_turns} steps without finishing. "
                                                      "Tell me how to continue, or raise the step limit in Settings.",
-                        "usage": usage, "check": check}
+                        "check": check}
 
             final = (r.get("text") or "").strip()
             if final:
                 self.emit("assistant_text", {"task_id": task_id, "text": final})
 
-            # ----- verify (evaluator) -----
+            # ----- verify: Python looks at the PC, then Claude judges the intent -----
             client_actions = [a for a in actions if a["decision"] in ("auto", "approved")]
-            if self.settings.get("verify_results", True) and client_actions:
+            if client_actions:
                 self.emit("status", {"task_id": task_id, "text": "Checking the result..."})
-                try:
-                    check = check_task(self.brain, task_text, memory_note, actions, final,
-                                       stop_event=self.stop_event)
-                except Exception as e:
-                    check = None
-                    check_error = f"the checker failed: {type(e).__name__}: {e}"
-                else:
-                    check_error = "" if check else "the checker gave no answer"
+                check = self._verify(task_id, task_text, memory_note, actions, final, said, words, before, problems_seen)
                 if self.stopped:
-                    return {"status": "stopped", "final": final or "Stopped.", "usage": usage, "check": None}
-                if check is None:
-                    check = {"verified": False, "waiting_for_user": False, "problems": [check_error],
-                             "fix_instructions": "", "checker_error": True}
+                    return {"status": "stopped", "final": final or "Stopped.", "check": None}
+                self.store.add_verifications(task_id, fix_rounds, check["facts"])
+                if not fix_rounds:
+                    self.measured["first_check"] = "" if check.get("checker_error") else \
+                        "ok" if check["verified"] else "failed"
+                    self._mark_corrected(before, check.get("corrects_task"))
                 self.emit("check", {"task_id": task_id, "check": check, "round": fix_rounds})
                 if (not check.get("checker_error") and not check["verified"]
                         and not check["waiting_for_user"] and fix_rounds < max_fix and not self.stopped):
                     fix_rounds += 1
+                    self.measured["fix_rounds"] = fix_rounds
                     problems_seen += check["problems"]
+                    right = [f"- {f['subject']}: {f['found']}" for f in check["facts"] if f["passed"]]
                     prompt = ("[KIRO checker] The result does not match the request yet.\nProblems:\n" +
                               "\n".join(f"- {p}" for p in check["problems"]) +
-                              f"\nWhat to do: {check['fix_instructions']}\n"
-                              "Fix this now, verify with tools, then give your final answer again.")
+                              f"\nWhat to do: {check['fix_instructions']}\n" +
+                              ("Already right on the PC, do not undo it:\n" + "\n".join(right) + "\n" if right else "") +
+                              "Fix this now, verify with tools, then give your final answer again. (This message is "
+                              "from KIRO's own check, not from the user. Do not call learn_from_correction for it: "
+                              "KIRO suggests a lesson by itself.)")
                     self.emit("status", {"task_id": task_id, "text": f"Fixing (round {fix_rounds})..."})
                     continue
 
             # "done" is only used when the result was checked, or when there was nothing to check (an answer in text)
             status = "done"
-            if client_actions and (check is None or check.get("checker_error")):
-                status = "unchecked"
-            elif check and not check.get("verified", True):
-                status = "unverified"
+            if check:
+                self.measured["outcome"] = check["outcome"]
+                status = {evaluator.UNCHECKED: "unchecked", evaluator.FAILED: "unverified"}.get(check["outcome"], "done")
+                evaluator.record_lessons(self.store, task_id, list(mem_ids), check)
+            else:
+                self.measured["outcome"] = evaluator.ANSWER
             self._maybe_learn_from_self(task_id, task_text, actions, problems_seen, check)
-            return {"status": status, "final": final or "(no answer text)", "usage": usage, "check": check}
+            return {"status": status, "final": final or "(no answer text)", "check": check}
+
+    def _verify(self, task_id, task_text, memory_note, actions, final, said, words, before, told) -> dict:
+        ev, claude, error = self.evidence, None, ""
+        facts = self.verifier.facts(ev, final)
+        for extra in self.extra_checks:
+            facts += extra(ev, final)
+        if not self.settings.get("verify_results", True):
+            error = "Claude's check is turned off in Settings"
+        else:
+            try:
+                claude = check_task(self.brain, task_text, memory_note, actions, final, stop_event=self.stop_event,
+                                    facts=facts, earlier=before, told=told)
+            except Exception as e:
+                error = f"the checker failed: {e if isinstance(e, BrainError) else f'{type(e).__name__}: {e}'}"
+            self.tokens.collect(task_id, "check")
+        if not self.stopped:
+            facts += self.verifier.wanted(ev, final, said, list(words), (claude or {}).get("wanted"),
+                                          bool(claude and claude.get("waiting_for_user")))
+        return {**evaluator.judge(claude, facts, error), "corrects_task": (claude or {}).get("corrects_task", 0)}
+
+    def _mark_corrected(self, before: list[dict], wrong: int | None):
+        """You wrote in the chat that an earlier result was wrong. The window shows it, and you can take it back."""
+        for t in before:
+            if t["id"] == wrong and self.store.get_task(wrong)["rating"] != "wrong":
+                self.store.rate_task(wrong, "wrong", "chat")
+                self.emit("task_rated", {"task_id": wrong, "rating": "wrong"})
 
     # ---------- one tool call: validate -> preview -> permission -> (approval) -> run -> audit ----------
     def _run_tool(self, task_id: int, name: str, args: dict, actions: list):
@@ -277,9 +331,14 @@ class Orchestrator:
             name = name[len(PREFIX):]
         args = dict(args or {})
         tool = self.registry.get(name)
+        if name == "learn_from_correction" and self.measured.get("fix_rounds"):
+            args["found_by"] = "kiro"       # KIRO's check found it, so no earlier task may be marked as wrong by you
 
         def finish(text_or_blocks, ok: bool, decision: str, title: str = ""):
             preview = _text_of(text_or_blocks)
+            self.measured["tool_calls"] = self.measured.get("tool_calls", 0) + 1
+            if decision in ("denied", "blocked"):
+                self.evidence.refuse()
             self.audit.write(task_id=task_id, tool=name, args=_clip_args(args), decision=decision, ok=ok,
                              result=preview[:500])
             self.store.add_step(task_id, name, _clip_args(args), decision, ok, preview)
@@ -321,13 +380,18 @@ class Orchestrator:
                 "can_grant": bool(verdict.category and verdict.scope) and verdict.level == ASK,
                 "grant_label": verdict.grant_label,
                 # a command or typed text is always shown in full, so nothing can hide at its end
-                "args": _clip_args(args, 5000 if name in ("run_command", "type_text") else 600),
+                "args": {**_clip_args(args, 5000 if name in ("run_command", "type_text") else 600),
+                         **info.get("show", {})},
                 "editable": editable,
             }
             self.emit("status", {"task_id": task_id, "text": "Waiting for your approval..."})
+            asked = time.monotonic()
             answer = self.ask_user(request) or {}
+            self.measured["waited"] = self.measured.get("waited", 0) + time.monotonic() - asked
+            self.measured["approvals"] = self.measured.get("approvals", 0) + 1
             if self.stopped or not answer.get("approved"):
                 note = (answer.get("note") or "").strip()
+                self.measured["declined"] = self.measured.get("declined", 0) + (not self.stopped)
                 return finish("The user declined this action." + (f" Their note: {note}" if note else "") +
                               " Do not try another way to do the same thing; continue without it or ask.",
                               False, "denied", verdict.title)
@@ -343,6 +407,7 @@ class Orchestrator:
         if guarded:
             self.guard.remember()
         self.emit("tool", {"task_id": task_id, "phase": "start", "name": name, "title": verdict.title or name})
+        self._note(self.evidence.before, name, args)
         try:
             out = tool.run(ctx, **args)
             ok = True
@@ -350,12 +415,21 @@ class Orchestrator:
             out, ok = str(e), False
         except Exception as e:
             out, ok = f"{type(e).__name__}: {e}", False
+        self._note(self.evidence.after, name, args, ok, self.tool_state, _text_of(out))
         if guarded:
             changed = self._check_own_files(task_id)
             if changed:
                 out, ok = ("SECURITY: this changed KIRO's own files, which is not allowed. They were put back: "
                            + "; ".join(changed) + ". Do not try this again; tell the user.\n" + _text_of(out)), False
         return finish(out, ok, decision, verdict.title)
+
+    @staticmethod
+    def _note(record, *args):
+        """Keeping notes for the checks must never break the action itself."""
+        try:
+            record(*args)
+        except Exception:
+            pass
 
     def _check_own_files(self, task_id: int) -> list[str]:
         """KIRO's code, policy and settings must be the same as before the task's commands."""
@@ -383,6 +457,8 @@ class Orchestrator:
             r = reflect_on_self_correction(self.brain, task_text, actions, problems, stop_event=self.stop_event)
         except Exception:
             return
+        finally:
+            self.tokens.collect(task_id, "learn")
         if not r:
             return
         mem_id = self.store.add_memory(

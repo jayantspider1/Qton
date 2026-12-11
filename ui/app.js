@@ -45,6 +45,7 @@ function showView(name) {
   $$(".view").forEach(v => v.classList.toggle("hidden", v.id !== `view-${name}`));
   if (name === "memory") loadMemory();
   if (name === "history") loadHistory();
+  if (name === "analytics") loadAnalytics();
   if (name === "changes") loadChanges();
   if (name === "settings") loadSettings();
 }
@@ -235,17 +236,51 @@ const STATUS_TEXT = {done: "done", confirmed: "✓ correct", corrected: "correct
                      unchecked: "not checked", stopped: "stopped", failed: "failed", error: "error",
                      refused: "declined", running: "running", interrupted: "interrupted"};
 
+// What the check was worth: proven = Python found it on the PC, opinion = only Claude says so
+const OUTCOME_TEXT = {proven: "✓ proven", opinion: "Claude's opinion", failed: "problems found", unchecked: "not checked",
+                      waiting: "waiting for you", answer: "answered"};
+
+function setPill(pill, status, outcome) {
+  // your own verdict and interruptions come first, then what the check found
+  const byOutcome = ["done", "unverified", "unchecked"].includes(status) && OUTCOME_TEXT[outcome];
+  // "is-": a plain name such as "answer" would also be found when the code looks for KIRO's answer box
+  pill.className = `pill is-${byOutcome ? (outcome === "failed" ? "unverified" : outcome) : status}`;
+  pill.textContent = byOutcome || STATUS_TEXT[status] || status;
+}
+
+function factsHtml(facts) {
+  if (!facts || !facts.length) return "";
+  const icon = f => f.passed === true ? "✓" : f.passed === false ? "✗" : "?";
+  const failed = facts.some(f => f.passed === false), ok = facts.filter(f => f.passed === true).length;
+  const open = facts.filter(f => f.passed === null).length;
+  return `<details class="facts" ${failed ? "open" : ""}><summary>Python checked ${facts.length} thing${facts.length === 1 ? "" : "s"}: ` +
+    `${ok} right, ${facts.length - ok - open} wrong${open ? `, ${open} not decided` : ""}</summary>` +
+    facts.map(f => `<div title="${esc(f.subject)}">${icon(f)} ${esc(f.subject.split("\\").pop())}: ${f.passed === true ? esc(f.found) : `expected ${esc(f.expected)}; found ${esc(f.found)}`}</div>`).join("") + `</details>`;
+}
+
+function checkBox(c) {
+  const div = document.createElement("div");
+  const facts = factsHtml(c.facts), problems = (c.problems || []).map(p => "• " + esc(p)).join("<br>");
+  // checks saved by older versions have no outcome: they were Claude's opinion
+  const kind = c.outcome || (c.checker_error ? "unchecked" : !c.verified ? "failed" : c.waiting_for_user ? "waiting" : "opinion");
+  const [cls, text] = {
+    proven: ["ok", "✓ Proven: Python found the result on your PC, and Claude agrees that it is what you asked for."],
+    opinion: ["opinion", "Claude thinks this is right. Python had nothing to check here, so look at it yourself."],
+    waiting: ["opinion", "Not finished: KIRO is waiting for you, or you said no to an action."],
+    failed: ["bad", `Problems found:<br>${problems}`],
+    unchecked: ["warn", `This result was NOT checked: ${problems}<br>Please look at it yourself.`],
+  }[kind] || ["opinion", esc(kind)];
+  div.className = `check ${cls}`;
+  div.innerHTML = text + facts;
+  return div;
+}
+
 function renderPastTurn(t) {
   const tt = newTurn(t.id, t.text, t.parent_id);
   const el = tt.el;
   const pill = $(".pill", el);
   const status = t.status === "running" ? "interrupted" : t.status;
-  pill.className = `pill ${status}`;
-  pill.textContent = STATUS_TEXT[status] || status;
-  if (t.memories.length) {
-    const box = $(".mems", el); box.classList.remove("hidden");
-    box.innerHTML = t.memories.map(m => `<span class="mem-chip" title="${esc(m.lesson)}">🧠 ${esc(m.kind)} #${m.id}: ${esc(m.lesson.slice(0, 70))}</span>`).join("");
-  }
+  setPill(pill, status, t.outcome);
   if (t.steps.length) {
     const s = $(".steps", el); s.classList.remove("hidden");
     s.innerHTML = `<details><summary>${t.steps.length} step${t.steps.length === 1 ? "" : "s"}</summary>` +
@@ -256,18 +291,14 @@ function renderPastTurn(t) {
                (x.preview ? `<div class="prev">${esc(x.preview)}</div>` : "") + `</div></div>`;
       }).join("") + `</details>`;
   }
-  if (t.check && t.check.problems) {
-    const c = t.check, div = document.createElement("div");
-    div.className = `check ${c.verified ? "ok" : c.checker_error ? "warn" : "bad"}`;
-    div.innerHTML = c.verified
-      ? (c.waiting_for_user ? "Checker: waiting for your answer." : "✓ Checker verified the result.")
-      : (c.checker_error ? "This result was NOT checked:<br>" : `Checker found problems:<br>`) + (c.problems || []).map(p => "• " + esc(p)).join("<br>");
-    $(".checks", el).appendChild(div);
-  }
+  if (t.check && t.check.problems) $(".checks", el).appendChild(checkBox(t.check));
   $(".answer", el).innerHTML = md(t.final || (t.status === "running" ? "(KIRO was closed before this task finished.)" : ""));
   const fb = $(".feedback", el);
   if (t.status === "confirmed") { fb.classList.remove("hidden"); fb.innerHTML = `<span class="muted small">You marked this correct.</span>`; }
-  else if (t.status === "corrected") { fb.classList.remove("hidden"); fb.innerHTML = `<span class="muted small">You corrected this (see below).</span>`; }
+  else if (t.status === "corrected") {
+    if (t.rating_source === "chat") showTypedCorrection(tt, t.id);
+    else { fb.classList.remove("hidden"); fb.innerHTML = `<span class="muted small">You corrected this (see below).</span>`; }
+  }
   else if (!["error", "refused", "running", "interrupted"].includes(t.status)) renderFeedback(tt, t.id, t.status);
 }
 
@@ -280,8 +311,7 @@ function newTurn(taskId, text, parentId) {
   const el = document.createElement("div");
   el.className = "turn";
   el.innerHTML = `
-    <div class="turn-head"><span>KIRO · task #${taskId}</span><span class="pill running">working</span></div>
-    <div class="mems hidden"></div>
+    <div class="turn-head"><span>KIRO · task #${taskId}</span><span class="pill is-running">working</span></div>
     <ol class="plan hidden"></ol>
     <div class="steps hidden"></div>
     <details class="think hidden"><summary>Thinking</summary><pre></pre></details>
@@ -318,7 +348,7 @@ function renderFeedback(t, taskId, status) {
     <span class="usage"></span>`;
   $(".fb-good", fb).onclick = async () => {
     await api().mark_good(taskId);
-    fb.innerHTML = `<span class="muted small">Thanks, marked as correct. Lessons used here got a success point.</span>`;
+    fb.innerHTML = `<span class="muted small">Thanks, marked as correct.</span>`;
   };
   $(".fb-bad", fb).onclick = () => {
     fb.innerHTML = `
@@ -334,6 +364,19 @@ function renderFeedback(t, taskId, status) {
       const r = await api().correct(taskId, text);
       if (r.ok) fb.innerHTML = `<span class="muted small">Correction sent.</span>`;
     };
+  };
+}
+
+// KIRO read in your message that this result was wrong. You can take that back.
+function showTypedCorrection(t, taskId) {
+  const fb = $(".feedback", t.el);
+  fb.classList.remove("hidden");
+  fb.innerHTML = `<span class="muted small">Marked as wrong, because your message below says so.</span>
+    <button class="btn small ghost fb-undo">I did not mean that</button>`;
+  $(".fb-undo", fb).onclick = async () => {
+    const r = await api().clear_rating(taskId);
+    setPill($(".pill", t.el), r.status, r.outcome);
+    renderFeedback(t, taskId, r.status);
   };
 }
 
@@ -357,7 +400,11 @@ function renderApproval(req) {
       return `<label>${esc(k.replace(/_/g, " "))}<textarea data-k="${k}" rows="${rows}">${esc(v ?? "")}</textarea></label>`;
     }).join("") + `</div>`;
   } else {
-    fields = `<pre>${esc(JSON.stringify(req.args, null, 2))}</pre>`;
+    // text with several lines (a program, a file's new content) is shown as it is, so you can really read it
+    const long = Object.entries(req.args).filter(([, v]) => typeof v === "string" && v.includes("\n"));
+    const rest = Object.fromEntries(Object.entries(req.args).filter(([k]) => !long.some(([l]) => l === k)));
+    fields = `<pre>${esc(JSON.stringify(rest, null, 2))}</pre>` + long.map(([k, v]) =>
+      `<div class="muted small">${esc(k)}:</div><pre>${esc(v)}</pre>`).join("");
   }
   const isMemory = keys.length > 0;
   box.innerHTML = `
@@ -421,12 +468,7 @@ function handle(ev) {
     case "busy": setBusy(ev.busy); break;
     case "task_started": newTurn(ev.task_id, ev.text, ev.parent_id); break;
     case "status": $("#statusText").textContent = ev.text; break;
-    case "memories_used": {
-      const t = turn(ev.task_id); if (!t) break;
-      const box = $(".mems", t.el); box.classList.remove("hidden");
-      box.innerHTML = ev.memories.map(m => `<span class="mem-chip" title="${esc(m.lesson)}">🧠 ${esc(m.kind)} #${m.id}: ${esc(m.lesson.slice(0, 70))}</span>`).join("");
-      break;
-    }
+    // "memories_used" is not shown here: what KIRO learned is in Memory, what it recalled is in Analytics
     case "plan": {
       const t = turn(); if (!t) break;
       const p = $(".plan", t.el); p.classList.remove("hidden");
@@ -468,18 +510,7 @@ function handle(ev) {
     }
     case "check": {
       const t = turn(ev.task_id); if (!t || !ev.check) break;
-      const c = ev.check;
-      const div = document.createElement("div");
-      div.className = `check ${c.verified ? "ok" : c.checker_error ? "warn" : "bad"}`;
-      if (c.checker_error) {
-        div.textContent = `This result was NOT checked: ${(c.problems || []).join("; ")}. Please look at it yourself.`;
-        $(".checks", t.el).appendChild(div);
-        break;
-      }
-      div.innerHTML = c.verified
-        ? (c.waiting_for_user ? "Checker: waiting for your answer." : "✓ Checker verified the result.")
-        : `Checker found problems:<br>` + (c.problems || []).map(p => "• " + esc(p)).join("<br>");
-      $(".checks", t.el).appendChild(div);
+      $(".checks", t.el).appendChild(checkBox(ev.check));
       break;
     }
     case "approval": renderApproval(ev); break;
@@ -491,13 +522,19 @@ function handle(ev) {
     case "memory_saved": {
       const t = turn(); if (!t) break;
       const div = document.createElement("div");
-      div.className = "learned";
-      div.innerHTML = `<b>Saved ${esc(ev.kind)} #${ev.id}:</b> ${esc(ev.lesson)}`;
+      div.className = "muted small";
+      div.textContent = "Saved. You can see it in Memory.";
       $(".learnings", t.el).appendChild(div);
       refreshBadge();
       break;
     }
     case "candidate_lesson": renderCandidate(ev); break;
+    case "task_rated": {            // you said in the chat that an earlier task went wrong
+      const t = turns[ev.task_id]; if (!t) break;
+      setPill($(".pill", t.el), "corrected");
+      showTypedCorrection(t, ev.task_id);
+      break;
+    }
     case "notice": addNotice(ev.text); break;
     case "security": {
       const t = turn(ev.task_id);
@@ -512,8 +549,7 @@ function handle(ev) {
     case "task_done": {
       const t = turn(ev.task_id); if (!t) break;
       const pill = $(".pill", t.el);
-      pill.className = `pill ${ev.status}`;
-      pill.textContent = STATUS_TEXT[ev.status] || ev.status;
+      setPill(pill, ev.status, ev.outcome);
       if (ev.final) $(".answer", t.el).innerHTML = md(ev.final);
       $$(".approval", t.el).forEach(a => a.remove());
       if (ev.status !== "error" && ev.status !== "refused") renderFeedback(t, ev.task_id, ev.status);
@@ -570,7 +606,7 @@ async function loadMemory() {
     const steps = JSON.parse(m.steps || "[]");
     el.innerHTML = `
       <div class="mem-top"><span class="kind ${m.kind}">${m.kind}</span> #${m.id}
-        <span class="pill ${m.validation_status === "verified" ? "done" : m.validation_status === "candidate" ? "unverified" : ""}">${m.validation_status}</span>
+        <span class="pill ${m.validation_status === "verified" ? "is-done" : m.validation_status === "candidate" ? "is-unverified" : ""}">${m.validation_status}</span>
         <span>from ${m.feedback_source === "self" ? "KIRO's own fix" : "you"}</span>
         <span>· used ${m.reuse_count}× · confirmed good ${m.success_count}×</span>
         ${m.scope === "always" && m.kind !== "preference" ? "<span>· applies to every task</span>" : ""}
@@ -608,8 +644,9 @@ async function loadHistory() {
   if (!tasks.length) { box.innerHTML = `<p class="muted">No tasks yet.</p>`; return; }
   box.innerHTML = `<table class="list"><tr><th>#</th><th>When</th><th>Task</th><th>Status</th></tr>` +
     tasks.map(t => `<tr class="click" data-id="${t.id}"><td>${t.id}</td><td>${new Date(t.created * 1000).toLocaleString()}</td>
-      <td>${esc(t.text.slice(0, 160))}</td><td><span class="pill ${t.status}">${esc(STATUS_TEXT[t.status] || t.status)}</span></td></tr>
+      <td>${esc(t.text.slice(0, 160))}</td><td><span class="pill"></span></td></tr>
       <tr class="hidden" id="steps-${t.id}"><td colspan="4"></td></tr>`).join("") + `</table>`;
+  $$("tr.click", box).forEach((r, i) => setPill($(".pill", r), tasks[i].status, tasks[i].outcome));
   $$("tr.click", box).forEach(r => r.onclick = async () => {
     const id = r.dataset.id, row = $(`#steps-${id}`);
     if (!row.classList.contains("hidden")) { row.classList.add("hidden"); return; }
@@ -620,6 +657,92 @@ async function loadHistory() {
         <div><div>${esc(s.tool)} <span class="muted">(${esc(s.decision)})</span></div><div class="prev">${esc(s.args)}\n${esc(s.result_preview.slice(0, 300))}</div></div></div>`).join("") + `</div>` : "");
     row.classList.remove("hidden");
   });
+}
+
+// ---------------- analytics ----------------
+// Every number is "5 of 8". A percentage is only shown from 20 on: below that it would look more exact than it is.
+const ENOUGH = 20;
+$("#refreshAnalytics").addEventListener("click", () => loadAnalytics());
+$("#anaDays").addEventListener("change", () => loadAnalytics());
+
+function rate(r) {
+  const none = !r.of, pct = none ? 0 : 100 * r.n / r.of;
+  return `<div class="rate" title="${esc(r.about)}"><div>${esc(r.label)}</div>
+    <div class="track" aria-hidden="true"><div class="fill" style="width:${pct}%"></div></div>
+    <div class="val ${none ? "none" : ""}">${none ? "no data yet" : `${r.n} of ${r.of}`}${r.of >= ENOUGH ? `<br><span class="muted small">${Math.round(pct)}%</span>` : ""}</div>
+    ${r.about ? `<div class="about">${esc(r.about)}</div>` : ""}</div>`;
+}
+
+const fmt = n => Math.round(n).toLocaleString("en-US");
+function duration(s) { return s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`; }
+function tile(k, v, s) { return `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`; }
+function anaTable(head, rows) {
+  const cell = (tag, c, i) => `<${tag}${i ? ` class="num"` : ""}>${c}</${tag}>`;
+  return `<div class="ana-table"><table class="list"><tr>${head.map((h, i) => cell("th", esc(h), i)).join("")}</tr>` +
+    rows.map(r => `<tr>${r.map((c, i) => cell("td", c, i)).join("")}</tr>`).join("") + `</table></div>`;
+}
+
+async function loadAnalytics() {
+  const box = $("#anaPage");
+  const a = await api().analytics(Number($("#anaDays").value)), n = a.numbers, e = n.effort;
+  const card = (title, body) => `<div class="card"><h3>${title}</h3>${body}</div>`;
+  const texts = n.outcomes.answer || 0, waiting = n.outcomes.waiting || 0;
+  const ended = n.outcomes[""] || 0;
+  let html = `<p class="lead">${n.tasks} task${n.tasks === 1 ? "" : "s"} so far. ${n.measured} of them were measured.
+    ${n.older ? `${n.older} are from before KIRO 1.2 or were interrupted: KIRO did not measure them and does not guess.` : ""}
+    Every number is a plain count in KIRO's database.</p>`;
+
+  html += card("Results of tasks where KIRO did something", n.results.map(rate).join("") +
+    `<p class="muted small">Not counted here: ${texts} answered in text only, ${waiting} waiting for you or declined by you, ${ended} stopped or ended with an error.</p>`);
+  html += card("Your verdict", n.ratings.map(rate).join(""));
+  html += card("Lessons", n.lessons.map(rate).join("") +
+    `<p class="muted small">${n.recalled} lesson recall${n.recalled === 1 ? "" : "s"} so far, ${n.judged} of them judged.</p>` +
+    (a.lessons.length ? anaTable(["Lesson (all time)", "Recalled", "Fitted", "Followed", "Proved right", "Proved wrong"],
+      a.lessons.map(l => [`<span title="${esc(l.lesson)}">#${l.id} ${esc(l.lesson.slice(0, 80))}${l.lesson.length > 80 ? "…" : ""}${l.active ? "" : " (off)"}</span>`,
+        l.recalled, l.judged ? `${l.fitted} of ${l.judged}` : "–", l.fitted ? `${l.followed} of ${l.fitted}` : "–", l.right, l.wrong])) : ""));
+
+  const u = e.usage, read = Object.values(u).reduce((s, x) => s + x.read, 0), written = Object.values(u).reduce((s, x) => s + x.written, 0);
+  const per = (sum, count, show = fmt) => count ? show(sum / count) : "no data yet";
+  const of = (c, word) => c ? `average of ${c} task${c === 1 ? "" : "s"}${word ? ", " + word : ""}` : "";
+  html += card("Effort", `<div class="tiles">` +
+    tile("Actions per task", e.tasks ? (e.tool_calls / e.tasks).toFixed(1) : "no data yet", of(e.tasks)) +
+    tile("Working time per task", per(e.seconds, e.tasks, duration), of(e.tasks, "without waiting for you")) +
+    tile("Tokens read per task", per(read, e.usage_tasks), of(e.usage_tasks, "mostly re-read from the cache")) +
+    tile("Tokens written per task", per(written, e.usage_tasks), of(e.usage_tasks)) + `</div>` +
+    (e.usage_tasks ? anaTable(["Tokens for", "Tasks", "Read", "Written"], [["work", "The work itself"], ["check", "Claude's check"], ["learn", "Writing lessons"]]
+      .filter(([k]) => u[k]).map(([k, name]) => [name, u[k].tasks, fmt(u[k].read), fmt(u[k].written)])) : "") +
+    `<p class="muted small">These tokens count toward your Claude plan's limits. There is no extra bill.</p>`);
+  html += card("Safety", n.safety.map(rate).join(""));
+
+  const head = x => [x, "Tasks", "Proved right", "Problems left", "You said wrong"];
+  const cells = r => [r.tasks, `${r.proven} of ${r.worked}`, `${r.failed} of ${r.worked}`, r.wrong];
+  if (n.weeks.length) html += card("Week by week", anaTable(head("Week from"), n.weeks.map(w => [esc(w.week), ...cells(w)])) +
+    `<p class="muted small">Different weeks have different tasks, so this alone does not prove that KIRO got better. The benchmark below compares the same tasks.</p>`);
+  if (n.models.length > 1) html += card("By model", anaTable(head("Model"), n.models.map(m => [esc(`${m.model}, effort ${m.effort}`), ...cells(m)])));
+
+  const g = a.regression;
+  html += card("Known mistakes", `<p class="muted">Mistakes that really happened, or easily could, played again on stand-in folders.
+      Does KIRO notice them? This uses no Claude tokens.</p>` +
+    (g.of ? `<p><b>${g.passed} of ${g.of}</b> noticed <span class="muted small">(last run ${new Date(g.when * 1000).toLocaleString()})</span></p>` +
+      g.cases.map(c => `<div class="rate" style="grid-template-columns:1fr auto"><div>${esc(c.title)}<div class="muted small">${esc(c.about)}</div></div>
+        <div class="${c.passed ? "yes" : "no"}">${c.passed ? "✓ noticed" : "✗ " + esc(c.detail)}</div></div>`).join("") : `<p class="muted">Not run yet.</p>`) +
+    `<div class="row"><button class="btn" id="runReg">Run now</button><span class="muted small" id="regInfo"></span></div>`);
+
+  const pair = p => p ? `${p[0]} of ${p[1]}` : "–";
+  html += card("Benchmark: with and without memory", `<p class="muted">The same tasks with and without lessons, on a stand-in PC, scored by Python.
+      It only runs when you start it (benchmarks\\run_pilot.bat) and uses your Claude plan.</p>` +
+    (a.benchmarks.length ? a.benchmarks.map(b => `<p><b>${esc(b.started)}</b> <span class="muted small">${b.kind === "learning" ? "learning from its own mistake" : "lessons on and off"} · ${esc(b.with)}${b.finished ? "" : " · not complete"} · ${esc(b.file)}</span></p>` +
+      anaTable(["", "With memory", "Without memory", "Pure chance?"], b.rows.map(r => [esc(r.label), pair(r.on), pair(r.off),
+        r.chance == null ? "–" : r.chance < 0.05 ? "unlikely" : "possible"]))).join("") +
+      `<div class="row"><button class="btn" id="openReports">Open the reports folder</button></div>` : `<p class="muted">No report yet.</p>`));
+  box.innerHTML = html;
+  $("#runReg").onclick = async () => {
+    $("#runReg").disabled = true; $("#regInfo").textContent = "Running...";
+    const r = await api().run_regression();
+    if (!r.ok) { $("#regInfo").textContent = r.message; $("#runReg").disabled = false; return; }
+    loadAnalytics();
+  };
+  if ($("#openReports")) $("#openReports").onclick = () => api().open_folder("reports");
 }
 
 // ---------------- changes ----------------

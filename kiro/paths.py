@@ -67,12 +67,39 @@ def _shell_folder(guid_text: str) -> str:
             ctypes.windll.ole32.CoTaskMemFree(out)
 
 
+# Only the benchmark sets this: a stand-in user folder, so test tasks never touch the real Desktop and Documents.
+# Nothing KIRO's tools do can change it, because they cannot change KIRO's own environment.
+STAND_IN = os.environ.get("KIRO_FOLDERS_DIR")
+
+
+def home() -> Path:
+    return Path(STAND_IN) if STAND_IN else Path.home()
+
+
 def user_folder(name: str) -> Path:
     """The real Desktop / Documents / Downloads / Pictures / Videos / Music folder of this user."""
+    if STAND_IN:
+        return Path(STAND_IN) / name
     try:
         return Path(_shell_folder(KNOWN_FOLDERS[name]))
     except Exception:
         return Path.home() / name
+
+
+def endings_hidden() -> bool:
+    """True when File Explorer hides known file endings ('goku.svg' is shown as 'goku')."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced") as k:
+            return bool(winreg.QueryValueEx(k, "HideFileExt")[0])
+    except OSError:
+        return True             # Windows' own default
+
+
+def shown_name(p: Path) -> str:
+    """The name you see in File Explorer."""
+    return p.stem if p.suffix and endings_hidden() else p.name
 
 
 def ensure_dirs() -> None:
