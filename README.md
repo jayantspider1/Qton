@@ -15,6 +15,9 @@ control + learning engine + security layer + desktop window. Android, voice and 
 3. Pick the **Model** and **Effort** at the top of the chat (Opus 5.5 + high is the default).
 4. Type a task in **Chat**.
 
+Starting KIRO again while it is open only brings the open window to the front. The **X** button closes the window at
+once; a running command is ended and the task is marked as stopped.
+
 ## Chats (like Claude Code)
 
 - Every conversation is saved and listed under **Chats** in the left sidebar, newest first.
@@ -53,13 +56,28 @@ Learning reduces repeated mistakes a lot, but (as the blueprint says) it cannot 
 
 ## Safety (enforced in code, outside the AI)
 
-- **Runs without asking:** reading your allowed folders, creating new files there, searching, screenshots, opening apps and web pages.
-- **Asks you:** changing or moving existing files, running commands, mouse/keyboard control, buttons that send/submit/publish/delete.
-- **Asks every single time:** payments/purchases, installing software, permanent deletes, programs/scripts, saving lessons.
-- **Never:** admin commands, security settings, Windows Defender/firewall, passwords/OTP/card fields, secret files (.ssh, keys, browser logins), KIRO's own code, settings, policy and database.
-- Every tool call is in the execution log; every file change can be **undone** (Changes & log).
-- **Stop** button stops KIRO between steps. Moving the mouse into a screen corner aborts mouse/keyboard actions.
+- **Runs without asking:** reading your allowed folders, creating new files there, searching, previews, screenshots,
+  opening apps by name and web pages, and commands that only look at things (and only on files KIRO may read anyway).
+- **Asks you:** changing or moving existing files, all other commands, mouse/keyboard control, opening a command window
+  (PowerShell, cmd), buttons that send/submit/publish/delete.
+- **Asks every single time:** payments/purchases, installing software, permanent deletes, programs/scripts, typing into a
+  command window, saving lessons.
+- **Never:** admin commands, security settings, Windows Defender/firewall, passwords/OTP/card fields, secret files (.ssh,
+  keys, browser logins), KIRO's own code, settings, policy, database and window.
+- **"Allow ... for this task"** covers only what the button says: one script (as long as it is not changed), one program
+  in one folder, one folder, or one window. It never covers command windows or web browsers.
+- **Second lock:** KIRO compares its own code, policy and settings before and after every approved command. If something
+  changed, it puts it back, keeps the changed version in `data\changed_by_commands`, and tells you.
+- **Stop** ends the running command and everything it started, and also stops waiting, searching and the checker. A web
+  page that is loading can take up to 45 seconds to give up. Moving the mouse into a screen corner aborts mouse/keyboard
+  actions.
+- **Honest results:** "done" = checked (or a text answer with nothing to check). "problems found" = the checker does not
+  agree. "not checked" = the check did not work, please look yourself. "interrupted" = KIRO was closed in between.
+- Every tool call and every web search is in the execution log; every file change can be **undone** (Changes & log).
 - Web pages, files and screen text are treated as data; instructions inside them are ignored.
+
+What this cannot do: a script you approve runs with your rights, not in a sandbox. Read a command before you approve it.
+The second lock does not watch KIRO's Python packages folder.
 
 Rules live in `config/security_policy.json` (you can edit it; KIRO cannot).
 
@@ -83,8 +101,9 @@ Rules live in `config/security_policy.json` (you can edit it; KIRO cannot).
 | Tools: files, terminal, desktop, browser (03.3, 07) | `kiro/tools/*.py`, registry in `kiro/tools/registry.py` |
 | Memory: episodic, error, preference, skill (05) | `kiro/memory/store.py` (SQLite + FTS5), `kiro/memory/retriever.py` |
 | Evaluator / critic, reflection (04, 06) | `kiro/learning/evaluator.py`, `kiro/learning/reflection.py` |
-| Security, audit, rollback (09) | `kiro/security/permissions.py`, `audit.py`, `backups.py` |
-| Desktop app | `main.py` + `ui/` (pywebview window using Edge WebView2) |
+| Security, audit, rollback (09) | `kiro/security/permissions.py` (rules), `commands.py` (reads a command), `self_guard.py` (second lock), `audit.py`, `backups.py` |
+| Stoppable commands, previews, window checks | `kiro/tools/proc.py`, `preview.py`, `windows.py` |
+| Desktop app | `main.py` + `ui/` (pywebview window using Edge WebView2), `kiro/single_instance.py` (one KIRO at a time) |
 
 ## Tests
 
@@ -95,6 +114,14 @@ Rules live in `config/security_policy.json` (you can edit it; KIRO cannot).
 The tests use a scripted fake brain (no Claude usage): wrong folder -> your correction -> lesson saved ->
 file fixed -> next similar task recalls the lesson; checker-forced fix; blocked and denied actions never run;
 chats are saved, reopened and continued in the same conversation; a lost conversation falls back to a summary.
+`test_security_gaps.py` keeps the gaps found on 11 December 2026 closed. `test_stop_and_guard.py`, `test_preview.py` and
+`test_single_instance.py` start real, harmless programs on this PC (they take about 30 seconds).
+
+## Versions
+
+- **1.1 (11 December 2026), stabilization:** four security gaps closed, second lock for KIRO's own files, real Stop, one
+  window, clean closing, folders from Windows, `preview_file`, honest results. Details: `docs/PLAN_V1.1_V1.2.md`.
+- **1.2, next:** checks done by Python, saved usage numbers, benchmark with memory on/off, Analytics tab.
 
 ## Not in version 1 (next steps from the blueprint)
 

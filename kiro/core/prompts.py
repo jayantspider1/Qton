@@ -53,7 +53,8 @@ You have no other shell, file or editing tools: use KIRO's tools for everything 
    click_element over screenshots and mouse_click; browser_* tools to use websites; WebSearch and
    WebFetch to look things up.
 4. Verify before you say you are done: check the result with a tool (file_info / list_folder for files,
-   read_window or take_screenshot for apps, browser_read for web pages). If something failed, find the
+   preview_file to LOOK at a picture, HTML page or PDF you made, read_window or take_screenshot for apps,
+   browser_read for web pages). Local files never open in browser_open. If something failed, find the
    cause, change your approach and try again. Do not repeat the same failing action unchanged.
 5. Finish with a short, plain-language answer: what you did, where the result is, and how you checked it.
    If you could not finish, say exactly what is missing.

@@ -18,11 +18,13 @@ How it fits together
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import json
 import os
 import queue
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 from .. import paths
@@ -49,6 +51,7 @@ PREFIX = f"mcp__{SERVER}__"
 # Claude Code deletes saved conversations after 30 days by default; KIRO's chats should stay continuable.
 KEEP_SESSIONS = '{"cleanupPeriodDays": 3650}'
 LOST_SESSION = "no conversation found"
+STOP_GRACE = 8          # seconds Claude gets to react to Stop before KIRO closes the connection
 
 
 class BrainError(Exception):
@@ -88,6 +91,12 @@ def to_mcp_content(content) -> list[dict]:
             if src.get("type") == "base64":
                 out.append({"type": "image", "data": src["data"], "mimeType": src.get("media_type", "image/png")})
     return out or [{"type": "text", "text": "(no output)"}]
+
+
+def _plain_text(content) -> str:
+    if isinstance(content, str):
+        return content
+    return "\n".join(str(x.get("text", "")) for x in content or [] if isinstance(x, dict) and x.get("type") == "text")
 
 
 def friendly_error(kind: str | None, text: str = "") -> str:
@@ -232,7 +241,7 @@ class ClaudeBrain:
         self._calls = calls
         fut = asyncio.run_coroutine_threadsafe(
             self._run_async(prompt, system, tools, web, max_turns, calls, recap), self._loop)
-        interrupted = False
+        interrupted = 0.0
 
         def handle(item):
             if item[0] == "tool":
@@ -258,8 +267,15 @@ class ClaudeBrain:
                 if fut.done():
                     break
                 if stop_event.is_set() and not interrupted:
-                    interrupted = True
+                    interrupted = time.monotonic()
                     asyncio.run_coroutine_threadsafe(self._interrupt(), self._loop)
+                elif interrupted and time.monotonic() - interrupted > STOP_GRACE:
+                    fut.cancel()                    # no reaction: close the connection instead of waiting
+                    try:
+                        self._submit(self._close_client(), timeout=10)
+                    except Exception:
+                        pass
+                    return {"stopped": True, "text": "", "usage": {}}
             while not calls.empty():
                 handle(calls.get_nowait())
             return fut.result()
@@ -269,6 +285,8 @@ class ClaudeBrain:
     async def _run_async(self, prompt, system, tools, web, max_turns, calls, recap="") -> dict:
         self.last_stderr = []          # only this run's messages count when explaining an error
         resuming = self._session_id is not None
+        if recap and not resuming:     # an older chat without a saved conversation: start with its summary
+            prompt, recap = f"{recap}\n\n{prompt}", ""
         out = await self._run_once(prompt, system, tools, web, max_turns, calls)
         if out.get("lost_session") and resuming:
             # The chat's saved conversation is gone (deleted or moved): start a fresh one with a summary.
@@ -287,7 +305,7 @@ class ClaudeBrain:
 
     async def _run_once(self, prompt, system, tools, web, max_turns, calls) -> dict:
         from claude_agent_sdk import (AssistantMessage, ClaudeSDKClient, ResultMessage, TextBlock, ThinkingBlock,
-                                      ToolUseBlock)
+                                      ToolResultBlock, ToolUseBlock, UserMessage)
         from claude_agent_sdk.types import RateLimitEvent
 
         def event(kind, data):
@@ -310,6 +328,12 @@ class ClaudeBrain:
             return {"error": self._explain_exception(e)}
 
         last_text, error_kind, result = "", None, None
+        web_calls: dict = {}            # WebSearch/WebFetch run inside Claude Code: KIRO logs them from here
+
+        def web_done(call_id, ok, content):
+            name, args = web_calls.pop(call_id)
+            event("web_tool", {"name": name, "args": args, "ok": ok, "result": _plain_text(content)[:2000]})
+
         try:
             async for msg in self._client.receive_response():
                 if isinstance(msg, AssistantMessage):
@@ -320,12 +344,17 @@ class ClaudeBrain:
                         if isinstance(b, ThinkingBlock) and b.thinking:
                             event("thinking", {"text": b.thinking})
                         elif isinstance(b, ToolUseBlock) and not b.name.startswith(PREFIX):
+                            web_calls[b.id] = (b.name, dict(b.input or {}))
                             event("tool", {"phase": "server", "name": b.name,
                                            "title": f"{b.name}: {json.dumps(b.input, ensure_ascii=False)[:200]}"})
                         elif isinstance(b, TextBlock) and b.text.strip():
                             texts.append(b.text)
                     if texts:
                         last_text = "\n".join(texts)
+                elif isinstance(msg, UserMessage) and isinstance(msg.content, list):
+                    for b in msg.content:
+                        if isinstance(b, ToolResultBlock) and b.tool_use_id in web_calls:
+                            web_done(b.tool_use_id, not b.is_error, b.content)
                 elif isinstance(msg, RateLimitEvent):
                     info = msg.rate_limit_info
                     if getattr(info, "status", "") in ("allowed_warning", "rejected"):
@@ -340,6 +369,9 @@ class ClaudeBrain:
             if self._is_lost_session(str(e)):
                 return {"lost_session": True}
             return {"error": self._explain_exception(e)}
+        finally:
+            for call_id in list(web_calls):
+                web_done(call_id, False, "(no result seen)")
 
         if result is None:
             await self._close_client()
@@ -371,8 +403,23 @@ class ClaudeBrain:
         return friendly_error(None, text)
 
     # ---------- one-shot JSON answers (checker, learning engine) ----------
-    def structured(self, *, system: str, prompt: str, json_schema: dict, effort: str | None = None) -> dict | None:
-        return self._submit(self._structured_async(system, prompt, json_schema, effort), timeout=600)
+    def structured(self, *, system: str, prompt: str, json_schema: dict, effort: str | None = None,
+                   stop_event=None, timeout: float = 600) -> dict | None:
+        """None when Claude gave no usable answer, or when the user pressed Stop."""
+        fut = asyncio.run_coroutine_threadsafe(self._structured_async(system, prompt, json_schema, effort), self._loop)
+        end = time.monotonic() + timeout
+        while True:
+            try:
+                return fut.result(0.2)
+            except concurrent.futures.TimeoutError:
+                if fut.done():
+                    return fut.result()
+            if stop_event is not None and stop_event.is_set():
+                fut.cancel()                        # also ends the Claude program of this request
+                return None
+            if time.monotonic() > end:
+                fut.cancel()
+                raise TimeoutError(f"no answer within {int(timeout)} seconds")
 
     async def _structured_async(self, system, prompt, json_schema, effort):
         from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query

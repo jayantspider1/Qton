@@ -17,9 +17,11 @@ def action_log_text(actions: list[dict], limit: int = 14000) -> str:
     return text[-limit:] if len(text) > limit else text
 
 
-def check_task(brain, task_text: str, memory_note: str, actions: list[dict], final_answer: str) -> dict | None:
+def check_task(brain, task_text: str, memory_note: str, actions: list[dict], final_answer: str,
+               stop_event=None) -> dict | None:
     prompt = (f"USER REQUEST:\n{task_text}\n\n"
               f"MEMORY RULES GIVEN TO THE AGENT:\n{memory_note or '(none)'}\n\n"
               f"ACTION LOG:\n{action_log_text(actions) or '(no tool calls)'}\n\n"
               f"AGENT'S FINAL ANSWER:\n{final_answer}")
-    return brain.structured(system=CHECKER_SYSTEM, prompt=prompt, json_schema=CHECKER_SCHEMA)
+    return brain.structured(system=CHECKER_SYSTEM, prompt=prompt, json_schema=CHECKER_SCHEMA,
+                            stop_event=stop_event)

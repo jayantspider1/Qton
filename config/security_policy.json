@@ -55,7 +55,8 @@
     "disable-computerrestore",
     "uninstall-windowsfeature",
     "\\bwmic\\b.*\\bdelete\\b",
-    "kiro_pro[\\\\/](config|kiro|ui|data)",
+    "kiro_pro[\\\\/](config|kiro|ui|data|claude_config|browser_profile|project_backups)",
+    "(powershell|pwsh)(\\.exe)?[\"']?\\s+(.*\\s)?[-/](e|ec|en|enco|encod|encode|encoded[a-z]*)\\s",
     "appdata[\\\\/]local[\\\\/]kiro_pro",
     "appdata[\\\\/]roaming[\\\\/]anthropic",
     "\\.claude[\\\\/]",
@@ -64,7 +65,9 @@
   ],
 
   "command_delete_patterns": [
-    "\\bremove-item\\b", "\\bdel\\b", "\\berase\\b", "\\brm\\b", "\\brmdir\\b", "\\brd\\b", "\\bri\\b", "clear-content"
+    "\\bremove-item\\b", "\\bdel\\b", "\\berase\\b", "\\brm\\b", "\\brmdir\\b", "\\brd\\b", "\\bri\\b", "clear-content",
+    "::delete\\s*\\(", "\\.delete\\s*\\(", "deletefile", "deletedirectory", "shutil\\.rmtree", "os\\.(remove|unlink|rmdir)",
+    "\\.unlink\\(", "\\brobocopy\\b.*/(mir|purge|move|mov)\\b", "\\bgit\\s+clean\\b", "\\bgit\\s+reset\\s+--hard\\b", "clear-recyclebin"
   ],
 
   "command_install_patterns": [
@@ -76,12 +79,55 @@
   "command_readonly_commands": [
     "get-childitem", "dir", "ls", "gci", "get-content", "gc", "type", "cat", "get-date", "get-process", "ps",
     "test-path", "get-item", "gi", "get-itemproperty", "get-location", "pwd", "echo", "write-output",
-    "select-string", "sls", "measure-object", "measure", "get-command", "gcm", "whoami", "hostname", "ipconfig",
-    "systeminfo", "get-volume", "get-psdrive", "get-filehash", "where.exe", "where-object", "where", "?",
+    "select-string", "sls", "measure-object", "measure", "get-command", "gcm", 
+    "get-volume", "get-psdrive", "get-filehash", "where.exe", "where-object", "where", "?",
     "select-object", "select", "sort-object", "sort", "format-table", "ft", "format-list", "fl", "out-string",
     "group-object", "get-uptime", "get-computerinfo", "get-netipaddress", "tree",
-    "get-service", "get-wmiobject", "get-ciminstance", "python --version", "node --version", "git status",
-    "git log", "git diff", "nvidia-smi"
+    "get-service", "get-wmiobject", "get-ciminstance"
+  ],
+
+  "_command_native_args": "Windows programs that run without asking only with these exact options. An empty text means: also without options.",
+  "command_native_args": {
+    "ipconfig": ["", "/all"],
+    "whoami": ["", "/all", "/user", "/groups", "/priv"],
+    "hostname": [""],
+    "systeminfo": [""],
+    "nvidia-smi": ["", "-l", "-q"],
+    "python": ["--version", "-v"],
+    "node": ["--version", "-v"],
+    "git": ["--version"]
+  },
+
+  "command_download_patterns": [
+    "\\binvoke-webrequest\\b", "\\binvoke-restmethod\\b", "\\biwr\\b", "\\birm\\b", "\\bcurl\\b", "\\bwget\\b",
+    "start-bitstransfer", "downloadfile", "downloadstring", "net\\.webclient", "\\bcertutil\\b", "\\bftp\\b", "\\bscp\\b", "\\bssh\\b"
+  ],
+
+  "_command_grantable_programs": "'Allow for this task' is offered only for these programs (git and others: only with these sub-commands). script = the approval is for one exact, unchanged script file.",
+  "command_grantable_programs": {
+    "python": ["script"], "py": ["script"], "node": ["script"],
+    "git": ["status", "log", "diff", "show", "branch", "add", "commit"],
+    "ffmpeg": [], "ffprobe": [], "magick": []
+  },
+  "command_ask_every_time_patterns": ["\\bstart-process\\b", "\\bstart\\b", "https?://", "\\\\\\\\"],
+
+  "terminal_programs": [
+    "powershell.exe", "pwsh.exe", "powershell_ise.exe", "cmd.exe", "wt.exe", "windowsterminal.exe", "conhost.exe", "openconsole.exe",
+    "bash.exe", "sh.exe", "mintty.exe", "git-bash.exe", "wsl.exe", "ubuntu.exe", "wslhost.exe",
+    "python.exe", "pythonw.exe", "py.exe", "node.exe", "wscript.exe", "cscript.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe", "msiexec.exe",
+    "code.exe", "cursor.exe", "devenv.exe", "idea64.exe", "pycharm64.exe", "code"
+  ],
+  "protected_programs": [
+    "regedit.exe", "mmc.exe", "gpedit.exe", "consent.exe", "credentialuibroker.exe", "sechealthui.exe", "securityhealthsystray.exe",
+    "useraccountcontrolsettings.exe", "norton.exe", "nortonui.exe", "nortonsecurity.exe",
+    "keepass.exe", "keepassxc.exe", "1password.exe", "bitwarden.exe", "lastpass.exe", "dashlane.exe"
+  ],
+  "protected_apps": ["regedit", "regedt32", "mmc", "gpedit", "gpedit.msc", "secpol.msc", "services.msc", "taskschd.msc", "compmgmt.msc", "diskmgmt.msc", "lusrmgr.msc", "msconfig", "diskpart", "bcdedit"],
+  "ask_every_time_programs": ["systemsettings.exe", "taskmgr.exe", "control.exe"],
+  "_no_task_grant_programs": "These windows always ask, because one window can lead to very different things.",
+  "no_task_grant_programs": [
+    "explorer.exe", "searchhost.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe", "applicationframehost.exe",
+    "msedge.exe", "chrome.exe", "firefox.exe", "brave.exe", "opera.exe", "outlook.exe", "olk.exe", "teams.exe", "ms-teams.exe", "whatsapp.exe"
   ],
 
   "browser_ask_words": [

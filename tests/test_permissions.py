@@ -46,7 +46,9 @@ def test_existing_file_asks_and_grant(settings, policy, tmp_path):
     if existing:
         v = e.check("write_file", {"path": str(existing), "content": "x"})
         assert v.level == ASK and v.category == "modify_files"
-        e.grant("modify_files")
+        e.grant("modify_files")                       # an approval without a folder is worth nothing
+        assert e.check("write_file", {"path": str(existing), "content": "x"}).level == ASK
+        e.grant(v.category, v.scope)
         assert e.check("write_file", {"path": str(existing), "content": "x"}).level == AUTO
         e.reset_grants()
         assert e.check("write_file", {"path": str(existing), "content": "x"}).level == ASK
@@ -54,7 +56,9 @@ def test_existing_file_asks_and_grant(settings, policy, tmp_path):
 
 def test_commands(settings, policy):
     e = engine(settings, policy)
-    assert e.check("run_command", {"command": "Get-ChildItem C:\\Users | Select-Object Name"}).level == AUTO
+    docs = HOME / "Documents"
+    assert e.check("run_command", {"command": f"Get-ChildItem {docs} | Select-Object Name"}).level == AUTO
+    assert e.check("run_command", {"command": "Get-ChildItem C:\\Users | Select-Object Name"}).level == ASK
     assert e.check("run_command", {"command": "Get-Date"}).level == AUTO
     assert e.check("run_command", {"command": "Get-ChildItem > out.txt"}).level == ASK
     assert e.check("run_command", {"command": "Start-Process powershell -Verb RunAs"}).level == BLOCK
@@ -90,5 +94,8 @@ def test_misc(settings, policy):
     assert e.check("learn_from_correction", {}).level == EXPLICIT
     assert e.check("press_keys", {"keys": "win+r"}).level == ASK
     assert e.check("press_keys", {"keys": "win+r"}).category == ""
-    assert e.check("type_text", {"text": "hi"}).category == "desktop_input"
+    notepad = {"hwnd": 11, "window": "note - Notepad", "exe": "notepad.exe"}
+    assert e.check("type_text", {"text": "hi"}, notepad).category == "desktop_input"
+    assert e.check("type_text", {"text": "hi"}).level == ASK
+    assert e.check("type_text", {"text": "hi"}).category == ""      # unknown window: no shortcut
     assert e.check("no_such_tool", {}).level == BLOCK

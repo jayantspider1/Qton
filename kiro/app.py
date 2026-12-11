@@ -17,6 +17,7 @@ from .memory.store import Store
 from .security.audit import AuditLog
 from .security.backups import Backups
 from .security.permissions import PermissionEngine
+from .security.self_guard import SelfGuard
 from .settings import Settings, load_policy
 from .tools import browser
 from .tools.registry import Registry
@@ -32,16 +33,20 @@ class KiroApp:
             import_old_tasks(self.store, paths.CLAUDE_CONFIG_DIR / "projects")
         except Exception:
             traceback.print_exc()
+        self.store.close_interrupted_tasks()         # still "running" from a KIRO that was closed
         self.audit = AuditLog(paths.AUDIT_LOG)
         self.backups = Backups(paths.BACKUP_DIR)
         self.permissions = PermissionEngine(self.settings, load_policy())
+        self.guard = SelfGuard(paths.APP_DIR, self.settings.path, paths.DATA_DIR / "changed_by_commands")
+        self.settings.on_saved = self.guard.settings_saved
         self.brain = brain or ClaudeBrain(self.settings)
         self._pending: dict[str, dict] = {}
         self._pending_lock = threading.Lock()
         self.busy = False
+        self.closing = self.closed = False
         self.orch = Orchestrator(brain=self.brain, store=self.store, registry=Registry(),
                                  permissions=self.permissions, settings=self.settings, backups=self.backups,
-                                 audit=self.audit, emit=self.emit, ask_user=self.ask_user)
+                                 audit=self.audit, emit=self.emit, ask_user=self.ask_user, guard=self.guard)
         self._jobs: queue.Queue = queue.Queue()
         self._worker = threading.Thread(target=self._work, name="kiro-worker", daemon=True)
         self._worker.start()
@@ -49,7 +54,7 @@ class KiroApp:
     # ---------- events to the window ----------
     def emit(self, kind: str, data: dict):
         w = self._window_getter()
-        if w is None:
+        if w is None or self.closing:       # talking to a window that is closing would block or crash
             return
         payload = json.dumps({"type": kind, **data}, ensure_ascii=False, default=str)
         try:
@@ -113,7 +118,30 @@ class KiroApp:
             raise box["error"]
         return box.get("value")
 
+    def on_closing(self) -> bool:
+        """The X button. The window disappears at once; KIRO stops its work in the background and then ends.
+        (Returning False tells the window to wait: it must stay alive until the worker thread is done with it.)"""
+        if self.closed:
+            return True
+        if not self.closing:
+            self.closing = True
+            w = self._window_getter()
+            try:
+                w.hide()
+            except Exception:
+                pass
+
+            def finish():
+                try:
+                    self.shutdown()
+                finally:
+                    self.closed = True
+                    w.destroy()
+            threading.Thread(target=finish, name="kiro-closing", daemon=True).start()
+        return False
+
     def shutdown(self):
+        self.closing = True
         self.orch.stop()
         done = threading.Event()
 
@@ -121,7 +149,7 @@ class KiroApp:
             browser.close_all(self.orch.tool_state)
             done.set()
         self.submit(close)
-        done.wait(5)
+        done.wait(10)
         try:
             self.brain.close()   # ends the Claude program cleanly
         except Exception:
@@ -274,6 +302,7 @@ class KiroApi:
         d = self._app.settings.as_dict()
         d["_paths"] = {"data": str(paths.DATA_DIR), "workspace": str(paths.WORKSPACE),
                        "policy": str(paths.POLICY_PATH), "audit": str(paths.AUDIT_LOG)}
+        d["_allowed_real"] = [str(p) for p in self._app.settings.allowed_folders()]
         return d
 
     def save_settings(self, changes: dict):

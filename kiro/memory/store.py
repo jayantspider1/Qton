@@ -138,6 +138,15 @@ class Store:
     def set_task_status(self, task_id: int, status: str):
         self._exec("UPDATE tasks SET status=? WHERE id=?", (status, task_id))
 
+    def close_interrupted_tasks(self) -> list[int]:
+        """At start: tasks that were still running when KIRO was closed did not finish."""
+        ids = [r["id"] for r in self._rows("SELECT id FROM tasks WHERE status='running'")]
+        for i in ids:
+            self._exec("UPDATE tasks SET status='interrupted', finished=?, final=CASE WHEN COALESCE(final,'')='' "
+                       "THEN 'KIRO was closed before this task finished.' ELSE final END WHERE id=?",
+                       (time.time(), i))
+        return ids
+
     def set_task_memories(self, task_id: int, memory_ids: list[int]):
         self._exec("UPDATE tasks SET memories_used=? WHERE id=?", (json.dumps(memory_ids), task_id))
 

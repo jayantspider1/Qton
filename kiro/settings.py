@@ -4,6 +4,8 @@ Only the desktop window (you) can change settings. KIRO's tools cannot reach
 these files: the permission engine blocks every path inside KIRO's own folders.
 """
 import json
+import os
+import re
 import threading
 from pathlib import Path
 
@@ -20,8 +22,12 @@ USER_EDITABLE = {
 
 
 def expand_folder(p: str) -> Path:
+    """{Desktop}, {Documents}, {Downloads}, {Pictures}, {Videos} and {Music} are the folders Windows really uses."""
     p = p.replace("{workspace}", str(paths.WORKSPACE))
-    return Path(p).expanduser()
+    for name in paths.KNOWN_FOLDERS:
+        if "{" + name.lower() + "}" in p.lower():
+            p = re.sub(re.escape("{" + name + "}"), lambda _: str(paths.user_folder(name)), p, flags=re.I)
+    return Path(os.path.expandvars(p)).expanduser()
 
 
 class Settings:
@@ -29,6 +35,7 @@ class Settings:
         self.path = Path(path or paths.SETTINGS_PATH)
         self.defaults_path = Path(defaults_path or paths.DEFAULT_SETTINGS_PATH)
         self._data: dict = {}
+        self.on_saved = None            # called after you save settings in the window
         self.reload()
 
     def reload(self) -> None:
@@ -73,6 +80,8 @@ class Settings:
             stored.update(clean)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps(stored, indent=2), encoding="utf-8")
+            if self.on_saved:
+                self.on_saved()
         self.reload()
         return self.as_dict()
 

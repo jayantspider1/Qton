@@ -140,8 +140,10 @@
       <div class="card">
         <h3>Allowed folders</h3>
         <p class="muted">KIRO reads and creates files here without asking. Changing existing files always asks.
-          One folder per line. {workspace} = KIRO's own workspace.</p>
+          One folder per line. Names in { } are filled in by Windows: {Desktop}, {Documents}, {Downloads},
+          {Pictures}, {Videos}, {Music}. {workspace} = KIRO's own workspace.</p>
         <textarea id="s_allowed_folders" rows="8" class="mono"></textarea>
+        <p class="muted small">These are now: <span id="allowedReal" class="mono"></span></p>
       </div>
       <div class="row">
         <button class="btn primary" id="saveSettings">Save settings</button>

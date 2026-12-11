@@ -52,6 +52,14 @@ INFO_JS = r"""
 """
 
 
+def playwright(ctx: ToolContext):
+    """One Playwright for KIRO's worker thread (shared with preview_file)."""
+    if ctx.state.get("pw") is None:
+        from playwright.sync_api import sync_playwright
+        ctx.state["pw"] = sync_playwright().start()
+    return ctx.state["pw"]
+
+
 def _page(ctx: ToolContext, create: bool = True):
     st = ctx.state
     page = st.get("pw_page")
@@ -63,9 +71,7 @@ def _page(ctx: ToolContext, create: bool = True):
             pass
     if not create:
         raise ToolError("The browser is not open. Use browser_open first.")
-    from playwright.sync_api import sync_playwright
-    if st.get("pw") is None:
-        st["pw"] = sync_playwright().start()
+    playwright(ctx)
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
     if st.get("pw_ctx") is None:
         st["pw_ctx"] = st["pw"].chromium.launch_persistent_context(

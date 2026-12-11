@@ -51,3 +51,21 @@ def test_no_warning_when_desktop_is_in_onedrive(monkeypatch):
     text = prompts.pc_folders()
     assert f"Desktop (the one the user sees on screen): {od}" in text
     assert "Careful:" not in text
+
+
+def test_allowed_folders_are_the_real_windows_folders(settings):
+    from kiro.settings import expand_folder
+    real = settings.allowed_folders()
+    for name in ("Desktop", "Documents", "Downloads", "Pictures", "Videos"):
+        assert any(_same(p, paths.user_folder(name)) for p in real), name
+    assert any(_same(p, Path.home() / "OneDrive" / "Desktop") for p in real)     # KIRO's project folder lives there
+    assert not any("{" in str(p) for p in real)
+    assert _same(expand_folder("{desktop}/Reports"), paths.user_folder("Desktop") / "Reports")
+
+
+def test_allowed_folders_follow_a_moved_desktop(settings, policy, monkeypatch, tmp_path):
+    from kiro.security.permissions import ASK, AUTO, PermissionEngine
+    e = PermissionEngine(settings, policy)
+    assert e.check("read_file", {"path": str(tmp_path / "Schreibtisch" / "a.txt")}).level == ASK
+    monkeypatch.setattr(paths, "user_folder", lambda n: tmp_path / "Schreibtisch" if n == "Desktop" else Path.home() / n)
+    assert e.check("read_file", {"path": str(tmp_path / "Schreibtisch" / "a.txt")}).level == AUTO

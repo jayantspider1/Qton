@@ -11,13 +11,12 @@
   "lessons_per_task": 6,
   "screenshot_max_width": 1568,
   "allowed_folders": [
+    "{Desktop}",
+    "{Documents}",
+    "{Downloads}",
+    "{Pictures}",
+    "{Videos}",
     "~/OneDrive/Desktop",
-    "~/OneDrive/Documents",
-    "~/Desktop",
-    "~/Documents",
-    "~/Downloads",
-    "~/Pictures",
-    "~/Videos",
     "{workspace}"
   ]
 }

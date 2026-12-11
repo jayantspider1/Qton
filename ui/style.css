@@ -95,7 +95,7 @@ main { flex: 1; display: flex; min-width: 0; }
 .pill { border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 600; border: 1px solid var(--line); }
 .pill.done, .pill.confirmed { color: var(--good); border-color: var(--good); }
 .pill.running { color: var(--accent); border-color: var(--accent); }
-.pill.unverified, .pill.stopped, .pill.corrected { color: var(--warn); border-color: var(--warn); }
+.pill.unverified, .pill.unchecked, .pill.stopped, .pill.interrupted, .pill.corrected { color: var(--warn); border-color: var(--warn); }
 .pill.error, .pill.failed, .pill.refused { color: var(--bad); border-color: var(--bad); }
 .mems { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .mem-chip { background: #2a2340; color: #cdb8ff; border-radius: 6px; padding: 2px 8px; font-size: 12px; }
@@ -110,6 +110,7 @@ details.think pre { white-space: pre-wrap; font-family: inherit; margin: 4px 0; 
 .check { font-size: 12.5px; margin: 6px 0; padding: 6px 10px; border-radius: 8px; }
 .check.ok { background: #16301f; color: #8fe0b0; }
 .check.bad { background: #3a2a12; color: #f3c87a; }
+.check.warn { background: #23262e; color: #c9d1e0; border: 1px dashed var(--warn); }
 .answer { margin-top: 8px; word-wrap: break-word; }
 .answer p { margin: 6px 0; }
 .answer code { background: var(--panel2); padding: 1px 5px; border-radius: 4px; font-family: Consolas, monospace; }

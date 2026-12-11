@@ -31,7 +31,7 @@ CLAUDE_CONFIG_DIR = LOCAL_BASE / "claude_config"
 
 # Windows "known folder" ids. Windows itself says where these folders are (they can be moved to OneDrive,
 # another drive, ...), so KIRO asks Windows instead of guessing.
-_KNOWN_FOLDERS = {
+KNOWN_FOLDERS = {
     "Desktop": "B4BFCC3A-DB2C-424C-B029-7FE99A87C641",
     "Documents": "FDD39AD0-238F-46AF-ADB4-6C85480369C7",
     "Downloads": "374DE290-123F-4565-9164-39C4925E467B",
@@ -70,7 +70,7 @@ def _shell_folder(guid_text: str) -> str:
 def user_folder(name: str) -> Path:
     """The real Desktop / Documents / Downloads / Pictures / Videos / Music folder of this user."""
     try:
-        return Path(_shell_folder(_KNOWN_FOLDERS[name]))
+        return Path(_shell_folder(KNOWN_FOLDERS[name]))
     except Exception:
         return Path.home() / name
 

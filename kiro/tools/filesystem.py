@@ -43,6 +43,9 @@ def list_folder(ctx: ToolContext, path: str, pattern: str = "*", recursive: bool
     it = p.rglob(pattern) if recursive else p.glob(pattern)
     lines, count = [], 0
     for child in it:
+        ctx.check_stop()
+        if recursive and ctx.hidden(child):
+            continue
         count += 1
         if count > max_items:
             lines.append(f"... more items not shown (limit {max_items})")
@@ -102,12 +105,18 @@ def search_files(ctx: ToolContext, path: str, name_pattern: str = "*", contains:
     results, scanned = [], 0
     needle = contains.lower()
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d.lower() not in ("node_modules", "__pycache__")]
+        ctx.check_stop()
+        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d.lower() not in ("node_modules", "__pycache__")
+                       and not ctx.hidden(Path(dirpath) / d)]
         for fn in filenames:
+            if needle:
+                ctx.check_stop()
             if not fnmatch.fnmatch(fn.lower(), name_pattern.lower()):
                 continue
             fp = Path(dirpath) / fn
             scanned += 1
+            if ctx.hidden(fp):
+                continue
             if needle:
                 try:
                     if fp.stat().st_size > 5_000_000:

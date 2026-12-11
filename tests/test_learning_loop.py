@@ -73,7 +73,7 @@ class FakeBrain:
                 text = step[1]
         return {"text": text, "usage": USAGE}
 
-    def structured(self, *, system, prompt, json_schema, effort=None):
+    def structured(self, *, system, prompt, json_schema, effort=None, stop_event=None):
         if self.checks:
             return self.checks.pop(0)
         return {"verified": True, "waiting_for_user": False, "problems": [], "fix_instructions": ""}

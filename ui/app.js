@@ -230,14 +230,18 @@ async function openChat(id) {
   $("#input").focus();
 }
 
+// "done" is only shown when the result was checked, or when the answer was text only (nothing to check)
+const STATUS_TEXT = {done: "done", confirmed: "✓ correct", corrected: "corrected", unverified: "problems found",
+                     unchecked: "not checked", stopped: "stopped", failed: "failed", error: "error",
+                     refused: "declined", running: "running", interrupted: "interrupted"};
+
 function renderPastTurn(t) {
   const tt = newTurn(t.id, t.text, t.parent_id);
   const el = tt.el;
   const pill = $(".pill", el);
-  pill.className = `pill ${t.status === "running" ? "stopped" : t.status}`;
-  pill.textContent = {done: "done", confirmed: "✓ correct", corrected: "corrected", unverified: "not verified",
-                      stopped: "stopped", failed: "failed", error: "error", refused: "declined",
-                      running: "interrupted"}[t.status] || t.status;
+  const status = t.status === "running" ? "interrupted" : t.status;
+  pill.className = `pill ${status}`;
+  pill.textContent = STATUS_TEXT[status] || status;
   if (t.memories.length) {
     const box = $(".mems", el); box.classList.remove("hidden");
     box.innerHTML = t.memories.map(m => `<span class="mem-chip" title="${esc(m.lesson)}">🧠 ${esc(m.kind)} #${m.id}: ${esc(m.lesson.slice(0, 70))}</span>`).join("");
@@ -246,7 +250,7 @@ function renderPastTurn(t) {
     const s = $(".steps", el); s.classList.remove("hidden");
     s.innerHTML = `<details><summary>${t.steps.length} step${t.steps.length === 1 ? "" : "s"}</summary>` +
       t.steps.map(x => {
-        const icon = x.ok ? "✓" : (x.decision === "blocked" ? "⛔" : x.decision === "denied" ? "✗" : "!");
+        const icon = x.decision === "web" ? "🌐" : x.ok ? "✓" : (x.decision === "blocked" ? "⛔" : x.decision === "denied" ? "✗" : "!");
         const extra = ["blocked", "denied", "approved"].includes(x.decision) ? ` (${x.decision})` : "";
         return `<div class="step ${x.ok ? "ok" : "bad"}"><span class="icon">${icon}</span><div><div>${esc(x.tool.replace(/_/g, " "))}${extra}</div>` +
                (x.preview ? `<div class="prev">${esc(x.preview)}</div>` : "") + `</div></div>`;
@@ -254,17 +258,17 @@ function renderPastTurn(t) {
   }
   if (t.check && t.check.problems) {
     const c = t.check, div = document.createElement("div");
-    div.className = `check ${c.verified ? "ok" : "bad"}`;
+    div.className = `check ${c.verified ? "ok" : c.checker_error ? "warn" : "bad"}`;
     div.innerHTML = c.verified
       ? (c.waiting_for_user ? "Checker: waiting for your answer." : "✓ Checker verified the result.")
-      : `Checker found problems:<br>` + (c.problems || []).map(p => "• " + esc(p)).join("<br>");
+      : (c.checker_error ? "This result was NOT checked:<br>" : `Checker found problems:<br>`) + (c.problems || []).map(p => "• " + esc(p)).join("<br>");
     $(".checks", el).appendChild(div);
   }
   $(".answer", el).innerHTML = md(t.final || (t.status === "running" ? "(KIRO was closed before this task finished.)" : ""));
   const fb = $(".feedback", el);
   if (t.status === "confirmed") { fb.classList.remove("hidden"); fb.innerHTML = `<span class="muted small">You marked this correct.</span>`; }
   else if (t.status === "corrected") { fb.classList.remove("hidden"); fb.innerHTML = `<span class="muted small">You corrected this (see below).</span>`; }
-  else if (!["error", "refused", "running"].includes(t.status)) renderFeedback(tt, t.id, t.status);
+  else if (!["error", "refused", "running", "interrupted"].includes(t.status)) renderFeedback(tt, t.id, t.status);
 }
 
 function newTurn(taskId, text, parentId) {
@@ -363,7 +367,7 @@ function renderApproval(req) {
     <input class="note" placeholder="Optional note for KIRO (e.g. why you deny)">
     <div class="row">
       <button class="btn small ${isMemory ? "primary" : "good"} ap-yes">${isMemory ? "Save" : "Approve"}</button>
-      ${req.can_grant ? `<button class="btn small ap-grant">Allow for the rest of this task</button>` : ""}
+      ${req.can_grant ? `<button class="btn small ap-grant">${esc(req.grant_label || "Allow for the rest of this task")}</button>` : ""}
       <button class="btn small danger ap-no">${isMemory ? "Don't save" : "Deny"}</button>
     </div>`;
   const answer = (approved, grant) => {
@@ -466,7 +470,12 @@ function handle(ev) {
       const t = turn(ev.task_id); if (!t || !ev.check) break;
       const c = ev.check;
       const div = document.createElement("div");
-      div.className = `check ${c.verified ? "ok" : "bad"}`;
+      div.className = `check ${c.verified ? "ok" : c.checker_error ? "warn" : "bad"}`;
+      if (c.checker_error) {
+        div.textContent = `This result was NOT checked: ${(c.problems || []).join("; ")}. Please look at it yourself.`;
+        $(".checks", t.el).appendChild(div);
+        break;
+      }
       div.innerHTML = c.verified
         ? (c.waiting_for_user ? "Checker: waiting for your answer." : "✓ Checker verified the result.")
         : `Checker found problems:<br>` + (c.problems || []).map(p => "• " + esc(p)).join("<br>");
@@ -490,13 +499,21 @@ function handle(ev) {
     }
     case "candidate_lesson": renderCandidate(ev); break;
     case "notice": addNotice(ev.text); break;
+    case "security": {
+      const t = turn(ev.task_id);
+      const div = document.createElement("div");
+      div.className = "check bad";
+      div.textContent = "⛔ " + ev.text;
+      (t ? $(".checks", t.el) : $("#chat")).appendChild(div);
+      scrollChat();
+      break;
+    }
     case "chats_changed": loadChats(); break;
     case "task_done": {
       const t = turn(ev.task_id); if (!t) break;
       const pill = $(".pill", t.el);
       pill.className = `pill ${ev.status}`;
-      pill.textContent = {done: "done", unverified: "not verified", stopped: "stopped", failed: "failed",
-                          error: "error", refused: "declined"}[ev.status] || ev.status;
+      pill.textContent = STATUS_TEXT[ev.status] || ev.status;
       if (ev.final) $(".answer", t.el).innerHTML = md(ev.final);
       $$(".approval", t.el).forEach(a => a.remove());
       if (ev.status !== "error" && ev.status !== "refused") renderFeedback(t, ev.task_id, ev.status);
@@ -591,7 +608,7 @@ async function loadHistory() {
   if (!tasks.length) { box.innerHTML = `<p class="muted">No tasks yet.</p>`; return; }
   box.innerHTML = `<table class="list"><tr><th>#</th><th>When</th><th>Task</th><th>Status</th></tr>` +
     tasks.map(t => `<tr class="click" data-id="${t.id}"><td>${t.id}</td><td>${new Date(t.created * 1000).toLocaleString()}</td>
-      <td>${esc(t.text.slice(0, 160))}</td><td><span class="pill ${t.status}">${esc(t.status)}</span></td></tr>
+      <td>${esc(t.text.slice(0, 160))}</td><td><span class="pill ${t.status}">${esc(STATUS_TEXT[t.status] || t.status)}</span></td></tr>
       <tr class="hidden" id="steps-${t.id}"><td colspan="4"></td></tr>`).join("") + `</table>`;
   $$("tr.click", box).forEach(r => r.onclick = async () => {
     const id = r.dataset.id, row = $(`#steps-${id}`);
@@ -632,6 +649,7 @@ async function loadSettings() {
   boolKeys.forEach(k => $(`#s_${k}`).checked = !!s[k]);
   numKeys.forEach(k => $(`#s_${k}`).value = s[k]);
   $("#s_allowed_folders").value = (s.allowed_folders || []).join("\n");
+  $("#allowedReal").innerHTML = (s._allowed_real || []).map(esc).join("<br>");
   $("#pathsInfo").innerHTML = Object.entries(s._paths).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>");
   refreshAuth();
 }
@@ -643,6 +661,7 @@ $("#saveSettings").addEventListener("click", async () => {
   const before = $("#modelPick").value;
   const s = await api().save_settings(ch);
   $("#saveResult").textContent = "Saved.";
+  $("#allowedReal").innerHTML = ((await api().get_settings())._allowed_real || []).map(esc).join("<br>");
   setModelLabel(s.model, s.effort);
   $("#modelPick").value = s.model;
   fillEfforts($("#effortPick"), s.model, s.effort);

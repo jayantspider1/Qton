@@ -1,10 +1,14 @@
 """Shared pieces for KIRO's tools."""
+import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
 
 class ToolError(Exception):
     """A tool failed in an expected way; the message goes back to the model as an error result."""
+
+
+STOPPED = "Stopped by the user."
 
 
 @dataclass
@@ -27,6 +31,12 @@ class ToolContext:
     store: Any
     emit: Callable[[str, dict], None]
     state: dict = field(default_factory=dict)  # lives for the whole app session (browser, screen map...)
+    stop: threading.Event = field(default_factory=threading.Event)      # set when the user presses Stop
+    hidden: Callable[[Any], bool] = lambda p: False                     # files a search must skip (secrets...)
+
+    def check_stop(self):
+        if self.stop.is_set():
+            raise ToolError(STOPPED)
 
 
 def schema(properties: dict, required: list[str]) -> dict:
