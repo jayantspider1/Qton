@@ -43,7 +43,17 @@ INFO_JS = r"""
                  el.getAttribute('title') || el.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 160);
   const t = (el.type || '').toLowerCase();
   const id = ((el.id || '') + ' ' + (el.getAttribute('name') || '') + ' ' + (el.placeholder || '')).toLowerCase();
-  return {label, input_type: t, autocomplete: (el.getAttribute('autocomplete') || ''),
+  const said = (ids) => (ids || '').split(/\s+/).filter(Boolean).map(i => (document.getElementById(i) || {}).innerText || '');
+  const button = el.tagName === 'INPUT' && ['submit', 'button', 'image', 'reset'].includes(t);
+  // everything that names this button or field: what people see, and what only programs see. Not what is typed in it.
+  const names = [el.getAttribute('aria-label'), ...said(el.getAttribute('aria-labelledby')), ...said(el.getAttribute('aria-describedby')),
+                 ...Array.from(el.labels || []).map(l => l.innerText), el.getAttribute('title'), el.getAttribute('alt'), el.placeholder,
+                 ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ? '' : el.innerText, button ? el.value : '',
+                 ...Array.from(el.querySelectorAll ? el.querySelectorAll('img[alt]') : []).map(x => x.alt)]
+                .filter(Boolean).map(x => x.trim().replace(/\s+/g, ' ').slice(0, 160)).slice(0, 12);
+  const href = el.tagName === 'A' ? (el.getAttribute('href') || '') : '';
+  return {label, names, field_name: (el.id || '') + ' ' + (el.getAttribute('name') || ''),
+          is_link: !!href && !/^(#|javascript:)/i.test(href.trim()) && el.getAttribute('role') !== 'button', input_type: t, autocomplete: (el.getAttribute('autocomplete') || ''),
           is_submit: (el.tagName === 'BUTTON' && (t === 'submit' || (!el.getAttribute('type') && !!form))) ||
                      (el.tagName === 'INPUT' && (t === 'submit' || t === 'image')),
           is_search: t === 'search' || el.getAttribute('role') === 'searchbox' || /search|query|\bq\b/.test(id) ||

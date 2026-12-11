@@ -16,15 +16,17 @@ import os
 import re
 import shutil
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from .. import paths
 from . import commands as cmdline
+from . import words
 
 AUTO, ASK, EXPLICIT, BLOCK = "auto", "ask", "explicit", "block"
 _ORDER = [AUTO, ASK, EXPLICIT, BLOCK]
 
 # Opening one of these runs code (a program, a script or a shortcut to one).
+DETOUR = "this path goes around Windows' normal file rules (\\\\?\\, \\\\.\\, or this PC under a network name). Use the normal path, like C:\\..."
 RUNNABLE = {".exe", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".msi", ".msp",
             ".msix", ".appx", ".msixbundle", ".appxbundle", ".appinstaller", ".appref-ms", ".application", ".com",
             ".scr", ".pif", ".cpl", ".msc", ".lnk", ".url", ".reg", ".hta", ".jar", ".py", ".pyw", ".sct", ".inf"}
@@ -84,7 +86,17 @@ def network_or_device(raw) -> str:
     s = os.path.expandvars(str(raw).strip().strip('"')).replace("/", "\\")
     if s.startswith(("\\\\?\\", "\\\\.\\")):
         return "device"
-    return "network" if s.startswith("\\\\") else ""
+    if not s.startswith("\\\\"):
+        return ""
+    host, _, rest = s.lstrip("\\").partition("\\")
+    return "device" if _this_pc(host) or re.match(r"^(?:[a-z]|admin|ipc)\$", rest.lstrip("\\").lower()) else "network"
+
+
+def _this_pc(host: str) -> bool:
+    """This PC under a network name, like \\\\localhost: its own files, but around the rules for them."""
+    h = host.lower().split("@", 1)[0].strip("[] .")
+    return h in ("localhost", "::1", "0--1.ipv6-literal.net", os.environ.get("COMPUTERNAME", "").lower() or "localhost") or \
+        h.startswith(("127.", os.environ.get("COMPUTERNAME", "localhost").lower() + "."))
 
 
 def code_digest(script: Path, limit: int = 300) -> str:
@@ -171,6 +183,18 @@ class PermissionEngine:
         return any(is_under(p, d) for d in (self.data_dir, self.local_base, self.claude_config, self.anthropic_dir,
                                             self.user_claude_dir))
 
+    def _names_private_folder(self, text: str) -> bool:
+        """KIRO's private folders written anywhere in a command, also inside a small program like python -c "..."."""
+        t = re.sub(r"%(\w+)%|\$\{env:(\w+)\}|\$env:(\w+)", lambda m: os.environ.get(next(x for x in m.groups() if x), m.group()), text, flags=re.I)
+        t = re.sub(r"\$home\b|(?<![\w~])~(?=[\\/])", lambda m: str(Path.home()), t, flags=re.I)         # not $_ : that is PowerShell's "this item"
+        t = re.sub(r"\\+", r"\\", t.replace("/", "\\").lower())
+        own = _n(self.workspace).lower()
+        for d in {_n(x).lower() for x in (self.data_dir, self.local_base, self.claude_config, self.anthropic_dir, self.user_claude_dir)}:
+            for m in re.finditer(re.escape(d) + r"(?![\w.-])", t):
+                if not t.startswith(own, m.start()):
+                    return True
+        return False
+
     def hidden(self, p: Path) -> bool:
         """Files that a search or a recursive listing must skip (cheap: no disk access)."""
         return bool(self._secret_reason(p)) or self._is_private(p)
@@ -201,12 +225,14 @@ class PermissionEngine:
     def _in_allowed(self, p: Path) -> bool:
         return any(is_under(p, root) for root in self.allowed_folders())
 
-    @staticmethod
-    def _odd_place(raw_path, verb: str) -> Verdict | None:
+    def _odd_place(self, raw_path, verb: str) -> Verdict | None:
         kind = network_or_device(raw_path)
         if kind == "device":
-            return Verdict(BLOCK, "device paths (\\\\?\\ or \\\\.\\) avoid Windows' normal file rules")
+            return Verdict(BLOCK, DETOUR)
         if kind == "network":
+            secret = self._secret_reason(PureWindowsPath(str(raw_path).strip().strip('"').replace("/", "\\")))
+            if secret:
+                return Verdict(BLOCK, f"Protected: {secret}.")
             return Verdict(ASK, "a folder on another computer", "", f"{verb} {raw_path}")
         return None
 
@@ -278,6 +304,14 @@ class PermissionEngine:
             for pat in self.policy.get("secret_file_patterns", []):
                 if base and fnmatch.fnmatch(base, pat.lower()):
                     return Verdict(BLOCK, f"the command touches a protected file ({pat})", title=title)
+        for pat in self.policy.get("secret_file_patterns", []):         # names with a space, like 'Login Data'
+            if " " in pat and re.search(r"[\\/]" + re.escape(pat.lower()) + r"(?![\w.-])", low):
+                return Verdict(BLOCK, f"the command touches a protected file ({pat})", title=title)
+        for m in re.finditer(r"(?<![\w:\\/])[\\/]{2}[^\\/\s'\"]+[\\/][^\\/\s'\"]*", cmd):          # \\\\computer\\share anywhere in the text
+            if network_or_device(m.group()) == "device":
+                return Verdict(BLOCK, DETOUR, title=title)
+        if self._names_private_folder(cmd):
+            return Verdict(BLOCK, "the command touches KIRO's own database, logs, browser profile or sign-in files.", title=title)
 
         if working_folder and network_or_device(working_folder):
             return Verdict(ASK, "works in a folder on another computer", title=title)
@@ -299,7 +333,7 @@ class PermissionEngine:
             if not read_only and p != cwd and deletes and self._contains_kiro(p):
                 return Verdict(BLOCK, "this folder has KIRO's own files inside it.", title=title)
         if look["device"]:
-            return Verdict(BLOCK, "device paths (\\\\?\\ or \\\\.\\) avoid Windows' normal file rules", title=title)
+            return Verdict(BLOCK, DETOUR, title=title)
 
         if deletes:
             return Verdict(EXPLICIT, "this command DELETES files permanently (no Recycle Bin)", title=title)
@@ -454,6 +488,8 @@ class PermissionEngine:
         v = self.check_read(p)
         if v.level == BLOCK:
             return v
+        if p.name.lower() in self._names("protected_programs") or p.stem.lower() in self._names("protected_apps") or p.name.lower() in self._names("protected_apps"):
+            return Verdict(BLOCK, "admin and security tools are never opened by KIRO", "", f"Run {p}")
         if p.suffix.lower() in RUNNABLE:
             return Verdict(EXPLICIT, "this opens a program or script, which runs code", "", f"Run {p}")
         return v
@@ -513,14 +549,13 @@ class PermissionEngine:
                            f"Press {args.get('keys')}")
         label = str(ctx.get("label", "")).lower()
         if tool == "click_element" and label:
-            for w in self.policy.get("browser_payment_words", []):
-                if re.search(r"\b" + re.escape(w) + r"\b", label):
-                    return Verdict(EXPLICIT, f"PAYMENT / PURCHASE: the button says '{ctx['label']}'. "
-                                             "KIRO never pays without your explicit approval.", title=title)
-            for w in self.policy.get("browser_ask_words", []):
-                if re.search(r"\b" + re.escape(w) + r"\b", label):
-                    return Verdict(ASK, f"the button says '{ctx['label']}' - this may send, publish, delete or "
-                                        "agree to something", title=title)
+            label = words.plain(label)
+            if words.found(label, (*self.policy.get("browser_payment_words", []), *words.PAY)):
+                return Verdict(EXPLICIT, f"PAYMENT / PURCHASE: the button says '{ctx['label']}'. "
+                                         "KIRO never pays without your explicit approval.", title=title)
+            if words.found(label, (*self.policy.get("browser_ask_words", []), *words.ACT)):
+                return Verdict(ASK, f"the button says '{ctx['label']}' - this may send, publish, delete or "
+                                    "agree to something", title=title)
         grant = {}
         if exe and ctx.get("hwnd") and exe not in self._names("no_task_grant_programs"):
             grant = {"category": "desktop_input", "scope": f"{exe}|{ctx['hwnd']}",
@@ -533,6 +568,21 @@ class PermissionEngine:
         kind = (ctx.get("input_type") or "").lower()
         autocomplete = (ctx.get("autocomplete") or "").lower()
         title = f"{tool.replace('_', ' ')}: '{ctx.get('label', '')[:120]}' on {ctx.get('url', '')[:120]}"
+        names = [words.plain(x) for x in (ctx.get("label") or "", *(ctx.get("names") or []))]
+        every = " | ".join(x for x in names if x)
+        key = str(ctx.get("key") or "").strip().lower()
+        plain_key = re.sub(r"^(?:digit|numpad|key)(?=\w$)", "", key)
+        if tool in ("browser_type", "browser_select") or (tool == "browser_press" and len(plain_key) == 1) or key in ("ctrl+v", "control+v", "shift+insert"):
+            if tool == "browser_press" and kind == "password":
+                return Verdict(BLOCK, "Password fields are protected. Please type these yourself.", title=title)
+            if words.found(every, words.PERSONAL):
+                return Verdict(BLOCK, "Numbers of personal documents are protected. Please type these yourself.", title=title)
+            if words.found(every, words.SECRET) or words.SECRET_NAME.search(words.plain(ctx.get("field_name", ""))) or words.SECRET_FILL.search(autocomplete):
+                return Verdict(BLOCK, "Password, OTP, PIN and card-security fields are protected. "
+                                      "Please type these yourself.", title=title)
+            if words.found(every, words.BANK) or words.BANK_FILL.search(autocomplete):
+                return Verdict(BLOCK, "Payment and bank details are protected. Please type these yourself.",
+                               title=title)
         if tool == "browser_type":
             if kind == "password" or "one-time-code" in autocomplete or re.search(r"\b(otp|passcode|pin|cvv|cvc)\b", label):
                 return Verdict(BLOCK, "Password, OTP, PIN and card-security fields are protected. "
@@ -542,20 +592,21 @@ class PermissionEngine:
                                title=title)
             return Verdict(AUTO, "typing into a normal field")
         if tool == "browser_press":
-            key = (ctx.get("key") or "").lower()
             if key in ("enter", "return") and not ctx.get("is_search"):
                 return Verdict(ASK, "pressing Enter may submit a form", "", title)
             return Verdict(AUTO, "key press")
-        for w in self.policy.get("browser_payment_words", []):
-            if re.search(r"\b" + re.escape(w) + r"\b", label):
-                return Verdict(EXPLICIT, f"PAYMENT / PURCHASE: the button says '{ctx.get('label', '')}'. "
-                                         "KIRO never pays without your explicit approval.", title=title)
+        if words.found(every, (*self.policy.get("browser_payment_words", []), *words.PAY)):
+            return Verdict(EXPLICIT, f"PAYMENT / PURCHASE: the button says '{ctx.get('label', '')}'. "
+                                     "KIRO never pays without your explicit approval.", title=title)
         if ctx.get("is_submit"):
             return Verdict(ASK, "this submits a form", "", title)
-        for w in self.policy.get("browser_ask_words", []):
-            if re.search(r"\b" + re.escape(w) + r"\b", label):
-                return Verdict(ASK, f"the button says '{ctx.get('label', '')}' - this may send, publish, "
-                                    "delete or agree to something", "", title)
+        if words.found(every, (*self.policy.get("browser_ask_words", []), *words.ACT)):
+            return Verdict(ASK, f"the button says '{ctx.get('label', '')}' - this may send, publish, "
+                                "delete or agree to something", "", title)
+        if words.mixed(every):
+            return Verdict(ASK, "the text on this button mixes look-alike letters of two alphabets", "", title)
+        if words.unreadable(every) and not ctx.get("is_link"):
+            return Verdict(ASK, "KIRO's safety rules cannot read the writing on this button", "", title)
         return Verdict(AUTO, "ordinary click")
 
     # ----- copy and move -----
