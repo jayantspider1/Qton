@@ -1,0 +1,23 @@
+{
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "check_effort": "low",
+  "use_refusal_fallback": true,
+  "web_tools": true,
+  "max_turns_per_task": 40,
+  "max_fix_rounds": 2,
+  "verify_results": true,
+  "learn_from_self_corrections": true,
+  "lessons_per_task": 6,
+  "screenshot_max_width": 1568,
+  "allowed_folders": [
+    "~/OneDrive/Desktop",
+    "~/OneDrive/Documents",
+    "~/Desktop",
+    "~/Documents",
+    "~/Downloads",
+    "~/Pictures",
+    "~/Videos",
+    "{workspace}"
+  ]
+}

@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+workspace/
+data/
+*.db
+*.log
+.env
+.env.*
+claude_config/

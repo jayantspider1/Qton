@@ -1,0 +1,97 @@
+{
+  "_note": "KIRO Pro's security policy. It is enforced by Python code outside the AI model. KIRO itself can never edit this file, its settings, its code or its database. Only you can change them.",
+
+  "blocked_write_roots": [
+    "C:/Windows",
+    "C:/Program Files",
+    "C:/Program Files (x86)",
+    "C:/ProgramData",
+    "~/AppData/Roaming/Microsoft",
+    "~/AppData/Local/Microsoft"
+  ],
+
+  "secret_folder_names": [".ssh", ".aws", ".azure", ".gnupg", ".kube", "Anthropic", "Credentials", "Vault", "Protect"],
+
+  "secret_file_patterns": [
+    "id_rsa*", "id_ed25519*", "*.pem", "*.key", "*.pfx", "*.p12", "*.kdbx",
+    ".env", ".env.*", "credentials.json", "*.ovpn",
+    "Login Data", "Cookies", "Web Data", "key3.db", "key4.db", "logins.json", ".credentials.json"
+  ],
+
+  "sensitive_name_words": ["secret", "password", "passwd", "credential", "token", "passport", "aadhaar", "bank statement", "salary"],
+
+  "command_blocked_patterns": [
+    "\\brunas\\b",
+    "-verb\\s+runas",
+    "set-executionpolicy",
+    "\\bbcdedit\\b",
+    "\\bdiskpart\\b",
+    "\\bformat(\\.com)?\\s+[a-z]:",
+    "\\breg(\\.exe)?\\s+(add|delete|import)\\b",
+    "hklm:",
+    "hkey_local_machine",
+    "set-mppreference",
+    "add-mppreference",
+    "\\bnetsh\\b",
+    "\\bshutdown\\b",
+    "restart-computer",
+    "stop-computer",
+    "\\bcipher\\s+/w",
+    "\\bvssadmin\\b",
+    "wevtutil\\s+cl",
+    "clear-eventlog",
+    "\\btakeown\\b",
+    "\\bicacls\\b",
+    "\\bnet\\s+(user|localgroup)\\b",
+    "\\bschtasks\\b",
+    "register-scheduledtask",
+    "new-service",
+    "\\bsc(\\.exe)?\\s+(create|delete|config)\\b",
+    "(iwr|irm|invoke-webrequest|invoke-restmethod|curl|wget)[^|]*\\|\\s*(iex|invoke-expression)",
+    "\\biex\\b",
+    "invoke-expression",
+    "-encodedcommand",
+    "\\s-enc\\s",
+    "disable-computerrestore",
+    "uninstall-windowsfeature",
+    "\\bwmic\\b.*\\bdelete\\b",
+    "kiro_pro[\\\\/](config|kiro|ui|data)",
+    "appdata[\\\\/]local[\\\\/]kiro_pro",
+    "appdata[\\\\/]roaming[\\\\/]anthropic",
+    "\\.claude[\\\\/]",
+    "\\.credentials\\.json",
+    "security_policy"
+  ],
+
+  "command_delete_patterns": [
+    "\\bremove-item\\b", "\\bdel\\b", "\\berase\\b", "\\brm\\b", "\\brmdir\\b", "\\brd\\b", "\\bri\\b", "clear-content"
+  ],
+
+  "command_install_patterns": [
+    "\\bwinget\\s+(install|upgrade|uninstall)", "\\bchoco\\s+(install|upgrade|uninstall)", "\\bscoop\\s+install",
+    "\\bpip3?\\s+(install|uninstall)", "-m\\s+pip\\s+(install|uninstall)", "\\bnpm\\s+(install|i|uninstall)\\b.*-g",
+    "\\bmsiexec\\b", "add-appxpackage", "install-module", "install-package", "\\.msi\\b", "setup\\.exe", "installer\\.exe"
+  ],
+
+  "command_readonly_commands": [
+    "get-childitem", "dir", "ls", "gci", "get-content", "gc", "type", "cat", "get-date", "get-process", "ps",
+    "test-path", "get-item", "gi", "get-itemproperty", "get-location", "pwd", "echo", "write-output",
+    "select-string", "sls", "measure-object", "measure", "get-command", "gcm", "whoami", "hostname", "ipconfig",
+    "systeminfo", "get-volume", "get-psdrive", "get-filehash", "where.exe", "where-object", "where", "?",
+    "select-object", "select", "sort-object", "sort", "format-table", "ft", "format-list", "fl", "out-string",
+    "group-object", "get-uptime", "get-computerinfo", "get-netipaddress", "tree",
+    "get-service", "get-wmiobject", "get-ciminstance", "python --version", "node --version", "git status",
+    "git log", "git diff", "nvidia-smi"
+  ],
+
+  "browser_ask_words": [
+    "send", "submit", "post", "publish", "share", "delete", "remove", "confirm", "accept", "agree", "sign up",
+    "register", "subscribe", "unsubscribe", "apply", "save changes", "upload", "reply", "invite", "approve",
+    "log out", "sign out", "close account", "allow"
+  ],
+
+  "browser_payment_words": [
+    "pay", "payment", "buy", "purchase", "order", "checkout", "check out", "place order", "add card",
+    "subscribe now", "upgrade plan", "donate", "transfer", "send money", "book now", "reserve"
+  ]
+}

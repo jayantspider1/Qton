@@ -1,0 +1,340 @@
+"""KIRO's orchestrator: receive -> recall lessons -> plan/act (tools, with permission checks)
+-> verify (checker) -> fix within a fixed budget -> finish -> learn.
+
+The brain (core/brain.py) keeps the conversation with Claude and runs Claude's tool calls back
+through _run_tool() here, so every action passes KIRO's permission engine, approvals and audit log.
+"""
+import json
+import threading
+import uuid
+
+from ..learning.evaluator import check_task
+from ..learning.reflection import reflect_on_self_correction
+from ..memory.retriever import build_memory_note
+from ..security.permissions import ASK, BLOCK
+from ..tools.base import ToolContext, ToolError, validate_args
+from .brain import PREFIX
+from .chats import recap
+from .prompts import CORRECTION_FRESH_TEMPLATE, CORRECTION_TEMPLATE, system_prompt, task_note
+
+EDITABLE_FIELDS = {
+    "learn_from_correction": ["lesson", "mistake", "root_cause", "corrective_action", "keywords", "applies_always"],
+    "remember_preference": ["preference"],
+    "save_skill": ["name", "when_to_use", "steps"],
+}
+
+
+def _clip_args(args: dict, n: int = 300) -> dict:
+    out = {}
+    for k, v in args.items():
+        if isinstance(v, str) and len(v) > n:
+            out[k] = v[:n] + f"... [{len(v)} chars]"
+        else:
+            out[k] = v
+    return out
+
+
+def _text_of(content) -> str:
+    if isinstance(content, str):
+        return content
+    parts = []
+    for b in content:
+        if isinstance(b, dict) and b.get("type") == "text":
+            parts.append(b["text"])
+        elif isinstance(b, dict) and b.get("type") == "image":
+            parts.append("[image]")
+    return "\n".join(parts)
+
+
+def _empty_usage() -> dict:
+    return {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "requests": 0}
+
+
+class Orchestrator:
+    def __init__(self, *, brain, store, registry, permissions, settings, backups, audit, emit, ask_user):
+        self.brain = brain
+        self.store = store
+        self.registry = registry
+        self.permissions = permissions
+        self.settings = settings
+        self.backups = backups
+        self.audit = audit
+        self.emit = emit
+        self.ask_user = ask_user
+        self.stop_event = threading.Event()
+        self.tool_state: dict = {}
+        self.new_chat()
+
+    # ---------- conversation control ----------
+    def new_chat(self):
+        """Start a fresh chat. It is saved (and listed) when its first task is sent."""
+        self.brain.new_chat()
+        self.system = system_prompt()
+        self.chat_id: int | None = None
+        self.last_task_id: int | None = None
+        self.chat_model: str | None = None   # the model this conversation was started with
+        self.turns_in_chat = 0
+
+    def open_chat(self, chat_id: int) -> dict:
+        """Make an earlier chat the current one: the next task continues its saved Claude conversation."""
+        chat = self.store.get_chat(chat_id)
+        if not chat:
+            raise ValueError(f"chat {chat_id} not found")
+        tasks = self.store.chat_tasks(chat_id)
+        self.brain.new_chat()
+        if hasattr(self.brain, "use_session"):
+            self.brain.use_session(chat["session_id"] or None)
+        self.system = system_prompt()
+        self.chat_id = chat_id
+        self.last_task_id = tasks[-1]["id"] if tasks else None
+        self.chat_model = chat["model"] or self.settings.get("model", "")
+        self.turns_in_chat = len(tasks)
+        return chat
+
+    def stop(self):
+        self.stop_event.set()
+
+    @property
+    def stopped(self) -> bool:
+        return self.stop_event.is_set()
+
+    # ---------- public entry points (called on the worker thread) ----------
+    def run_task(self, text: str, *, parent_id: int | None = None, display_text: str | None = None,
+                 retrieval_text: str | None = None) -> dict:
+        self.stop_event.clear()
+        model = self.settings.get("model", "")
+        if self.turns_in_chat and self.chat_model and model != self.chat_model:
+            # A model switch starts a fresh chat. Lessons and preferences are kept (they live in memory).
+            self.new_chat()
+            self.emit("notice", {"text": f"Model changed to {model}: started a new chat (lessons and "
+                                         "preferences are kept)."})
+        self.chat_model = model
+        if self.chat_id is None:
+            self.chat_id = self.store.create_chat(display_text or text, model=model,
+                                                  effort=self.settings.get("effort", ""))
+        earlier = recap(self.store, self.chat_id)          # only used if the saved conversation is gone
+        task_id = self.store.create_task(display_text or text, parent_id, chat_id=self.chat_id)
+        self.store.update_chat(self.chat_id)               # moves the chat to the top of the list
+        self.permissions.reset_grants()
+        self.emit("task_started", {"task_id": task_id, "text": display_text or text, "parent_id": parent_id,
+                                   "chat_id": self.chat_id})
+        self.emit("chats_changed", {"chat_id": self.chat_id})
+
+        limit = int(self.settings.get("lessons_per_task", 6))
+        memory_note, mem_ids = build_memory_note(self.store, retrieval_text or text, limit=limit)
+        self.store.set_task_memories(task_id, mem_ids)
+        self.store.mark_reused(mem_ids)
+        if mem_ids:
+            used = [self.store.get_memory(i) for i in mem_ids]
+            self.emit("memories_used", {"task_id": task_id, "memories": [
+                {"id": m["id"], "kind": m["kind"], "lesson": m["lesson"]} for m in used if m]})
+
+        prompt = f"{text}\n\n[KIRO note]\n{task_note(task_id, memory_note)}"
+        self.last_task_id = task_id
+        self.turns_in_chat += 1
+        result = self._loop(task_id, text, memory_note, prompt, earlier)
+        self.store.finish_task(task_id, result["status"], result["final"], result.get("check"))
+        session = getattr(self.brain, "session_id", None)
+        self.store.update_chat(self.chat_id, model=model, effort=self.settings.get("effort", ""),
+                               **({"session_id": session} if session else {}))
+        self.emit("task_done", {"task_id": task_id, "chat_id": self.chat_id, **result})
+        self.emit("chats_changed", {"chat_id": self.chat_id})
+        return {"task_id": task_id, **result}
+
+    def correct(self, task_id: int, text: str) -> dict:
+        t = self.store.get_task(task_id)
+        if not t:
+            raise ValueError(f"task {task_id} not found")
+        if t.get("chat_id") and t["chat_id"] != self.chat_id:
+            self.open_chat(t["chat_id"])      # a correction continues the chat the task belongs to
+        self.store.set_task_status(task_id, "corrected")
+        same_chat = self.turns_in_chat and self.chat_model == self.settings.get("model", "")
+        if task_id == self.last_task_id and same_chat and self.brain.has_history:
+            msg = CORRECTION_TEMPLATE.format(task_id=task_id, text=text)
+        else:
+            msg = CORRECTION_FRESH_TEMPLATE.format(task_id=task_id, text=text, task_text=t["text"],
+                                                   final=t["final"] or "(none)")
+        return self.run_task(msg, parent_id=task_id, display_text=f"Correction for task #{task_id}: {text}",
+                             retrieval_text=f"{t['text']} {text}")
+
+    def mark_good(self, task_id: int):
+        t = self.store.get_task(task_id)
+        if not t:
+            return
+        self.store.set_task_status(task_id, "confirmed")
+        self.store.mark_success(json.loads(t["memories_used"] or "[]"))
+
+    # ---------- the loop ----------
+    def _loop(self, task_id: int, task_text: str, memory_note: str, prompt: str, earlier: str = "") -> dict:
+        actions: list[dict] = []
+        usage = _empty_usage()
+        problems_seen: list[str] = []
+        fix_rounds = 0
+        max_turns = int(self.settings.get("max_turns_per_task", 40))
+        max_fix = int(self.settings.get("max_fix_rounds", 2))
+        tools = self.registry.tool_list()
+        web = bool(self.settings.get("web_tools", True))
+        check = None
+
+        def runner(name, args):
+            return self._run_tool(task_id, name, args, actions)
+
+        def on_event(kind, data):
+            self.emit(kind, {"task_id": task_id, **data})
+
+        while True:
+            if self.stopped:
+                return {"status": "stopped", "final": "Stopped.", "usage": usage, "check": check}
+            self.emit("status", {"task_id": task_id, "text": "Thinking..."})
+            try:
+                r = self.brain.run(prompt, system=self.system, tools=tools, web=web, max_turns=max_turns,
+                                   tool_runner=runner, on_event=on_event, stop_event=self.stop_event, recap=earlier)
+            except Exception as e:
+                return {"status": "error", "final": f"The AI request failed: {type(e).__name__}: {e}",
+                        "usage": usage, "check": check}
+            for k, v in (r.get("usage") or {}).items():
+                usage[k] = usage.get(k, 0) + (v or 0)
+
+            if r.get("error"):
+                return {"status": "error", "final": r["error"], "usage": usage, "check": check}
+            if self.stopped or r.get("stopped"):
+                return {"status": "stopped", "final": "Stopped.", "usage": usage, "check": check}
+            if r.get("refused"):
+                return {"status": "refused", "final": "The AI declined this request.", "usage": usage,
+                        "check": check}
+            if r.get("max_turns"):
+                return {"status": "failed", "final": f"I stopped after {max_turns} steps without finishing. "
+                                                     "Tell me how to continue, or raise the step limit in Settings.",
+                        "usage": usage, "check": check}
+
+            final = (r.get("text") or "").strip()
+            if final:
+                self.emit("assistant_text", {"task_id": task_id, "text": final})
+
+            # ----- verify (evaluator) -----
+            client_actions = [a for a in actions if a["decision"] in ("auto", "approved")]
+            if self.settings.get("verify_results", True) and client_actions:
+                self.emit("status", {"task_id": task_id, "text": "Checking the result..."})
+                try:
+                    check = check_task(self.brain, task_text, memory_note, actions, final)
+                except Exception as e:
+                    check = None
+                    check_error = f"checker failed: {type(e).__name__}: {e}"
+                else:
+                    check_error = "" if check else "checker gave no answer"
+                if check is None:
+                    check = {"verified": False, "waiting_for_user": False, "problems": [check_error],
+                             "fix_instructions": "", "checker_error": True}
+                self.emit("check", {"task_id": task_id, "check": check, "round": fix_rounds})
+                if (not check.get("checker_error") and not check["verified"]
+                        and not check["waiting_for_user"] and fix_rounds < max_fix and not self.stopped):
+                    fix_rounds += 1
+                    problems_seen += check["problems"]
+                    prompt = ("[KIRO checker] The result does not match the request yet.\nProblems:\n" +
+                              "\n".join(f"- {p}" for p in check["problems"]) +
+                              f"\nWhat to do: {check['fix_instructions']}\n"
+                              "Fix this now, verify with tools, then give your final answer again.")
+                    self.emit("status", {"task_id": task_id, "text": f"Fixing (round {fix_rounds})..."})
+                    continue
+
+            status = "done"
+            if check and not check.get("verified", True) and not check.get("checker_error"):
+                status = "unverified"
+            self._maybe_learn_from_self(task_id, task_text, actions, problems_seen, check)
+            return {"status": status, "final": final or "(no answer text)", "usage": usage, "check": check}
+
+    # ---------- one tool call: validate -> preview -> permission -> (approval) -> run -> audit ----------
+    def _run_tool(self, task_id: int, name: str, args: dict, actions: list):
+        """Returns (content, ok). content is text or a list of content blocks."""
+        if name.startswith(PREFIX):
+            name = name[len(PREFIX):]
+        args = dict(args or {})
+        tool = self.registry.get(name)
+
+        def finish(text_or_blocks, ok: bool, decision: str, title: str = ""):
+            preview = _text_of(text_or_blocks)
+            self.audit.write(task_id=task_id, tool=name, args=_clip_args(args), decision=decision, ok=ok,
+                             result=preview[:500])
+            self.store.add_step(task_id, name, _clip_args(args), decision, ok, preview)
+            actions.append({"tool": name, "args": _clip_args(args), "ok": ok, "decision": decision,
+                            "result": preview[:1500]})
+            self.emit("tool", {"task_id": task_id, "phase": "end", "name": name, "title": title or name,
+                               "ok": ok, "decision": decision, "preview": preview[:400]})
+            return text_or_blocks, ok
+
+        if self.stopped:
+            return finish("Stopped by the user before this ran.", False, "stopped")
+        if tool is None:
+            return finish(f"Unknown tool '{name}'.", False, "error")
+        err = validate_args(tool, args)
+        if err:
+            return finish(f"Invalid arguments: {err}. Check the tool's parameters and try again.", False, "error")
+
+        ctx = ToolContext(task_id, self.settings, self.backups, self.store, self.emit, self.tool_state)
+        info = {}
+        if tool.preview:
+            try:
+                info = tool.preview(ctx, **args) or {}
+            except ToolError as e:
+                return finish(str(e), False, "error")
+            except Exception as e:
+                return finish(f"{type(e).__name__}: {e}", False, "error")
+
+        verdict = self.permissions.check(name, args, info)
+        decision = "auto"
+        if verdict.level == BLOCK:
+            return finish(f"BLOCKED by KIRO's security policy: {verdict.reason} Do not try to do this another "
+                          "way; tell the user what was blocked.", False, "blocked", verdict.title)
+        if verdict.needs_user:
+            editable = {k: args.get(k) for k in EDITABLE_FIELDS.get(name, [])}
+            request = {
+                "id": uuid.uuid4().hex, "task_id": task_id, "tool": name, "title": verdict.title,
+                "reason": verdict.reason, "level": verdict.level,
+                "can_grant": bool(verdict.category) and verdict.level == ASK,
+                "args": _clip_args(args, 600), "editable": editable,
+            }
+            self.emit("status", {"task_id": task_id, "text": "Waiting for your approval..."})
+            answer = self.ask_user(request) or {}
+            if self.stopped or not answer.get("approved"):
+                note = (answer.get("note") or "").strip()
+                return finish("The user declined this action." + (f" Their note: {note}" if note else "") +
+                              " Do not try another way to do the same thing; continue without it or ask.",
+                              False, "denied", verdict.title)
+            decision = "approved"
+            if answer.get("grant") and verdict.category:
+                self.permissions.grant(verdict.category)
+            edited = answer.get("edited") or {}
+            for k in EDITABLE_FIELDS.get(name, []):
+                if k in edited:
+                    args[k] = edited[k]
+
+        self.emit("tool", {"task_id": task_id, "phase": "start", "name": name, "title": verdict.title or name})
+        try:
+            out = tool.run(ctx, **args)
+            ok = True
+        except ToolError as e:
+            out, ok = str(e), False
+        except Exception as e:
+            out, ok = f"{type(e).__name__}: {e}", False
+        return finish(out, ok, decision, verdict.title)
+
+    # ---------- self-learning ----------
+    def _maybe_learn_from_self(self, task_id, task_text, actions, problems, check):
+        if not self.settings.get("learn_from_self_corrections", True):
+            return
+        had_error = any((not a["ok"]) and a["decision"] in ("auto", "approved", "error") for a in actions)
+        ended_ok = check is None or check.get("verified", False)
+        if not ((problems or had_error) and ended_ok and actions):
+            return
+        try:
+            self.emit("status", {"task_id": task_id, "text": "Learning from what went wrong..."})
+            r = reflect_on_self_correction(self.brain, task_text, actions, problems)
+        except Exception:
+            return
+        if not r:
+            return
+        mem_id = self.store.add_memory(
+            "lesson", r["lesson"], task=r["task_summary"], mistake=r["mistake"], root_cause=r["root_cause"],
+            corrective_action=r["corrective_action"], keywords=r["keywords"], feedback_source="self",
+            validation_status="candidate", source_task_id=task_id)
+        self.emit("candidate_lesson", {"task_id": task_id, "id": mem_id, **r})

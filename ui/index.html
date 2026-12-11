@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KIRO Pro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="side">
+  <div class="brand">
+    <div class="logo">K</div>
+    <div><div class="name">KIRO Pro</div><div class="sub" id="modelLabel">starting...</div></div>
+  </div>
+  <nav>
+    <button class="nav active" data-view="chat">Chat</button>
+    <button class="nav" data-view="memory">Memory <span class="badge hidden" id="pendingBadge">0</span></button>
+    <button class="nav" data-view="history">History</button>
+    <button class="nav" data-view="changes">Changes &amp; log</button>
+    <button class="nav" data-view="settings">Settings</button>
+  </nav>
+  <div class="chats-head"><span>Chats</span>
+    <button class="btn small ghost" id="sideNewChat" title="Start a new chat (lessons and preferences are kept)">+ New chat</button></div>
+  <div class="chat-list" id="chatList"><div class="muted small pad">Loading chats...</div></div>
+  <div class="side-foot">
+    <div class="conn"><span class="dot" id="connDot"></span><span id="connText">checking sign-in...</span></div>
+  </div>
+</aside>
+
+<main>
+  <!-- CHAT -->
+  <section class="view" id="view-chat">
+    <header class="bar">
+      <div class="title chat-title" id="chatTitle" title="">New chat</div>
+      <div class="picker">
+        <label title="Which Claude model is KIRO's brain">Model
+          <select id="modelPick"><option>loading...</option></select></label>
+        <label title="How hard KIRO thinks: low = fastest and cheapest, max = slowest and most expensive">Effort
+          <select id="effortPick"></select></label>
+        <span class="muted small" id="pickInfo"></span>
+      </div>
+      <div class="spacer"></div>
+      <span class="status" id="statusText"></span>
+      <button class="btn ghost" id="newChatBtn" title="Start a fresh conversation (memory is kept)">New chat</button>
+    </header>
+    <div class="chat" id="chat">
+      <div class="welcome" id="welcome">
+        <h1>Hi, I'm KIRO Pro.</h1>
+        <p>Tell me a task for your PC: files, folders, apps, websites, research. I plan, do it, check my own work,
+           and ask you before anything risky.</p>
+        <p>If I get something wrong, press <b>That was wrong</b> and tell me why. I save the lesson
+           (you approve it) and I won't repeat the mistake.</p>
+      </div>
+    </div>
+    <footer class="composer">
+      <textarea id="input" rows="2" placeholder="Ask KIRO to do something... (Enter to send, Shift+Enter for a new line)"></textarea>
+      <button class="btn primary" id="sendBtn">Send</button>
+      <button class="btn danger hidden" id="stopBtn">Stop</button>
+    </footer>
+  </section>
+
+  <!-- MEMORY -->
+  <section class="view hidden" id="view-memory">
+    <header class="bar">
+      <div class="title">Memory</div>
+      <div class="tabs" id="memTabs">
+        <button class="tab active" data-f="all">All</button>
+        <button class="tab" data-f="candidate">Needs approval</button>
+        <button class="tab" data-f="lesson">Lessons</button>
+        <button class="tab" data-f="preference">Preferences</button>
+        <button class="tab" data-f="skill">Skills</button>
+      </div>
+    </header>
+    <div class="page">
+      <div class="card add">
+        <div class="row">
+          <input id="newPref" placeholder="Add a preference yourself, e.g. 'Save all reports in Documents\Reports'">
+          <button class="btn primary" id="addPrefBtn">Add preference</button>
+        </div>
+      </div>
+      <div id="memList"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view hidden" id="view-history">
+    <header class="bar"><div class="title">History</div><div class="spacer"></div>
+      <button class="btn ghost" id="refreshHistory">Refresh</button></header>
+    <div class="page" id="historyList"></div>
+  </section>
+
+  <!-- CHANGES -->
+  <section class="view hidden" id="view-changes">
+    <header class="bar"><div class="title">Changes &amp; log</div><div class="spacer"></div>
+      <button class="btn ghost" id="refreshChanges">Refresh</button></header>
+    <div class="page">
+      <h3>File changes by KIRO (undo)</h3>
+      <div id="changesList"></div>
+      <h3>Execution log (every tool call)</h3>
+      <div id="auditList" class="mono small"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view hidden" id="view-settings">
+    <header class="bar"><div class="title">Settings</div></header>
+    <div class="page">
+      <div class="card">
+        <h3>Claude sign-in</h3>
+        <p class="muted">KIRO uses your own Claude subscription (Pro or Max), the same account you use on claude.ai.
+          There is no API key and nothing extra to pay; KIRO's tasks count toward your plan's usage limits.
+          Keep KIRO for your own personal use.</p>
+        <pre class="mono small" id="authStatus">...</pre>
+        <div class="row">
+          <button class="btn primary" id="signInBtn">Sign in with Claude</button>
+          <button class="btn" id="testBtn">Test connection</button>
+          <button class="btn" id="signOutBtn">Sign out</button>
+        </div>
+        <div class="muted small" id="testResult"></div>
+      </div>
+      <div class="card">
+        <h3>Brain</h3>
+        <label>Model <select id="s_model"></select></label>
+        <label>Thinking effort
+          <select id="s_effort"><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select>
+        </label>
+        <label>Checker effort
+          <select id="s_check_effort"><option>low</option><option>medium</option><option>high</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="s_web_tools"> Allow web search and web page reading</label>
+      </div>
+      <div class="card">
+        <h3>Self-correction and learning</h3>
+        <label class="check"><input type="checkbox" id="s_verify_results"> Check every result before finishing</label>
+        <label class="check"><input type="checkbox" id="s_learn_from_self_corrections"> Suggest lessons from my own fixed mistakes (you approve them)</label>
+        <label>Max steps per task <input type="number" id="s_max_turns_per_task" min="5" max="200"></label>
+        <label>Max fix rounds after a failed check <input type="number" id="s_max_fix_rounds" min="0" max="5"></label>
+        <label>Lessons recalled per task <input type="number" id="s_lessons_per_task" min="1" max="20"></label>
+      </div>
+      <div class="card">
+        <h3>Allowed folders</h3>
+        <p class="muted">KIRO reads and creates files here without asking. Changing existing files always asks.
+          One folder per line. {workspace} = KIRO's own workspace.</p>
+        <textarea id="s_allowed_folders" rows="8" class="mono"></textarea>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="saveSettings">Save settings</button>
+        <span class="muted small" id="saveResult"></span>
+      </div>
+      <div class="card">
+        <h3>Folders</h3>
+        <div class="mono small" id="pathsInfo"></div>
+        <div class="row">
+          <button class="btn" data-open="workspace">Open workspace</button>
+          <button class="btn" data-open="data">Open data folder</button>
+          <button class="btn" data-open="project">Open project folder</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
