@@ -2,7 +2,7 @@
 you accept it, change it or leave the lesson as it is."""
 import json
 
-from ..core.prompts import CARD_SCHEMA, CARD_SYSTEM, card_of, card_prompt
+from ..core.prompts import CARD_SCHEMA, CARD_SYSTEM, card_of, card_prompt, keep_exact
 from ..memory.lifecycle import usable
 from ..memory.similar import RELATIONS, close_ones, situations
 
@@ -40,7 +40,7 @@ def suggest_cards(store, brain, stop_event=None) -> int:
         r = brain.structured(system=CARD_SYSTEM, prompt=card_prompt(m), json_schema=CARD_SCHEMA, stop_event=stop_event)
         if not card_of(r):
             continue
-        card = card_of(r, situations(brain, m, stop_event))
+        card = keep_exact(card_of(r, situations(brain, m, stop_event)), m["lesson"])
         made += store.add_proposal(m["id"], card,
                                    "The rule stays as it is. The short form saves tokens in every task, and the example requests help "
                                    "KIRO to find the lesson when it fits and to leave it out when it does not.") is not None

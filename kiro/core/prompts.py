@@ -2,6 +2,7 @@
 valid); per-task facts and memories go in a "[KIRO note]" added to each user request."""
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -66,8 +67,8 @@ You have no other shell, file or editing tools: use KIRO's tools for everything 
 
 ## Learning
 - When the user tells you that something you did was wrong (or a "Correction from the user" message
-  arrives), FIRST call learn_from_correction: describe the mistake, the root cause, and a GENERAL rule
-  that prevents the same kind of mistake in future tasks, plus keywords that future similar requests
+  arrives), FIRST call learn_from_correction: describe the mistake, the root cause, and a rule that
+  prevents it in future tasks (it names the exact fact, not "check it first"), plus keywords that future similar requests
   will contain. Set found_by to "user". If the mistake was made in an EARLIER request of this chat, put that
   request's KIRO task number in wrong_task (it is in the KIRO note of each request). Then fix the result and
   verify it.
@@ -104,7 +105,7 @@ def task_note(task_id: int, memory_note: str) -> str:
 CORRECTION_TEMPLATE = """[Correction from the user about task #{task_id}]
 {text}
 
-First call learn_from_correction (what went wrong, the root cause, and a general rule for the future).
+First call learn_from_correction (what went wrong, the root cause, and a rule for the future that names the exact fact).
 Then fix the result now and verify it with a tool."""
 
 CORRECTION_FRESH_TEMPLATE = """[Correction from the user about an earlier task #{task_id}]
@@ -114,7 +115,7 @@ Your earlier answer was: {final}
 What the user says was wrong:
 {text}
 
-First call learn_from_correction (what went wrong, the root cause, and a general rule for the future).
+First call learn_from_correction (what went wrong, the root cause, and a rule for the future that names the exact fact).
 Then fix the result now if it can still be fixed, and verify it with a tool."""
 
 CHECKER_SYSTEM = """You are the checker inside KIRO Pro, a Windows assistant agent. You judge whether a finished
@@ -177,13 +178,26 @@ CHECKER_SCHEMA = {
     "additionalProperties": False,
 }
 
+# The learning test of 2.0.0: told to write "general" lessons, Claude wrote "first confirm the required format" instead of the format it
+# had just learned, and such a lesson did not help (4 of 10).
+LESSON_STYLE = """The agent will read only this rule the next time, and nobody will tell it again what was wrong. So:
+- Write what is KNOWN now, as a settled fact: for which thing it counts, and exactly what has to be done. Put exact values (a name, a sign,
+  a key, a number, a format) in double quotes.
+- Never write "check", "confirm", "find out" or "ask for" something that is already known. Only if the answer is still unknown, say where it
+  is found.
+- It counts for every later task with that same thing: leave out file names and contents that belong to this one task only. Do not stretch it to
+  other things; nothing is known about them.
+- One or two short sentences. For example: 'Letters to the landlord: the first line is the flat number, written "Flat 12 B".'"""
+
 REFLECT_SYSTEM = """You are the learning engine of KIRO Pro, a Windows assistant agent. You look at a task in which
-the agent made a mistake and then corrected itself. Decide whether there is a reusable lesson that would prevent
-the same kind of mistake in FUTURE tasks. Only say worth_saving=true for a lesson that is general, actionable and
-likely to matter again (not a one-off typo or network hiccup). Write the lesson as a short rule. When the log shows
-the exact thing that was missing or right (a key and its value, a folder, a file name, a setting), name it in the lesson
-and say what it belongs to: "check the requirements" alone does not help the next time. Never include passwords, codes,
-account numbers or the content of private files."""
+the agent made a mistake and then corrected itself. Decide whether there is a lesson that would prevent the same
+mistake in FUTURE tasks. Only say worth_saving=true when it is likely to matter again (not a one-off typo or
+network hiccup).
+
+How to write the lesson:
+""" + LESSON_STYLE + """
+
+Never include passwords, codes, account numbers or the content of private files."""
 
 REFLECT_SCHEMA = {
     "type": "object",
@@ -237,6 +251,19 @@ def card_of(r: dict | None, situations: list | None = None) -> dict:
     if not r or not r.get("short") or not r.get("examples"):
         return {}
     return {k: r[k] for k in CARD_FIELDS if k in r} | {"examples": list(dict.fromkeys([*r["examples"], *(situations or [])]))[:40]}
+
+
+_QUOTED = re.compile(r'"([^"\n]{1,60})"|“([^”\n]{1,60})”|`([^`\n]{1,60})`')
+
+
+def keep_exact(card: dict, lesson: str) -> dict:
+    """KIRO reads only the short form. An exact value that stands in quotes in the rule must not be lost in it."""
+    if not card.get("short"):
+        return card
+    lost = [v for v in dict.fromkeys(next(filter(None, m.groups())) for m in _QUOTED.finditer(lesson)) if v not in card["short"]]
+    if not lost:
+        return card
+    return {**card, "short": lesson if len(lesson) <= 300 else card["short"] + " Exactly: " + ", ".join(f'"{v}"' for v in lost[:5]) + "."}
 
 
 def card_prompt(m: dict) -> str:

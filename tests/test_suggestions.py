@@ -4,10 +4,13 @@ import json
 import pytest
 
 from kiro.app import KiroApi
+from kiro.core.prompts import CORRECTION_FRESH_TEMPLATE, CORRECTION_TEMPLATE, LESSON_STYLE, REFLECT_SYSTEM, keep_exact, system_prompt
 from kiro.learning import proposals
 from kiro.memory import lifecycle
 from kiro.memory.hybrid import HybridSearch
+from kiro.memory.similar import describe
 from kiro.memory.store import Store
+from kiro.tools import memory_tools
 from test_learning_loop import FakeBrain, Harness, say, tool
 
 CARD = {"short": "Save CSV with semicolons.", "examples": ["export as csv"], "near_misses": ["what is csv"], "categories": ["files"],
@@ -198,3 +201,34 @@ def test_a_saved_search_test_is_shown_with_its_range(tmp_path):
     row = test["rows"][0]
     assert test["made"] == "tomorrow" and [r["about"] for r in test["rows"]] == ["short requests", "real tasks"]
     assert row["precision"] == [9, 10, 60, 98] and row["tokens"] == 10
+
+
+# ---------- a lesson must say what is known, and the short form must keep it ----------
+def test_the_short_form_keeps_exact_values():
+    """Seen in the learning test of 2.0.0: the rule named the key and its value, the short form only said 'find the required format'."""
+    rule = 'Files for the import program: the top-level key "schema" has the value "kiro-import-2".'
+    lost = {"short": "Before writing an import file, find its required format.", "examples": ["x"]}
+    assert keep_exact(lost, rule)["short"] == rule                              # the rule is short enough to be read as it is
+    long = rule + " The program is old." * 20
+    assert keep_exact(lost, long)["short"] == lost["short"] + ' Exactly: "schema", "kiro-import-2".'
+    good = {"short": "Import files: key schema = kiro-import-2.", "examples": ["x"]}
+    assert keep_exact(good, rule) is good and keep_exact({}, rule) == {}
+    assert keep_exact(lost, "Save files where the user's folder is, don't guess.") is lost       # no exact value, nothing to lose
+
+
+def test_new_lessons_and_suggestions_both_keep_them(s):
+    rule = 'Labels for the jam: the year is written "Y26".'
+    draft = {"lesson": rule, "task": "labels"}
+    vague = {**CARD, "short": "Check how the year is written.", "saved_rules": []}
+    assert describe(Answers(vague), s, HybridSearch(s), draft)["card"]["short"] == rule
+    m = s.add_memory("lesson", rule)
+    proposals.suggest_cards(s, Answers(vague))
+    assert s.open_proposals()[0]["changes"]["short"] == rule and s.get_memory(m)["short"] == ""
+
+
+def test_claude_is_told_to_write_the_fact_everywhere():
+    correct = next(t for t in memory_tools.TOOLS if t.name == "learn_from_correction")
+    assert LESSON_STYLE in REFLECT_SYSTEM and "lesson that is general" not in REFLECT_SYSTEM
+    assert "Never 'check the format first'" in correct.schema["properties"]["lesson"]["description"]
+    for text in (correct.description, CORRECTION_TEMPLATE, CORRECTION_FRESH_TEMPLATE, system_prompt()):
+        assert "GENERAL rule" not in text and "general rule" not in text and "general, reusable" not in text

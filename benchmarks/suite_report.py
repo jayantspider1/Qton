@@ -131,9 +131,36 @@ def learn_part(data: dict) -> list[str]:
     return out
 
 
+def lessons_part(data: dict) -> list[str]:
+    runs = sorted(data["runs"], key=lambda r: r["rule"])
+
+    def first(x):
+        return (x["rounds"] or [None])[0] is True
+    both = [(a, b) for r in runs for a, b in zip(r["with"], r["old"])]
+    new, old, other = [a for a, _ in both], [b for _, b in both], [r["other"] for r in runs if r["other"]]
+    out = [f"## Are the lessons about its own mistakes better? {len(runs)} new hidden rules", "",
+           "KIRO's first file is refused for a reason that stands nowhere in the request. From the same log two lessons are written: with the instruction of "
+           "today and with the one of KIRO 2.0.0. Fresh sessions then get two new requests, each with one of the two lessons. The other 24 lessons are there all the "
+           "time. The rules were written by a helper who did not know what was changed.", "", "| Step | New instruction | Instruction of 2.0.0 |", "|---|---|---|",
+           f"| A lesson was written | {sum(bool(r['lesson']) for r in runs)} of {len(runs)} | {sum(bool(r['old_lesson']) for r in runs)} of {len(runs)} |",
+           f"| The lesson was given for the new request | {share(sum('own' in x['lessons'] for x in new), len(new))} | {share(sum('own' in x['lessons'] for x in old), len(old))} |",
+           f"| **Right at the first try** | **{sum(map(first, new))} of {len(new)}** | **{sum(map(first, old))} of {len(old)}** |",
+           f"| Right in the end, after the test told KIRO the reason | {sum(x['rule_kept'] for x in new)} of {len(new)} | {sum(x['rule_kept'] for x in old)} of {len(old)} |",
+           f"| KIRO asked instead of doing it | {sum(x['kiro_says'] == 'waiting' for x in new)} | {sum(x['kiro_says'] == 'waiting' for x in old)} |",
+           f"| Close request where the rule does not count: rule wrongly used | {sum(x['rule_kept'] for x in other)} of {len(other)} "
+           f"(the lesson was given in {sum('own' in x['lessons'] for x in other)}) | not played |", "",
+           f"First tries without any lesson: {sum(first(r['first']) for r in runs)} of {len(runs)} right.", "",
+           f"New against old, same request: {luck(sum(first(a) and not first(b) for a, b in both), sum(first(b) and not first(a) for a, b in both))}.", "",
+           "| Rule | New: what KIRO reads | Old: what KIRO read | New | Old |", "|---|---|---|---|---|"]
+    for r in runs:
+        text = [((r[k] or {}).get("short") or (r[k] or {}).get("lesson") or "(none)").replace("|", chr(92) + "|").replace("\n", " ") for k in ("lesson", "old_lesson")]
+        out.append(f"| {r['title']} | {text[0]} | {text[1]} | {sum(map(first, r['with']))} of {len(r['with'])} | {sum(map(first, r['old']))} of {len(r['old'])} |")
+    return out
+
+
 def write(name: str) -> Path:
     target, lines = REPORTS / f"suite_{name}.md", []
-    for what, part in (("tasks", tasks_part), ("learn", learn_part)):
+    for what, part in (("tasks", tasks_part), ("learn", learn_part), ("lessons", lessons_part)):
         p = REPORTS / f"suite_{name}_{what}.json"
         if p.exists():
             data = json.loads(p.read_text(encoding="utf-8"))

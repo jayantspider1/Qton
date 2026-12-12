@@ -132,6 +132,15 @@ def main():
                         permissions=PermissionEngine(settings, load_policy()), backups=Backups(paths.BACKUP_DIR),
                         audit=AuditLog(paths.AUDIT_LOG), emit=lambda k, d: None,
                         ask_user=make_approver(root, spec, asked), extra_checks=extra)
+    told, old_lesson = [], None
+    if spec.get("also_old_lesson"):          # what KIRO 2.0.0 would have written about the same mistake
+        from kiro.core.prompts import REFLECT_SYSTEM
+        real = brain.structured
+
+        def listen(*, system, prompt, **kw):
+            told.extend([prompt] if system == REFLECT_SYSTEM else [])
+            return real(system=system, prompt=prompt, **kw)
+        brain.structured = listen
     turns = []
     try:
         for prompt in [*spec["prompts"], *([spec["reply"]] if spec.get("reply") else [])]:
@@ -164,6 +173,17 @@ def main():
         if spec.get("approve_candidates"):          # the learning test stands in for your click on "Keep this lesson"
             for m in store.list_memories(status="candidate"):
                 store.update_memory(m["id"], {"validation_status": "verified"})
+        if told:
+            import v20_lessons
+            from kiro.memory import similar
+            r = brain.structured(system=v20_lessons.SYSTEM, prompt=told[0], json_schema=v20_lessons.SCHEMA) or {}
+            if r.get("worth_saving") and r.get("lesson", "").strip():
+                similar.keep_exact = lambda card, lesson: card          # 2.0.0 did not have it
+                r["task"] = r.pop("task_summary")
+                mine = next((m["id"] for m in store.list_memories() if m["feedback_source"] == "self"), None)
+                old_lesson = {"kind": "lesson", "steps": [], "scope": "similar_tasks", "feedback_source": "self", **{k: r[k] for k in (
+                    "task", "mistake", "root_cause", "lesson", "corrective_action")}, "keywords": ", ".join(r["keywords"]),
+                    **similar.describe(brain, store, search, r, skip=mine)["card"]}
     finally:
         browser.close_all(orch.tool_state)
         brain.close()
@@ -175,7 +195,7 @@ def main():
         "categories", "examples", "near_misses", "not_for", "cues")} for m in store.list_memories() if m["feedback_source"] == "self"]
     store.close()
     (root / "result.json").write_text(json.dumps(
-        {"turns": turns, "asked": asked, "ratings": ratings, "memories": memories, "own_lessons": own,
+        {"turns": turns, "asked": asked, "ratings": ratings, "memories": memories, "own_lessons": own, "old_lesson": old_lesson,
          "paid_extra": brain.paid_extra, "search": search.problem}, ensure_ascii=False, indent=1),
         encoding="utf-8")
     # The saved Claude conversation of this test does not belong in KIRO's chat folder.

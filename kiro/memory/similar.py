@@ -3,7 +3,7 @@
 One small request to Claude answers both. This PC first picks the few saved lessons that are close; Claude then says what they
 have to do with the new one. The answer is only shown to you. You decide, nothing is merged, replaced or turned off by itself.
 """
-from ..core.prompts import CARD_FIELDS, CARD_SYSTEM, SITUATIONS_SCHEMA, card_of, card_prompt
+from ..core.prompts import CARD_FIELDS, CARD_SYSTEM, SITUATIONS_SCHEMA, card_of, card_prompt, keep_exact
 
 RELATIONS = {"duplicate": "says the same", "extends": "adds to", "contradicts": "says the opposite of"}
 CLOSE_WORDS = 0.30          # share of common words
@@ -71,7 +71,7 @@ def describe(brain, store, search, draft: dict, skip: int | None = None, stop_ev
         r = {}
     card = card_of(r)
     if card:
-        card = card_of(r, situations(brain, draft, stop_event))
+        card = keep_exact(card_of(r, situations(brain, draft, stop_event)), draft["lesson"])
     known = {m["id"]: m for m in near}
     relations = [{"id": x["id"], "kind": x["kind"], "why": x.get("why", ""), "lesson": known[x["id"]]["lesson"]}
                  for x in r.get("saved_rules") or [] if x.get("id") in known and x.get("kind") in RELATIONS]

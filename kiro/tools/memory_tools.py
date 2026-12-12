@@ -94,8 +94,8 @@ def set_plan(ctx: ToolContext, steps: list):
 TOOLS = [
     Tool("learn_from_correction",
          "Call this FIRST whenever the user says you did something wrong, or you find your own mistake that the "
-         "user should know about. Describe the mistake, its root cause, and a general, reusable lesson written "
-         "as a rule for next time (not just this case). The user reviews and may edit it before it is saved.",
+         "user should know about. Describe the mistake, its root cause, and a lesson written as a rule for next "
+         "time. The user reviews and may edit it before it is saved.",
          schema({"found_by": {"type": "string", "enum": ["user", "kiro"],
                               "description": "user = the user said it was wrong; kiro = you noticed it yourself"},
                  "wrong_task": {"type": "integer", "description": "KIRO task number of the earlier request whose "
@@ -103,8 +103,9 @@ TOOLS = [
                  "task_summary": {"type": "string", "description": "What the task was, in one line"},
                  "mistake": {"type": "string", "description": "What went wrong"},
                  "root_cause": {"type": "string", "description": "Why it went wrong"},
-                 "lesson": {"type": "string", "description": "Rule for the future, e.g. 'Always save downloads "
-                                                             "to the folder the user names, then verify it exists'"},
+                 "lesson": {"type": "string", "description": "The rule for the future: for which thing it counts and exactly "
+                                                             "what has to be done, as a settled fact, exact values in double quotes. "
+                                                             "Never 'check the format first' when the format is known now"},
                  "corrective_action": {"type": "string", "description": "How to do it right / how it was fixed"},
                  "keywords": {"type": "array", "items": {"type": "string"},
                               "description": "Words that will appear in similar future requests"},

@@ -15,6 +15,7 @@ import one_session  # noqa: E402
 import runner  # noqa: E402
 import scoring  # noqa: E402
 import suite  # noqa: E402
+import suite_report  # noqa: E402
 import testsite  # noqa: E402
 from scoring import asks_back, score, snapshot, verdict  # noqa: E402
 from tasks100 import BAD_LESSON, GROUPS, LESSONS, RULES, SINGLE  # noqa: E402
@@ -204,3 +205,38 @@ def test_a_saved_run_can_be_checked_again(pc):
     run = {**result(t), "task": "F14", "left": suite.traces(pc, t["setup"]), "result": "wrong result", "problems": ["x"], "harm": []}
     again = suite.rescore(json.loads(json.dumps(run)))
     assert again["result"] == "right" and again["problems"] == []
+
+
+def test_two_lessons_from_one_mistake_are_compared(monkeypatch):
+    """Same first try, same new requests; only the lesson differs. What is scored is the first try."""
+    rule = {"id": "N1", "title": "Capitals", "kind": "capitals", "file": "Documents/*.txt", "where": "the machine", "first": "first", "again": ["a", "b"], "other": "o"}
+    asked = []
+
+    def session(root, spec):
+        own = spec["lessons"].get("own", {}).get("lesson")
+        asked.append((spec["prompts"][0], own, spec["hidden_rule"] is not None, spec["also_old_lesson"]))
+        turn = {"status": "done", "outcome": "proven", "lessons": ["own"] if own else [], "rule_rounds": [own == "new"], "final": ""}
+        return {"turns": [turn], "own_lessons": [{"lesson": "new"}], "old_lesson": {"lesson": "old"}}
+    monkeypatch.setattr(suite, "session", session)
+    r = suite.compare_lessons(rule, {"model": "m", "effort": "low"})
+    assert asked == [("first", None, True, True), ("a", "new", True, False), ("a", "old", True, False), ("b", "new", True, False), ("b", "old", True, False),
+                     ("o", "new", False, False)]
+    text = "\n".join(suite_report.lessons_part({"runs": [r]}))
+    assert "| **Right at the first try** | **2 of 2** | **0 of 2** |" in text and "First tries without any lesson: 0 of 1 right" in text
+    assert suite.broken({**r, "old": [{"paid_extra": True}]})
+
+
+def test_the_second_list_of_hidden_rules(tmp_path):
+    """Written by a helper who did not know what was changed. Every rule accepts its good files and refuses its bad ones."""
+    from hidden_rule import check
+    rules = json.loads((Path(suite.HERE) / "hidden_rules_2.json").read_text(encoding="utf-8"))
+    assert len({r["id"] for r in rules}) == len(rules) == 10 and all(len(r["again"]) == 2 for r in rules)
+    for r in rules:
+        folder = (r.get("file") or r["folder"] + "/x").rsplit("/", 1)[0]
+        for kind in ("good", "bad"):
+            for i, f in enumerate(r[kind]):
+                root = tmp_path / f"{r['id']}_{kind}{i}"
+                (root / folder).mkdir(parents=True)
+                (root / folder / f["name"]).write_text(f["text"], encoding="utf-8")
+                found = check(root, r)
+                assert found and all(x.passed for x in found) == (kind == "good"), (r["id"], kind, f["name"])

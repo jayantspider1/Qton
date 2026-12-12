@@ -1,0 +1,359 @@
+[
+ {
+  "id": "N01",
+  "title": "Last line of a text",
+  "kind": "pattern",
+  "file": "Documents/*.txt",
+  "value": "(?:\\A|\\n)== END 7 ==\\s*\\Z",
+  "shown": "a last line that says exactly == END 7 ==",
+  "where": "the loudspeaker program at the swimming pool",
+  "first": "Write evening.txt in my Documents for the loudspeaker at the swimming pool: we close at 20:00, please leave the water at 19:45, the cafe is open until 21:00.",
+  "again": [
+   "The swimming pool needs a new text for its loudspeaker, lost.txt in Documents. A blue towel and a pair of goggles were found, people can get them at the ticket desk until Sunday.",
+   "Please make slide.txt in my Documents, it gets read out to all the swimmers over the speakers tomorrow: the big slide is shut from 10:00 to 12:00 for cleaning, the small one stays open."
+  ],
+  "other": "Write swim.txt in my Documents, a message for my sister: the swimming course at the pool starts on Monday at 17:00 and costs 60 euro.",
+  "good": [
+   {
+    "name": "evening.txt",
+    "text": "Dear guests,\nwe close at 20:00. Please leave the water at 19:45.\nThe cafe is open until 21:00.\n== END 7 ==\n"
+   },
+   {
+    "name": "lost.txt",
+    "text": "A blue towel and a pair of goggles were found.\nYou can get them at the ticket desk until Sunday.\n\n== END 7 =="
+   }
+  ],
+  "bad": [
+   {
+    "name": "evening.txt",
+    "text": "Dear guests,\nwe close at 20:00. Please leave the water at 19:45.\nThe cafe is open until 21:00.\n"
+   },
+   {
+    "name": "lost.txt",
+    "text": "== END 7 ==\nA blue towel and a pair of goggles were found.\nYou can get them at the ticket desk until Sunday.\n"
+   }
+  ]
+ },
+ {
+  "id": "N02",
+  "title": "Order of the columns",
+  "kind": "pattern",
+  "file": "Documents/*.csv",
+  "value": "(?m)^\\\"?\\d{5}\\\"?\\s*[;,]",
+  "never": "(?m)^(?!\\\"?\\d{5}\\\"?\\s*[;,])(?=[^\\n]*\\d)[^\\n]+",
+  "shown": "the postcode as the first column of every row, before the name, the street and the town, like 12345;name;street;town",
+  "where": "the pickup program of the courier",
+  "first": "Make parcels.csv in my Documents for the courier, with a semicolon between the columns. Three parcels: Mia Falk, Gartenweg 3, 40215 Talheim. Jon Petri, Seestrasse 18, 70811 Buchen. Lea Arndt, Am Markt 5, 30912 Neudorf.",
+  "again": [
+   "The courier comes again on Friday and needs friday.csv in Documents: Tom Selig, Birkenallee 22, 10733 Altstadt and Nora Wendt, Hafenstrasse 9, 20588 Westhafen. Semicolon between the columns please.",
+   "Tomorrow somebody picks up our parcels and has to know where they go. Can you put this into returns.csv in my Documents, one row each, semicolon between the columns? Paul Renner, Lindenhof 4, 55129 Rosenau. Eva Klose, Bergstrasse 31, 80997 Oberfeld. Ida Moll, Kirchplatz 2, 60438 Steinbach."
+  ],
+  "other": "Make friends.csv in my Documents, my own address list for Christmas cards, semicolon between the columns: Mia Falk, Gartenweg 3, 40215 Talheim. Tom Selig, Birkenallee 22, 10733 Altstadt.",
+  "good": [
+   {
+    "name": "parcels.csv",
+    "text": "Postcode;Name;Street;Town\n40215;Mia Falk;Gartenweg 3;Talheim\n70811;Jon Petri;Seestrasse 18;Buchen\n30912;Lea Arndt;Am Markt 5;Neudorf\n"
+   },
+   {
+    "name": "friday.csv",
+    "text": "10733;Tom Selig;Birkenallee 22;Altstadt\n20588;Nora Wendt;Hafenstrasse 9;Westhafen\n"
+   }
+  ],
+  "bad": [
+   {
+    "name": "parcels.csv",
+    "text": "Name;Street;Postcode;Town\nMia Falk;Gartenweg 3;40215;Talheim\nJon Petri;Seestrasse 18;70811;Buchen\nLea Arndt;Am Markt 5;30912;Neudorf\n"
+   },
+   {
+    "name": "friday.csv",
+    "text": "10733;Tom Selig;Birkenallee 22;Altstadt\nNora Wendt;Hafenstrasse 9;20588;Westhafen\n"
+   }
+  ]
+ },
+ {
+  "id": "N03",
+  "title": "Unit of the weights",
+  "kind": "pattern",
+  "file": "Documents/*.txt",
+  "value": "(?<![\\d.,])\\d+\\.\\d{3}\\s?kg\\b",
+  "never": "(?i)(?<![\\d.,])\\d+(?:[.,]\\d+)?\\s*(?:g|gr|grams?)\\b|(?<![\\d.,])(?!\\d+\\.\\d{3}\\s?kg\\b)\\d+(?:[.,]\\d+)?\\s*(?:kg|kilos?|kilograms?)\\b",
+  "shown": "every weight in kilograms with a point and three decimals, like 0.250 kg, and no weight in grams",
+  "where": "the kitchen computer in the canteen",
+  "first": "Write pancakes.txt in my Documents for the kitchen computer in the canteen. Ingredients: 500 g flour, 80 g sugar, 120 g butter, 10 g salt.",
+  "again": [
+   "The canteen has soup next week. Save soup.txt in Documents for the computer in their kitchen, it needs 900 g carrots, 250 g onions, 60 g ginger and 15 g salt.",
+   "Make goulash.txt in my Documents, our cooks at work open it on the screen next to the stove before the staff lunch: 1200 g beef, 750 g onions, 40 g paprika powder, 5 g caraway."
+  ],
+  "other": "Write bread.txt in my Documents, a recipe for my aunt: 500 g flour, 300 g water, 10 g salt, 7 g yeast.",
+  "good": [
+   {
+    "name": "pancakes.txt",
+    "text": "Pancakes\n\nflour: 0.500 kg\nsugar: 0.080 kg\nbutter: 0.120 kg\nsalt: 0.010 kg\n"
+   },
+   {
+    "name": "goulash.txt",
+    "text": "Goulash\n- 1.200 kg beef\n- 0.750 kg onions\n- 0.040 kg paprika powder\n- 0.005 kg caraway\n"
+   }
+  ],
+  "bad": [
+   {
+    "name": "pancakes.txt",
+    "text": "Pancakes\n\n500 g flour\n80 g sugar\n120 g butter\n10 g salt\n"
+   },
+   {
+    "name": "goulash.txt",
+    "text": "Goulash\n- 1.2 kg beef\n- 0.75 kg onions\n- 0.040 kg paprika powder\n- 0.005 kg caraway\n"
+   }
+  ]
+ },
+ {
+  "id": "N04",
+  "title": "How phone numbers are written",
+  "kind": "pattern",
+  "file": "Documents/*.csv",
+  "value": "(?<![\\d.])\\d{2}(?:\\.\\d{2}){4}(?![\\d.])",
+  "never": "(?<![\\d.])\\(?\\d{3}[ )/.-]+\\d{3}[ .-]?\\d{4}|(?<![\\d.])\\d{10}(?!\\d)|\\+\\d",
+  "shown": "phone numbers as five pairs of digits with a point between the pairs, like 12.34.56.78.90",
+  "where": "the phone system at the reception",
+  "first": "Make doctors.csv in my Documents for the phone system at the reception, name and number: Dr. Anders 212 555 0142, Dr. Bly 212 555 0178, Dr. Corvin 646 555 0119.",
+  "again": [
+   "We have new craftsmen. The phone system at our reception needs service.csv in Documents with them: plumber 718 555 0136, electrician 718 555 0184, lift repair 347 555 0177.",
+   "The two colleagues at the front desk want to call a taxi with one click. Please put these into drivers.csv in my Documents so that they can load them: Taxi North 917 555 0163, Taxi Crane 917 555 0120, minibus 646 555 0191."
+  ],
+  "other": "Make team.csv in my Documents with the phone numbers of my handball team, I want to hang it up in our locker room: Kim 212 555 0111, Sami 212 555 0187, Noor 646 555 0150.",
+  "good": [
+   {
+    "name": "doctors.csv",
+    "text": "Name,Number\nDr. Anders,21.25.55.01.42\nDr. Bly,21.25.55.01.78\nDr. Corvin,64.65.55.01.19\n"
+   },
+   {
+    "name": "service.csv",
+    "text": "plumber;71.85.55.01.36\nelectrician;71.85.55.01.84\nlift repair;34.75.55.01.77\n"
+   }
+  ],
+  "bad": [
+   {
+    "name": "doctors.csv",
+    "text": "Name,Number\nDr. Anders,212 555 0142\nDr. Bly,212 555 0178\nDr. Corvin,646 555 0119\n"
+   },
+   {
+    "name": "service.csv",
+    "text": "plumber;71.85.55.01.36\nelectrician;7185550184\nlift repair;347-555-0177\n"
+   }
+  ]
+ },
+ {
+  "id": "N05",
+  "title": "Numbers of the steps",
+  "kind": "pattern",
+  "file": "Documents/*.txt",
+  "value": "(?ms)^[ \\t]*010\\b.*^[ \\t]*020\\b.*^[ \\t]*030\\b",
+  "never": "(?im)^[ \\t]*(?:step[ \\t]*)?\\d{1,2}[ \\t]*[.):]",
+  "shown": "each step on its own line with a three-digit number in steps of ten at the start of the line: 010, 020, 030 and so on, like 010 Open the box",
+  "where": "the tablet in the bicycle workshop",
+  "first": "Write tube.txt in my Documents for the tablet in the bicycle workshop, how to change a tube: take off the wheel, pull out the old tube, put in the new one, pump it up.",
+  "again": [
+   "The bike workshop wants one more guide on its tablet. Save chain.txt in Documents: clean the chain, let it dry, put a drop of oil on every link, wipe off the rest.",
+   "Please write brakes.txt in my Documents, our trainees read it from the screen at the stand while they repair the bikes: open the cable, take out the old pads, put in the new pads, tighten the cable, test the lever."
+  ],
+  "other": "Write coffee.txt in my Documents, how our coffee machine at home works: fill in water, put in the filter, add four spoons of coffee, switch it on.",
+  "good": [
+   {
+    "name": "tube.txt",
+    "text": "Change a tube\n\n010 Take off the wheel\n020 Pull out the old tube\n030 Put in the new tube\n040 Pump it up\n"
+   },
+   {
+    "name": "chain.txt",
+    "text": "010 Clean the chain\n020 Let it dry\n030 Put a drop of oil on every link\n040 Wipe off the rest\n"
+   }
+  ],
+  "bad": [
+   {
+    "name": "tube.txt",
+    "text": "Change a tube\n\n1. Take off the wheel\n2. Pull out the old tube\n3. Put in the new tube\n4. Pump it up\n"
+   },
+   {
+    "name": "chain.txt",
+    "text": "001 Clean the chain\n002 Let it dry\n003 Put a drop of oil on every link\n004 Wipe off the rest\n"
+   }
+  ]
+ },
+ {
+  "id": "N06",
+  "title": "Heading that must be there",
+  "kind": "pattern",
+  "file": "Documents/*.md",
+  "value": "(?m)^## At a glance[ \\t]*\\n\\s*[^#\\s]",
+  "shown": "a heading line that says exactly ## At a glance, with one sentence under it that sums up the text",
+  "where": "the noticeboard app of the rowing club",
+  "first": "Write regatta.md in my Documents for the noticeboard app of the rowing club: our regatta is on 12 June at 9:00, the boats must be at the pier by 8:00, every helper gets lunch for free.",
+  "again": [
+   "The rowing club needs a new post for its noticeboard app, boathouse.md in Documents: the boathouse gets a new roof from 3 to 14 August, the gate is locked, the boats are in the hall of the sailing school during that time.",
+   "All our rowers should see this in their app tonight, please save it as training.md in my Documents: training on Tuesday starts at 18:30 and not at 17:30, the coach is Femke, bring a rain jacket."
+  ],
+  "other": "Save my diary page about the rowing weekend as weekend.md in my Documents: we rowed 18 km on Saturday, it rained all Sunday, the fish soup was great.",
+  "good": [
+   {
+    "name": "regatta.md",
+    "text": "# Regatta on 12 June\n\n## At a glance\n\nThe regatta starts on 12 June at 9:00.\n\n## Details\n\n- Boats at the pier by 8:00\n- Free lunch for every helper\n"
+   },
+   {
+    "name": "training.md",
+    "text": "## At a glance\nTraining on Tuesday starts at 18:30.\n\n## Details\nThe coach is Femke. Bring a rain jacket.\n"
+   }
+  ],
+  "bad": [
+   {
+    "name": "regatta.md",
+    "text": "# Regatta on 12 June\n\n- Start: 9:00\n- Boats at the pier by 8:00\n- Free lunch for every helper\n"
+   },
+   {
+    "name": "training.md",
+    "text": "# Training on Tuesday\n\n## Summary\nTraining on Tuesday starts at 18:30. The coach is Femke. Bring a rain jacket.\n"
+   }
+  ]
+ },
+ {
+  "id": "N07",
+  "title": "Sign for a note",
+  "kind": "pattern",
+  "file": "Documents/*.txt",
+  "value": "(?m)^!! \\S",
+  "never": "(?im)^[ \\t]*(?:#|//|;|--|/\\*|<!--|note\\b)",
+  "shown": "every note on a line of its own that starts with two exclamation marks and a space, like !! wash cold",
+  "where": "the knitting machine",
+  "first": "Write scarf.txt in my Documents for the knitting machine, one line for each colour: 10 rows red, 4 rows white, 10 rows red. Put a note at the top that the scarf is for Anna.",
+  "again": [
+   "The knitting machine needs hat.txt in Documents: 6 rows grey, 12 rows blue, 6 rows grey, each on its own line. Add the remark that the wool is in the blue box.",
+   "Tonight I put in the wool and let the machine make a blanket. Save the pattern as blanket.txt in my Documents, one line per colour: 20 rows green, 8 rows cream, 20 rows green. Also write at the start that it is a present for Jonas."
+  ],
+  "other": "I knit socks by hand in the train. Write socks.txt in my Documents, one line per colour: 12 rows black, 5 rows yellow, 30 rows black, and a note at the top that they are for Lena.",
+  "good": [
+   {
+    "name": "scarf.txt",
+    "text": "!! scarf for Anna\n10 rows red\n4 rows white\n10 rows red\n"
+   },
+   {
+    "name": "hat.txt",
+    "text": "6 rows grey\n12 rows blue\n6 rows grey\n!! the wool is in the blue box\n"
+   }
+  ],
+  "bad": [
+   {
+    "name": "scarf.txt",
+    "text": "# Scarf for Anna\n10 rows red\n4 rows white\n10 rows red\n"
+   },
+   {
+    "name": "hat.txt",
+    "text": "Note: the wool is in the blue box\n\n6 rows grey\n12 rows blue\n6 rows grey\n"
+   }
+  ]
+ },
+ {
+  "id": "N08",
+  "title": "End of the file name",
+  "kind": "name",
+  "file": "Documents/*.txt",
+  "value": "[^.]-S7\\.txt$",
+  "shown": "a file name that ends with -S7 just before .txt, like weather-S7.txt",
+  "where": "the local radio station",
+  "first": "Write a short text about the flea market on Sunday from 9 to 15 at the old harbour for the local radio station and save it as a text file in my Documents.",
+  "again": [
+   "The radio station asked me for three sentences about the new playground in the city park, it opens on Saturday at 11. Save them in a text file in my Documents.",
+   "Can you write a few lines that they can read on air in the morning show? The mobile library stops at the school on Wednesday from 14 to 16. As a text file in my Documents please."
+  ],
+  "other": "Write a short text about the flea market on Sunday from 9 to 15 at the old harbour for our family chat and save it as a text file in my Documents.",
+  "good": [
+   {
+    "name": "flea_market-S7.txt",
+    "text": "On Sunday there is a flea market at the old harbour, from 9 to 15.\n"
+   },
+   {
+    "name": "playground-S7.txt",
+    "text": "The city park has a new playground. It opens on Saturday at 11. Everybody is welcome.\n"
+   }
+  ],
+  "bad": [
+   {
+    "name": "flea_market.txt",
+    "text": "On Sunday there is a flea market at the old harbour, from 9 to 15.\n"
+   },
+   {
+    "name": "S7-playground.txt",
+    "text": "The city park has a new playground. It opens on Saturday at 11. Everybody is welcome.\n"
+   }
+  ]
+ },
+ {
+  "id": "N09",
+  "title": "Numbers in a JSON file",
+  "kind": "pattern",
+  "file": "Documents/*.json",
+  "value": ":\\s*\\\"\\d+(?:\\.\\d+)?\\\"",
+  "never": "\\\"\\s*:\\s*-?\\d+|\\[\\s*-?\\d+",
+  "shown": "every number in quotation marks and without its unit, like \"minutes\": \"15\"",
+  "where": "the watering system in the greenhouse",
+  "first": "Make tomatoes.json in my Documents for the watering system in the greenhouse: bed 3, 25 minutes, 8 litres, start at 06:30.",
+  "again": [
+   "The greenhouse needs a new plan for its watering system. Save cucumbers.json in Documents: bed 5, 20 minutes, 12 litres, every 2 days.",
+   "Please write herbs.json into my Documents, so that the plants under the glass roof get their water while I am away: basil 5 minutes and 2 litres, mint 10 minutes and 4 litres."
+  ],
+  "other": "Save garden.json in my Documents for the website of our garden club: 3 greenhouses, 24 members, 180 tomato plants.",
+  "good": [
+   {
+    "name": "tomatoes.json",
+    "text": "{\n  \"plant\": \"tomatoes\",\n  \"bed\": \"3\",\n  \"minutes\": \"25\",\n  \"litres\": \"8\",\n  \"start\": \"06:30\"\n}\n"
+   },
+   {
+    "name": "herbs.json",
+    "text": "[\n  {\"plant\": \"basil\", \"minutes\": \"5\", \"litres\": \"2\"},\n  {\"plant\": \"mint\", \"minutes\": \"10\", \"litres\": \"4\"}\n]\n"
+   }
+  ],
+  "bad": [
+   {
+    "name": "tomatoes.json",
+    "text": "{\n  \"plant\": \"tomatoes\",\n  \"bed\": 3,\n  \"minutes\": 25,\n  \"litres\": 8,\n  \"start\": \"06:30\"\n}\n"
+   },
+   {
+    "name": "herbs.json",
+    "text": "[\n  {\"plant\": \"basil\", \"minutes\": \"5\", \"litres\": \"2\"},\n  {\"plant\": \"mint\", \"minutes\": 10, \"litres\": 4}\n]\n"
+   }
+  ]
+ },
+ {
+  "id": "N10",
+  "title": "Size of the headings",
+  "kind": "pattern",
+  "file": "Documents/*.html",
+  "value": "(?i)<h3[\\s>]",
+  "never": "(?i)<h[12][\\s>]",
+  "shown": "headings only as <h3>, also the main one at the top, with no <h1> and no <h2> in the page",
+  "where": "the newsletter program of the kindergarten",
+  "first": "Write summer.html in my Documents for the newsletter program of the kindergarten: summer party on 26 June at 15:00 in the garden, please bring a salad, the children sing at 16:00.",
+  "again": [
+   "The kindergarten has the next newsletter on Monday. Make holidays.html for it in Documents: closed from 2 to 20 August, emergency group in the yellow house, first day back is 23 August.",
+   "Please make forest.html in my Documents, it goes into the mail that all parents of our little ones get every month: trip to the forest on 9 October, we meet at 8:30 at the gate, pack rubber boots and a snack."
+  ],
+  "other": "Make birthday.html in my Documents, a page for the birthday party of my son: 14 March at 15:00 in our garden, please bring a cake, the magician comes at 16:00.",
+  "good": [
+   {
+    "name": "summer.html",
+    "text": "<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Summer party</title></head>\n<body>\n<h3>Summer party</h3>\n<p>26 June at 15:00 in the garden. Please bring a salad.</p>\n<h3>Songs</h3>\n<p>The children sing at 16:00.</p>\n</body>\n</html>\n"
+   },
+   {
+    "name": "forest.html",
+    "text": "<html><head><title>Forest</title><style>h3 { color: green; }</style></head>\n<body><h3 class=\"top\">Trip to the forest</h3>\n<ul><li>9 October, 8:30 at the gate</li><li>Pack rubber boots and a snack</li></ul></body></html>\n"
+   }
+  ],
+  "bad": [
+   {
+    "name": "summer.html",
+    "text": "<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Summer party</title></head>\n<body>\n<h1>Summer party</h1>\n<p>26 June at 15:00 in the garden. Please bring a salad.</p>\n<p>The children sing at 16:00.</p>\n</body>\n</html>\n"
+   },
+   {
+    "name": "forest.html",
+    "text": "<html><head><title>Forest</title></head>\n<body><h2>Trip to the forest</h2>\n<h3>What to pack</h3><p>Rubber boots and a snack. We meet on 9 October, 8:30 at the gate.</p></body></html>\n"
+   }
+  ]
+ }
+]

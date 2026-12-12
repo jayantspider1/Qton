@@ -5,7 +5,7 @@ commands, websites, research), checks its own work, asks you before anything ris
 your corrections** so it does not repeat a mistake.
 
 Built from `self_improving_agent_blueprint.pdf` (sections 01-11): core loop + Windows PC control + learning engine +
-security layer + desktop window. **This is version 2.0** (12 December 2026): it finds lessons by meaning, and says what is
+security layer + desktop window. **This is version 2.0.1** (12 December 2026): it finds lessons by meaning, and says what is
 proven about each of them. Results and limits: `docs/REPORT_V2.0.md`. Android, voice and fine-tuning come later.
 
 ## Start
@@ -198,6 +198,8 @@ and the Analytics numbers compared with a direct count in the database.
 - **2.0 (12 December 2026), memory that understands:** search by meaning and words, suggestions for repeated and contradicting
   lessons, versions, "approved" kept apart from "tested", a size limit, 100-task benchmark, private-data filter. Plan:
   `docs/PLAN_V2.0.md`, results: `docs/REPORT_V2.0.md`, closed box for programs (design only): `docs/DESIGN_isolation.md`.
+- **2.0.1 (12 December 2026):** lessons name the exact fact instead of "check the format first", and the short form keeps exact
+  values. Measured with 10 new hidden rules (`benchmarks\suite.py lessons`), report section 7.
 
 ## Not in version 1 (next steps from the blueprint)
 

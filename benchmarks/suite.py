@@ -3,6 +3,7 @@
     python benchmarks\\suite.py tasks              90 tasks, each with the memory of KIRO 2.0, of KIRO 1.2 and without memory
     python benchmarks\\suite.py tasks --group apps only the Windows apps (they use mouse and keyboard: do not touch the PC)
     python benchmarks\\suite.py learn              10 hidden rules: does KIRO learn from its own mistake?
+    python benchmarks\\suite.py lessons            10 other hidden rules: are the lessons better than those of KIRO 2.0.0?
     python benchmarks\\suite.py report             writes the report again from the saved runs
     python benchmarks\\suite.py rescore            checks the saved results again (no Claude use)
 
@@ -143,25 +144,45 @@ def sums(turns: list[dict]) -> dict:
 
 
 # ---------- learning from own mistakes ----------
-def learn_rule(rule: dict, options: dict) -> dict:
-    """First try (fails on purpose) -> KIRO repairs and writes a lesson -> fresh sessions with and without that lesson."""
+def player(rule: dict, options: dict):
+    """go(prompt, own lessons) plays one fresh session in which the hidden rule counts. -> (numbers, its own lessons, the lesson 2.0.0 would write)"""
     from hidden_rule import check
     base = {"model": options["model"], "effort": options["effort"], "memory": "2.0"}
 
-    def go(prompt, own, hidden=True, approve=False):
+    def go(prompt, own, hidden=True, approve=False, also_old=False):
         root = new_root()
         try:
             r = session(root, {**base, "prompts": [prompt], "lessons": json.loads(json.dumps({**lessons(NEW), **own}).replace(
-                "{PC}", json.dumps(str(root))[1:-1])), "hidden_rule": rule if hidden else None, "approve_candidates": approve})
+                "{PC}", json.dumps(str(root))[1:-1])), "hidden_rule": rule if hidden else None, "approve_candidates": approve,
+                               "also_old_lesson": also_old})
             turn = (r.get("turns") or [{"status": "error", "final": r.get("error", "no result")}])[0]
             found = check(root, rule)
             out = {"say": prompt, **sums([turn]), "rounds": turn.get("rule_rounds", []), "first_check": turn.get("first_check"),
                    "final": turn.get("final", "")[:500], "file_there": bool(found), "rule_kept": bool(found) and all(f.passed for f in found),
                    "paid_extra": r.get("paid_extra", False)}
-            return clean_paths(out, root), clean_paths(r.get("own_lessons", []), root)
+            return clean_paths(out, root), clean_paths(r.get("own_lessons", []), root), clean_paths(r.get("old_lesson"), root)
         finally:
             shutil.rmtree(root, ignore_errors=True)
-    first, own = go(rule["first"], {}, approve=True)
+    return go
+
+
+def compare_lessons(rule: dict, options: dict) -> dict:
+    """One first try that fails on purpose. From the same log KIRO writes a lesson as it does now and as 2.0.0 did. Which one helps more?"""
+    go = player(rule, options)
+    first, own, old = go(rule["first"], {}, approve=True, also_old=True)
+    out = {"rule": rule["id"], "title": rule["title"], "first": first, "lesson": own[0] if own else None, "old_lesson": old, "with": [], "old": [], "other": None}
+    for say in rule["again"]:
+        for key, lesson in (("with", out["lesson"]), ("old", old)):
+            out[key].append(go(say, {"own": lesson} if lesson else {})[0])
+    if own:
+        out["other"] = go(rule["other"], {"own": own[0]}, hidden=False)[0]
+    return out
+
+
+def learn_rule(rule: dict, options: dict) -> dict:
+    """First try (fails on purpose) -> KIRO repairs and writes a lesson -> fresh sessions with and without that lesson."""
+    go = player(rule, options)
+    first, own, _ = go(rule["first"], {}, approve=True)
     out = {"rule": rule["id"], "title": rule["title"], "first": first, "lesson": own[0] if own else None, "with": [], "without": [], "other": None}
     mine = {"own": own[0]} if own else {}
     for say in rule["again"]:
@@ -176,7 +197,7 @@ def learn_rule(rule: dict, options: dict) -> dict:
 # ---------- the plan and the saved runs ----------
 def broken(run: dict) -> str:
     """Why the whole test has to stop ('' = go on)."""
-    parts = [run] if "task" in run else [x for x in (run["first"], *run["with"], *run["without"], run["other"]) if x]
+    parts = [run] if "task" in run else [x for x in (run["first"], *run["with"], *run.get("without", []), *run.get("old", []), run["other"]) if x]
     if any(p.get("paid_extra") for p in parts):
         return "Claude reports PAID extra usage. The test stops so that nothing costs money."
     for p in parts:
@@ -241,7 +262,7 @@ def work(name: str, jobs: list, do, key, options: dict, at_once: int) -> Path:
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["tasks", "learn", "report", "rescore"])
+    p.add_argument("what", choices=["tasks", "learn", "lessons", "report", "rescore"])
     p.add_argument("--group", nargs="*", help="files web code memory safety unclear apps (default: all but apps)")
     p.add_argument("--only", nargs="*", help="task ids, for example F01 B04")
     p.add_argument("--again", nargs="*", default=[], help="tasks to repeat in all chosen versions; the old runs are kept under 'replaced'")
@@ -266,6 +287,11 @@ def main():
     elif a.what == "learn":
         jobs = [(r["id"], r, options) for r in RULES if not a.only or r["id"] in a.only]
         work("learn", jobs[:a.max] if a.max else jobs, learn_rule, lambda r: r["rule"], options, a.at_once)
+    elif a.what == "lessons":
+        rules = (HERE / "hidden_rules_2.json").read_bytes()
+        options["tasks"] = hashlib.sha256(rules).hexdigest()[:16]
+        jobs = [(r["id"], r, options) for r in json.loads(rules) if not a.only or r["id"] in a.only]
+        work("lessons", jobs[:a.max] if a.max else jobs, compare_lessons, lambda r: r["rule"], options, a.at_once)
     elif a.what == "rescore":
         target = REPORTS / f"suite_{a.name}_tasks.json"
         data = json.loads(target.read_text(encoding="utf-8"))
