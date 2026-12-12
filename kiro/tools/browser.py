@@ -10,6 +10,7 @@ from .. import paths
 from .base import Tool, ToolContext, ToolError, clip, schema, untrusted
 
 PROFILE_DIR = paths.LOCAL_BASE / "browser_profile"
+HEADLESS = False                # only the benchmark works without a window
 
 COLLECT_JS = r"""
 () => {
@@ -85,7 +86,7 @@ def _page(ctx: ToolContext, create: bool = True):
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
     if st.get("pw_ctx") is None:
         st["pw_ctx"] = st["pw"].chromium.launch_persistent_context(
-            str(PROFILE_DIR), channel="msedge", headless=False, viewport=None,
+            str(PROFILE_DIR), channel="msedge", headless=HEADLESS, viewport=None,
             args=["--start-maximized"], accept_downloads=True)
     pages = st["pw_ctx"].pages
     page = pages[0] if pages else st["pw_ctx"].new_page()

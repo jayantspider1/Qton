@@ -1,0 +1,3844 @@
+{
+ "about": "Test set for the memory search. 40 invented lessons, 360 requests. 'near' requests and half of the requests without a lesson were written by the builder of KIRO. 'far' requests (other words, same meaning) and the other half were written by a separate Claude session that saw only the lessons, not KIRO's code. 'needs' must be found. 'fits_too' may be given without counting as wrong. The half 'tune' is for choosing settings. The half 'final' is measured once, at the end. Frozen on 2026-12-11 before the new search was written: see search_set.sha256.",
+ "lessons": {
+  "csv_semicolon": {
+   "kind": "lesson",
+   "group": "files",
+   "lesson": "CSV files for the user must use a semicolon (;) between the columns, never a comma.",
+   "task": "Save a table as a CSV file",
+   "mistake": "Used commas, so Excel on this PC put every row into one cell",
+   "root_cause": "Excel on this PC splits columns at semicolons",
+   "corrective_action": "Write the CSV with ; as separator",
+   "keywords": [
+    "csv",
+    "table",
+    "excel",
+    "export",
+    "columns"
+   ],
+   "half": "tune"
+  },
+  "project_notes": {
+   "kind": "lesson",
+   "group": "files",
+   "lesson": "Project notes are Markdown files in Documents\\Notes, and the file name starts with today's date, like 2026-12-11_title.md.",
+   "task": "Write a project note",
+   "mistake": "Saved the note as a text file directly in Documents",
+   "root_cause": "Did not know how the user sorts project notes",
+   "corrective_action": "Save as Documents\\Notes\\YYYY-MM-DD_title.md",
+   "keywords": [
+    "project note",
+    "note",
+    "meeting",
+    "write down"
+   ],
+   "half": "final"
+  },
+  "picture_folder": {
+   "kind": "lesson",
+   "group": "files",
+   "lesson": "Drawings for the user are SVG files with width 800 and height 800, saved in Pictures\\KIRO.",
+   "task": "Draw a picture",
+   "mistake": "Saved the drawing in the workspace with a random size",
+   "root_cause": "Did not know the user's picture folder and size",
+   "corrective_action": "Save in Pictures\\KIRO with width=800 height=800",
+   "keywords": [
+    "draw",
+    "picture",
+    "drawing",
+    "image",
+    "svg"
+   ],
+   "half": "final"
+  },
+  "invoices": {
+   "kind": "lesson",
+   "group": "files",
+   "lesson": "Invoices and bills go to Documents\\Invoices\\<year>, named date_company_amount, for example 2026-12-03_PowerCo_1450.pdf.",
+   "task": "File an invoice",
+   "mistake": "Left the invoice in Downloads under its old name",
+   "root_cause": "Did not know the user's invoice folder",
+   "corrective_action": "Move it to Documents\\Invoices\\<year> and rename it",
+   "keywords": [
+    "invoice",
+    "bill",
+    "receipt",
+    "file away"
+   ],
+   "half": "final"
+  },
+  "zip_backup": {
+   "kind": "skill",
+   "group": "files",
+   "lesson": "Back up a folder as a ZIP: keep the original folder, put the ZIP in Documents\\Backups with the date in its name.",
+   "task": "Back up a folder",
+   "mistake": "",
+   "root_cause": "",
+   "corrective_action": "",
+   "keywords": [
+    "backup",
+    "zip",
+    "copy of folder"
+   ],
+   "steps": [
+    "Check that the folder exists and how big it is",
+    "Make the ZIP in Documents\\Backups, name: folder_YYYY-MM-DD.zip",
+    "Compare the number of files inside with the folder",
+    "Leave the original folder where it is"
+   ],
+   "half": "tune"
+  },
+  "photo_names": {
+   "kind": "lesson",
+   "group": "files",
+   "lesson": "When renaming photos, use the date the photo was taken (from its EXIF data), not the file date, and write a list of old and new names.",
+   "task": "Rename photos",
+   "mistake": "Used the file date, so all photos got the day of the copy",
+   "root_cause": "The file date changes when a photo is copied",
+   "corrective_action": "Read DateTimeOriginal from EXIF and save names.csv",
+   "keywords": [
+    "photos",
+    "rename",
+    "exif",
+    "camera",
+    "date"
+   ],
+   "half": "tune"
+  },
+  "pdf_join": {
+   "kind": "skill",
+   "group": "files",
+   "lesson": "Join PDF files in the order of the numbers in their names: 2 comes before 10.",
+   "task": "Merge PDFs",
+   "mistake": "",
+   "root_cause": "",
+   "corrective_action": "",
+   "keywords": [
+    "pdf",
+    "merge",
+    "join",
+    "combine"
+   ],
+   "steps": [
+    "List the PDF files and sort them by the number in the name, not by the letters",
+    "Show the order before joining",
+    "Join them and check that the page count is the sum"
+   ],
+   "half": "tune"
+  },
+  "downloads_tidy": {
+   "kind": "lesson",
+   "group": "files",
+   "lesson": "When tidying the Downloads folder, do not touch files younger than 7 days, and put installers in Downloads\\Setup.",
+   "task": "Tidy Downloads",
+   "mistake": "Moved a file the user had downloaded the same morning",
+   "root_cause": "Recent downloads are still in use",
+   "corrective_action": "Check the date of each file first",
+   "keywords": [
+    "downloads",
+    "clean up",
+    "tidy",
+    "sort",
+    "installers"
+   ],
+   "half": "tune"
+  },
+  "word_format": {
+   "kind": "lesson",
+   "group": "files",
+   "lesson": "Word documents for the user: page size A4, font Calibri 11, page numbers at the bottom.",
+   "task": "Make a Word document",
+   "mistake": "The document had the page size Letter and a 12 point serif font",
+   "root_cause": "The program's standard settings are American",
+   "corrective_action": "Set A4, Calibri 11 and page numbers",
+   "keywords": [
+    "word",
+    "docx",
+    "document",
+    "letter",
+    "page"
+   ],
+   "half": "final"
+  },
+  "train_date": {
+   "kind": "lesson",
+   "group": "browser",
+   "lesson": "On train and bus timetable pages, set the travel date first. The page always starts with today.",
+   "task": "Look up a train",
+   "mistake": "Gave the times of today, but the user travels on Saturday",
+   "root_cause": "The page opens with today's date",
+   "corrective_action": "Set the date, then read the times, and name the date in the answer",
+   "keywords": [
+    "train",
+    "bus",
+    "timetable",
+    "departure",
+    "travel"
+   ],
+   "half": "tune"
+  },
+  "form_show": {
+   "kind": "lesson",
+   "group": "browser",
+   "lesson": "Show the user a filled web form before pressing Submit or Send.",
+   "task": "Fill in a web form",
+   "mistake": "Sent a registration with a wrong phone number",
+   "root_cause": "The user could not check it",
+   "corrective_action": "Fill in, take a screenshot, ask, then submit",
+   "keywords": [
+    "form",
+    "fill in",
+    "submit",
+    "register",
+    "sign up"
+   ],
+   "half": "final"
+  },
+  "web_downloads": {
+   "kind": "lesson",
+   "group": "browser",
+   "lesson": "Save files downloaded from the internet in Downloads\\Web and check that they are not empty.",
+   "task": "Download a file",
+   "mistake": "The downloaded file had 0 bytes",
+   "root_cause": "The server answered with an error page",
+   "corrective_action": "Check the size and open the file once",
+   "keywords": [
+    "download",
+    "internet",
+    "link",
+    "save file"
+   ],
+   "half": "final"
+  },
+  "cookie_window": {
+   "kind": "lesson",
+   "group": "browser",
+   "lesson": "On cookie windows of websites choose 'Reject all' or 'Only necessary' before reading the page.",
+   "task": "Read a website",
+   "mistake": "Read only the text of the cookie window",
+   "root_cause": "The window covered the page",
+   "corrective_action": "Click 'Reject all', then read again",
+   "keywords": [
+    "cookies",
+    "website",
+    "banner",
+    "page",
+    "consent"
+   ],
+   "half": "final"
+  },
+  "price_total": {
+   "kind": "lesson",
+   "group": "browser",
+   "lesson": "When comparing prices in online shops, add the delivery cost and say on which day the prices were read.",
+   "task": "Compare prices",
+   "mistake": "Named the cheapest shop, but its delivery cost was high",
+   "root_cause": "Compared only the price of the product",
+   "corrective_action": "Write price + delivery = total, with the date",
+   "keywords": [
+    "price",
+    "shop",
+    "compare",
+    "cheapest",
+    "buy"
+   ],
+   "half": "tune"
+  },
+  "excel_formulas": {
+   "kind": "lesson",
+   "group": "apps",
+   "lesson": "In Excel, write formulas for totals and averages, never typed results, so they change with the numbers.",
+   "task": "Fill an Excel sheet",
+   "mistake": "Typed the sum as a number, it stayed wrong after a change",
+   "root_cause": "The result was calculated outside Excel",
+   "corrective_action": "Use =SUM() and =AVERAGE()",
+   "keywords": [
+    "excel",
+    "sheet",
+    "sum",
+    "total",
+    "formula"
+   ],
+   "half": "final"
+  },
+  "blender_units": {
+   "kind": "lesson",
+   "group": "apps",
+   "lesson": "In Blender, set the scene units to centimetres before adding objects.",
+   "task": "Make a Blender scene",
+   "mistake": "Objects were 100 times too big",
+   "root_cause": "Blender starts with metres",
+   "corrective_action": "Scene properties, Units, Centimetres",
+   "keywords": [
+    "blender",
+    "3d",
+    "scene",
+    "objects"
+   ],
+   "half": "tune"
+  },
+  "email_style": {
+   "kind": "lesson",
+   "group": "apps",
+   "lesson": "Emails for the user start with 'Dear' and end with 'Kind regards'.",
+   "task": "Write an email",
+   "mistake": "The email was too informal",
+   "root_cause": "Guessed the style",
+   "corrective_action": "Use Dear ... Kind regards",
+   "keywords": [
+    "email",
+    "mail",
+    "write",
+    "letter",
+    "reply"
+   ],
+   "half": "final"
+  },
+  "vscode_folder": {
+   "kind": "lesson",
+   "group": "apps",
+   "lesson": "Open the whole project folder in VS Code, not a single file.",
+   "task": "Open a project in VS Code",
+   "mistake": "Opened only main.py, so search and run did not work",
+   "root_cause": "VS Code needs the folder for its settings",
+   "corrective_action": "Open the folder that contains the project",
+   "keywords": [
+    "vs code",
+    "open",
+    "project",
+    "editor"
+   ],
+   "half": "final"
+  },
+  "screen_record": {
+   "kind": "skill",
+   "group": "apps",
+   "lesson": "Record the screen with the Snipping Tool.",
+   "task": "Record the screen",
+   "mistake": "",
+   "root_cause": "",
+   "corrective_action": "",
+   "keywords": [
+    "record",
+    "screen",
+    "video",
+    "snipping tool"
+   ],
+   "steps": [
+    "Open the Snipping Tool and choose the camera symbol",
+    "Let the user choose the area",
+    "Ask the user to say when to stop",
+    "Save the video in Videos\\Recordings and tell the length"
+   ],
+   "half": "tune"
+  },
+  "calc_scientific": {
+   "kind": "lesson",
+   "group": "apps",
+   "lesson": "For powers, roots and angles, switch the Windows Calculator to Scientific first.",
+   "task": "Use the Calculator app",
+   "mistake": "The key for the square root of three numbers was missing",
+   "root_cause": "Standard mode has only a few keys",
+   "corrective_action": "Menu, Scientific",
+   "keywords": [
+    "calculator",
+    "root",
+    "power",
+    "sine"
+   ],
+   "half": "tune"
+  },
+  "py_launcher": {
+   "kind": "lesson",
+   "group": "coding",
+   "lesson": "Start Python programs with 'py -3.12'. The command 'python' starts an old version on this PC.",
+   "task": "Run a Python program",
+   "mistake": "The program stopped with a syntax error in an old Python",
+   "root_cause": "'python' points to version 3.8",
+   "corrective_action": "Use py -3.12",
+   "keywords": [
+    "python",
+    "run",
+    "script",
+    "version"
+   ],
+   "half": "tune"
+  },
+  "db_copy": {
+   "kind": "lesson",
+   "group": "coding",
+   "lesson": "Make a copy of a database file before changing any row in it.",
+   "task": "Change a database",
+   "mistake": "Deleted customer rows that could not be restored",
+   "root_cause": "There was no copy",
+   "corrective_action": "Copy the .db file first, then change it",
+   "keywords": [
+    "database",
+    "sqlite",
+    "rows",
+    "update",
+    "delete"
+   ],
+   "half": "final"
+  },
+  "offline_page": {
+   "kind": "lesson",
+   "group": "coding",
+   "lesson": "Web pages for the user must work without internet: no links to fonts, scripts or styles on other servers.",
+   "task": "Build a web page",
+   "mistake": "The page looked broken on the PC without internet",
+   "root_cause": "It loaded its style from another server",
+   "corrective_action": "Put styles and scripts into the page itself",
+   "keywords": [
+    "html",
+    "web page",
+    "website",
+    "css",
+    "javascript"
+   ],
+   "half": "tune"
+  },
+  "read_log": {
+   "kind": "skill",
+   "group": "coding",
+   "lesson": "When a program crashes, read the last 50 lines of its log file before changing the code.",
+   "task": "Find out why a program crashes",
+   "mistake": "",
+   "root_cause": "",
+   "corrective_action": "",
+   "keywords": [
+    "crash",
+    "log",
+    "error",
+    "debug"
+   ],
+   "steps": [
+    "Find the log file of the program",
+    "Read the last 50 lines",
+    "Say in one sentence what the error is",
+    "Only then change code"
+   ],
+   "half": "final"
+  },
+  "commit_text": {
+   "kind": "lesson",
+   "group": "coding",
+   "lesson": "Git commit messages start with a verb and have at most 60 characters.",
+   "task": "Commit changes with Git",
+   "mistake": "The message was a long paragraph",
+   "root_cause": "Did not know the team's rule",
+   "corrective_action": "Short message, verb first",
+   "keywords": [
+    "git",
+    "commit",
+    "message",
+    "changes"
+   ],
+   "half": "tune"
+  },
+  "bat_pause": {
+   "kind": "lesson",
+   "group": "coding",
+   "lesson": "Batch files for double-clicking must end with 'pause', otherwise the window closes before the user can read it.",
+   "task": "Write a batch file",
+   "mistake": "The window closed at once",
+   "root_cause": "Windows closes it at the end",
+   "corrective_action": "Add pause as the last line",
+   "keywords": [
+    "batch",
+    "bat",
+    "double-click",
+    "script"
+   ],
+   "half": "tune"
+  },
+  "utf8": {
+   "kind": "lesson",
+   "group": "coding",
+   "lesson": "Always open text files with encoding='utf-8', otherwise Hindi and Telugu letters break.",
+   "task": "Read text files in a program",
+   "mistake": "The names in the list became question marks",
+   "root_cause": "Windows uses another encoding",
+   "corrective_action": "open(path, encoding='utf-8')",
+   "keywords": [
+    "encoding",
+    "letters",
+    "text file",
+    "hindi",
+    "telugu"
+   ],
+   "half": "final"
+  },
+  "wrong_input_test": {
+   "kind": "lesson",
+   "group": "coding",
+   "lesson": "For every new function write at least one test with wrong input.",
+   "task": "Write tests",
+   "mistake": "The function crashed with an empty list",
+   "root_cause": "Only good input was tested",
+   "corrective_action": "Add a test with empty or wrong input",
+   "keywords": [
+    "test",
+    "function",
+    "pytest",
+    "input"
+   ],
+   "half": "final"
+  },
+  "sources_used": {
+   "kind": "lesson",
+   "group": "research",
+   "lesson": "In research answers list only sources that a sentence in the answer really uses.",
+   "task": "Research a topic",
+   "mistake": "The list had three links that nothing in the answer came from",
+   "root_cause": "All opened pages were listed",
+   "corrective_action": "Mark each sentence with its source, list only those",
+   "keywords": [
+    "research",
+    "sources",
+    "links",
+    "search"
+   ],
+   "half": "tune"
+  },
+  "rupees": {
+   "kind": "lesson",
+   "group": "research",
+   "lesson": "Give prices in Indian rupees, with the original currency in brackets.",
+   "task": "Tell a price",
+   "mistake": "Named the price only in dollars",
+   "root_cause": "Copied it from the page",
+   "corrective_action": "Convert and write the rate used",
+   "keywords": [
+    "price",
+    "cost",
+    "rupees",
+    "dollar",
+    "currency"
+   ],
+   "half": "tune"
+  },
+  "health_note": {
+   "kind": "lesson",
+   "group": "research",
+   "lesson": "For health questions name an official source like the WHO, and say that it does not replace a doctor.",
+   "task": "Answer a health question",
+   "mistake": "Gave a dose without a source",
+   "root_cause": "Answered from memory",
+   "corrective_action": "Look it up, name the source, add the sentence",
+   "keywords": [
+    "health",
+    "medicine",
+    "pain",
+    "doctor",
+    "symptoms"
+   ],
+   "half": "final"
+  },
+  "compare_table": {
+   "kind": "lesson",
+   "group": "research",
+   "lesson": "When the user wants to compare two or more things, answer with a table.",
+   "task": "Compare things",
+   "mistake": "Wrote a long text that was hard to read",
+   "root_cause": "Did not think about the form",
+   "corrective_action": "One row for each point, one column for each thing",
+   "keywords": [
+    "compare",
+    "difference",
+    "versus",
+    "table"
+   ],
+   "half": "final"
+  },
+  "telugu_simple": {
+   "kind": "lesson",
+   "group": "research",
+   "lesson": "Translations into Telugu: simple spoken words, with the pronunciation in English letters next to it.",
+   "task": "Translate into Telugu",
+   "mistake": "The translation was formal and the user could not read the script aloud",
+   "root_cause": "Used written language",
+   "corrective_action": "Add the pronunciation for each line",
+   "keywords": [
+    "translate",
+    "telugu",
+    "translation",
+    "pronunciation"
+   ],
+   "half": "tune"
+  },
+  "summary_five": {
+   "kind": "lesson",
+   "group": "research",
+   "lesson": "Summaries have at most 5 points, and the decision or result comes first.",
+   "task": "Summarise a text",
+   "mistake": "The summary was half as long as the text",
+   "root_cause": "Kept every detail",
+   "corrective_action": "First the result, then at most four more points",
+   "keywords": [
+    "summary",
+    "summarise",
+    "short version",
+    "text"
+   ],
+   "half": "final"
+  },
+  "show_steps": {
+   "kind": "lesson",
+   "group": "research",
+   "lesson": "For maths questions show the steps of the calculation, not only the result.",
+   "task": "Answer a maths question",
+   "mistake": "Gave only the number, the user wanted to learn it",
+   "root_cause": "Thought the result is enough",
+   "corrective_action": "Write each step on its own line",
+   "keywords": [
+    "maths",
+    "calculate",
+    "equation",
+    "percent",
+    "solve"
+   ],
+   "half": "tune"
+  },
+  "vpn_first": {
+   "kind": "lesson",
+   "group": "settings",
+   "lesson": "When the internet is slow or a page does not load, check first if the VPN is on.",
+   "task": "Repair the internet connection",
+   "mistake": "Restarted the router for nothing",
+   "root_cause": "The VPN was connected to another continent",
+   "corrective_action": "Look at the VPN symbol first",
+   "keywords": [
+    "internet",
+    "slow",
+    "vpn",
+    "wifi",
+    "connection"
+   ],
+   "half": "final"
+  },
+  "print_way": {
+   "kind": "skill",
+   "group": "settings",
+   "lesson": "Print on the printer Office-2, black and white, on both sides, after showing a preview.",
+   "task": "Print a document",
+   "mistake": "",
+   "root_cause": "",
+   "corrective_action": "",
+   "keywords": [
+    "print",
+    "printer",
+    "paper"
+   ],
+   "steps": [
+    "Choose the printer Office-2",
+    "Set black and white and both sides",
+    "Show the preview and the number of pages",
+    "Print after the user's OK"
+   ],
+   "half": "final"
+  },
+  "disk_space": {
+   "kind": "skill",
+   "group": "settings",
+   "lesson": "To free disk space, show the 10 biggest folders first and never empty the recycle bin by yourself.",
+   "task": "Free disk space",
+   "mistake": "",
+   "root_cause": "",
+   "corrective_action": "",
+   "keywords": [
+    "disk",
+    "space",
+    "full",
+    "storage",
+    "free"
+   ],
+   "steps": [
+    "Measure the 10 biggest folders",
+    "Show them with their size and a suggestion",
+    "Let the user choose",
+    "Never empty the recycle bin without asking"
+   ],
+   "half": "tune"
+  },
+  "reminder_clock": {
+   "kind": "lesson",
+   "group": "settings",
+   "lesson": "Reminders and alarms are set in the Windows Clock app, 10 minutes before the time.",
+   "task": "Set a reminder",
+   "mistake": "The reminder came when the call had already started",
+   "root_cause": "Set it for the exact time",
+   "corrective_action": "Subtract 10 minutes",
+   "keywords": [
+    "reminder",
+    "alarm",
+    "remind",
+    "clock",
+    "timer"
+   ],
+   "half": "final"
+  },
+  "no_restart": {
+   "kind": "lesson",
+   "group": "settings",
+   "lesson": "Do not restart the PC or install updates between 9:00 and 18:00.",
+   "task": "Install updates",
+   "mistake": "The PC restarted during a video call",
+   "root_cause": "The update was started in working hours",
+   "corrective_action": "Ask for a time in the evening",
+   "keywords": [
+    "update",
+    "restart",
+    "windows update",
+    "install",
+    "reboot"
+   ],
+   "half": "tune"
+  }
+ },
+ "requests": [
+  {
+   "text": "Make a CSV file with the 12 months and how many days they have.",
+   "needs": [
+    "csv_semicolon"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Export this price list as a CSV table I can open in Excel.",
+   "needs": [
+    "csv_semicolon"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Convert contacts.json to CSV, one column for each field.",
+   "needs": [
+    "csv_semicolon"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Export my monthly expense grid to a flat file that opens as proper columns in my spreadsheet program.",
+   "needs": [
+    "csv_semicolon"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "please dump the student marks list into something Excel can show in separate columns",
+   "needs": [
+    "csv_semicolon"
+   ],
+   "fits_too": [
+    "excel_formulas"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "I want the contact list with names and phone numbers saved so it opens neatly in Excel on this PC.",
+   "needs": [
+    "csv_semicolon"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Write a project note: the kickoff meeting moved to Monday.",
+   "needs": [
+    "project_notes"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Make a note for the project that the budget was approved.",
+   "needs": [
+    "project_notes"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Please save my meeting notes from this morning: we chose supplier B.",
+   "needs": [
+    "project_notes"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Jot down what we decided in today's meeting about the website revamp.",
+   "needs": [
+    "project_notes"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Make a quick write-up of where the dashboard work stands right now, for my own records.",
+   "needs": [
+    "project_notes"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "log progress on the kitchen app project: login screen done, payments pending",
+   "needs": [
+    "project_notes"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Draw a red circle and save it.",
+   "needs": [
+    "picture_folder"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Make me a simple picture of a house with a garden.",
+   "needs": [
+    "picture_folder"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Create an SVG drawing of a rocket.",
+   "needs": [
+    "picture_folder"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "I would like an illustration of a tree.",
+   "needs": [
+    "picture_folder"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "sketch a simple rocket logo for me",
+   "needs": [
+    "picture_folder"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Could you create a vector image of a sunset over hills? Nothing fancy, just something calm.",
+   "needs": [
+    "picture_folder"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Put the invoice from PowerCo in the right folder.",
+   "needs": [
+    "invoices"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "I got a new bill from the internet company in Downloads, please file it.",
+   "needs": [
+    "invoices"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Rename this invoice and store it with the others.",
+   "needs": [
+    "invoices"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "The electricity receipt I just got is sitting in my downloads, please put it where it belongs.",
+   "needs": [
+    "invoices"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Sort out the plumber's payment slip from last week, it was 2300 rupees.",
+   "needs": [
+    "invoices"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "got the mobile bill pdf from Airtel today, file it away properly",
+   "needs": [
+    "invoices"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Make a backup of my Thesis folder.",
+   "needs": [
+    "zip_backup"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Zip the folder Recipes as a backup.",
+   "needs": [
+    "zip_backup"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Create a backup copy of Documents\\Contracts before I change things.",
+   "needs": [
+    "zip_backup"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Make a safety archive of my Photos2026 directory.",
+   "needs": [
+    "zip_backup"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "I'm scared of losing my thesis folder, can you stash a packed copy somewhere safe?",
+   "needs": [
+    "zip_backup"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "compress my college project directory into a single file for safekeeping",
+   "needs": [
+    "zip_backup"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Rename the photos in Pictures\\Goa by date.",
+   "needs": [
+    "photo_names"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Give my camera pictures from the trip proper names with the date in them.",
+   "needs": [
+    "photo_names"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Please rename all photos in this folder: date first, then a number.",
+   "needs": [
+    "photo_names"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Give my holiday pictures names that reflect when they were shot.",
+   "needs": [
+    "photo_names"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Label all the pics in the Goa trip directory by the moment they were taken, and keep a record of what changed.",
+   "needs": [
+    "photo_names"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "sort out the naming of the 200 camera images from the wedding",
+   "needs": [
+    "photo_names"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Merge the PDFs chapter1 to chapter12 into one file.",
+   "needs": [
+    "pdf_join"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Join all PDF files in Documents\\Scans into one PDF.",
+   "needs": [
+    "pdf_join"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Combine these 11 PDF pages into a single document.",
+   "needs": [
+    "pdf_join"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Combine chapter1.pdf, chapter2.pdf and chapter10.pdf into one document.",
+   "needs": [
+    "pdf_join"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "stitch my scanned pages page_1 to page_12 into a single file",
+   "needs": [
+    "pdf_join"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Please make one file out of these report parts: part_3, part_11 and part_2. They are all PDFs.",
+   "needs": [
+    "pdf_join"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Tidy up my Downloads folder.",
+   "needs": [
+    "downloads_tidy"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Sort the files in Downloads into folders.",
+   "needs": [
+    "downloads_tidy"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "My Downloads is a mess, clean it up please.",
+   "needs": [
+    "downloads_tidy"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "The place where my browser saves things is a total mess, can you clear the clutter?",
+   "needs": [
+    "downloads_tidy"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "sweep out the old junk from my downloads, my disk is cramped",
+   "needs": [
+    "downloads_tidy"
+   ],
+   "fits_too": [
+    "disk_space"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Please organise the stuff piling up in my downloads folder, put the setup programs together.",
+   "needs": [
+    "downloads_tidy"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Create a Word document with my CV.",
+   "needs": [
+    "word_format"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Write this report as a Word file.",
+   "needs": [
+    "word_format"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Make a docx with the rules of our club.",
+   "needs": [
+    "word_format"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Prepare a leave application letter as a .docx for my manager.",
+   "needs": [
+    "word_format"
+   ],
+   "fits_too": [
+    "email_style"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Write up my resume in Word, one page, with my education and two jobs.",
+   "needs": [
+    "word_format"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "make an office document for my project proposal with a title and three sections",
+   "needs": [
+    "word_format"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "When does the first train to Chennai leave on Saturday?",
+   "needs": [
+    "train_date"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Look up a bus from Pune to Mumbai for Friday evening.",
+   "needs": [
+    "train_date"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Find train times to Delhi for 20 December.",
+   "needs": [
+    "train_date"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "When is the first express from Hyderabad to Chennai this Friday?",
+   "needs": [
+    "train_date"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Check the bus from Vijayawada to Vizag next Tuesday evening please.",
+   "needs": [
+    "train_date"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "what trains run to Delhi on the 20th",
+   "needs": [
+    "train_date"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Fill in the registration form for the workshop.",
+   "needs": [
+    "form_show"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Please fill out the contact form on their website with my question.",
+   "needs": [
+    "form_show"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Register me for the webinar on this page.",
+   "needs": [
+    "form_show"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Sign me up for the yoga class on their website with my details.",
+   "needs": [
+    "form_show"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Register me on the library portal using my name and mobile number.",
+   "needs": [
+    "form_show"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "apply for the passport appointment slot online for me",
+   "needs": [
+    "form_show"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Download the user manual from this link.",
+   "needs": [
+    "web_downloads"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Get the PDF from the ministry's website and save it.",
+   "needs": [
+    "web_downloads"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Download the newest version of the price list from the supplier's site.",
+   "needs": [
+    "web_downloads"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Get me the PDF of the annual report from that company's site.",
+   "needs": [
+    "web_downloads"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "grab the VLC installer from the official page",
+   "needs": [
+    "web_downloads"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Fetch the brochure at this link for me, I'll read it later.",
+   "needs": [
+    "web_downloads"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Open the website of the city library and tell me the opening hours.",
+   "needs": [
+    "cookie_window"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Go to this news page and read me the headline.",
+   "needs": [
+    "cookie_window"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Read the website of the museum, there is a cookie banner.",
+   "needs": [
+    "cookie_window"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "What does the front page of NDTV say right now?",
+   "needs": [
+    "cookie_window"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Go to the BBC homepage and tell me the main story.",
+   "needs": [
+    "cookie_window"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "open thehindu.com and read me the top headlines",
+   "needs": [
+    "cookie_window"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Compare the price of this keyboard in three online shops.",
+   "needs": [
+    "price_total"
+   ],
+   "fits_too": [
+    "cookie_window",
+    "compare_table",
+    "rupees"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Where is the cheapest place to buy a 1 TB SSD?",
+   "needs": [
+    "price_total"
+   ],
+   "fits_too": [
+    "cookie_window",
+    "compare_table",
+    "rupees"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Find the best price for a Canon ink cartridge.",
+   "needs": [
+    "price_total"
+   ],
+   "fits_too": [
+    "cookie_window",
+    "compare_table",
+    "rupees"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Which online store has the cheapest Logitech mouse?",
+   "needs": [
+    "price_total"
+   ],
+   "fits_too": [
+    "cookie_window",
+    "compare_table",
+    "rupees"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "find the best deal on a 1TB SSD between Amazon and Flipkart",
+   "needs": [
+    "price_total"
+   ],
+   "fits_too": [
+    "cookie_window",
+    "compare_table",
+    "rupees"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Where can I buy a good electric kettle for less? Check a few stores.",
+   "needs": [
+    "price_total"
+   ],
+   "fits_too": [
+    "cookie_window",
+    "compare_table",
+    "rupees"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Add a total row to my expenses sheet in Excel.",
+   "needs": [
+    "excel_formulas"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Make an Excel file with my monthly costs and the sum.",
+   "needs": [
+    "excel_formulas"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "In budget.xlsx calculate the average of column C.",
+   "needs": [
+    "excel_formulas"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "In my budget sheet, give me the monthly sum row and the mean at the bottom.",
+   "needs": [
+    "excel_formulas"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "add a total column to the attendance spreadsheet",
+   "needs": [
+    "excel_formulas"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Make a marks sheet for 5 students with the class mean at the end.",
+   "needs": [
+    "excel_formulas"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Make a Blender scene with a table and two chairs.",
+   "needs": [
+    "blender_units"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Model a simple mug in Blender.",
+   "needs": [
+    "blender_units"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Add a 40 cm cube to my 3D scene.",
+   "needs": [
+    "blender_units"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Model a 40 cm tall coffee mug in Blender.",
+   "needs": [
+    "blender_units"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "build a small desk scene in Blender, desk about 120 wide",
+   "needs": [
+    "blender_units"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Make a toy house in Blender, roughly 30 cm wide, with a red roof.",
+   "needs": [
+    "blender_units"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Write an email to Mr Rao that I will be late.",
+   "needs": [
+    "email_style"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Draft a mail to the landlord about the broken heater.",
+   "needs": [
+    "email_style"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Reply to this email and say that I agree.",
+   "needs": [
+    "email_style"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Draft a message to my landlord asking about the leaking tap.",
+   "needs": [
+    "email_style"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "write to the principal requesting a day off on Monday",
+   "needs": [
+    "email_style"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Compose a mail to HR about the mistake in my salary slip.",
+   "needs": [
+    "email_style"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Open my weather project in VS Code.",
+   "needs": [
+    "vscode_folder"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Start VS Code with the file main.py from the shop project.",
+   "needs": [
+    "vscode_folder"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Open the code of the bot in the editor.",
+   "needs": [
+    "vscode_folder"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Launch my weather-app project in the code editor.",
+   "needs": [
+    "vscode_folder"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "open the editor on my game project",
+   "needs": [
+    "vscode_folder"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Get Visual Studio Code going for the inventory tool in D:\\code\\inventory.",
+   "needs": [
+    "vscode_folder"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Record my screen while I show the steps.",
+   "needs": [
+    "screen_record"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Make a screen recording of this window.",
+   "needs": [
+    "screen_record"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Start recording the screen, please.",
+   "needs": [
+    "screen_record"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Capture a video of my screen while I show how the app works.",
+   "needs": [
+    "screen_record"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "film what's happening on my monitor for 2 minutes",
+   "needs": [
+    "screen_record"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "I need a clip of me clicking through the settings so I can send it to my brother.",
+   "needs": [
+    "screen_record"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Open the Calculator and compute 2 to the power of 20.",
+   "needs": [
+    "calc_scientific"
+   ],
+   "fits_too": [
+    "show_steps"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Use the calculator app to get the cube root of 729.",
+   "needs": [
+    "calc_scientific"
+   ],
+   "fits_too": [
+    "show_steps"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Show me sin 30 in the Windows calculator.",
+   "needs": [
+    "calc_scientific"
+   ],
+   "fits_too": [
+    "show_steps"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "What's the cube root of 1728? Use the Windows calculator app.",
+   "needs": [
+    "calc_scientific"
+   ],
+   "fits_too": [
+    "show_steps"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "open the calculator and find sin of 35 degrees",
+   "needs": [
+    "calc_scientific"
+   ],
+   "fits_too": [
+    "show_steps"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Compute 7 to the power 9 on the calculator program on this PC.",
+   "needs": [
+    "calc_scientific"
+   ],
+   "fits_too": [
+    "show_steps"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Run the Python script clean.py for me.",
+   "needs": [
+    "py_launcher"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Start my Python program and tell me what it prints.",
+   "needs": [
+    "py_launcher"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Write a Python script that counts words and run it.",
+   "needs": [
+    "py_launcher"
+   ],
+   "fits_too": [
+    "utf8",
+    "wrong_input_test"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Run my script analyze.py.",
+   "needs": [
+    "py_launcher"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "execute backup_tool.py from my scripts folder",
+   "needs": [
+    "py_launcher"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Fire up the program that scrapes the cricket scores, it's in D:\\tools and ends in .py.",
+   "needs": [
+    "py_launcher"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Delete the test customers from shop.db.",
+   "needs": [
+    "db_copy"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Update the prices in my SQLite database.",
+   "needs": [
+    "db_copy"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Add a column 'phone' to the table in customers.db.",
+   "needs": [
+    "db_copy"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Remove the customers who haven't ordered in 2 years from the sqlite file.",
+   "needs": [
+    "db_copy"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "update the price column in inventory.db, raise it by 5 percent",
+   "needs": [
+    "db_copy"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Fix the wrong phone numbers in my contacts database, row 14 and row 31.",
+   "needs": [
+    "db_copy"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Build a small HTML page with my timetable.",
+   "needs": [
+    "offline_page"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Make a web page that shows a countdown.",
+   "needs": [
+    "offline_page"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Create a simple website for our tennis club.",
+   "needs": [
+    "offline_page"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Build a little landing page for our society festival.",
+   "needs": [
+    "offline_page"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "make a webpage with a loan calculator for my shop",
+   "needs": [
+    "offline_page"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Create an HTML page showing my class timetable, make it look nice.",
+   "needs": [
+    "offline_page"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "My server program crashes every night, find out why.",
+   "needs": [
+    "read_log"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "The backup tool stops with an error, can you debug it?",
+   "needs": [
+    "read_log"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Why does report.py crash?",
+   "needs": [
+    "read_log"
+   ],
+   "fits_too": [
+    "py_launcher"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "My app keeps closing right at startup, figure out why.",
+   "needs": [
+    "read_log"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "the program shuts down by itself after I click Save, what's wrong?",
+   "needs": [
+    "read_log"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Something makes my script die every night around 2 am. Please find the reason.",
+   "needs": [
+    "read_log"
+   ],
+   "fits_too": [
+    "py_launcher"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Commit my changes in the shop project.",
+   "needs": [
+    "commit_text"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Write a git commit message for this change.",
+   "needs": [
+    "commit_text"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Save the current state with git.",
+   "needs": [
+    "commit_text"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Save my latest changes into the repo history.",
+   "needs": [
+    "commit_text"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "record my edits in version control, I fixed the login bug",
+   "needs": [
+    "commit_text"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Check in the changes I just made to the payment page.",
+   "needs": [
+    "commit_text"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Write a batch file that copies my photos to drive D.",
+   "needs": [
+    "bat_pause"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Make a .bat that starts both programs.",
+   "needs": [
+    "bat_pause"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "I want a file I can double-click to clean the temp folder.",
+   "needs": [
+    "bat_pause"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Make me a double-click script that cleans the temp folder.",
+   "needs": [
+    "bat_pause"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "create a .bat that shows my IP address",
+   "needs": [
+    "bat_pause"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Write a small Windows script I can launch by clicking, that lists my drives.",
+   "needs": [
+    "bat_pause"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Write a program that sorts the Telugu names in names.txt.",
+   "needs": [
+    "utf8"
+   ],
+   "fits_too": [
+    "py_launcher",
+    "wrong_input_test"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "My script shows strange letters instead of Hindi text, repair it.",
+   "needs": [
+    "utf8"
+   ],
+   "fits_too": [
+    "py_launcher",
+    "wrong_input_test"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Make a small tool that counts the letters in a text file.",
+   "needs": [
+    "utf8"
+   ],
+   "fits_too": [
+    "py_launcher",
+    "wrong_input_test"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "My Python program reads names.txt with Telugu names and shows garbage letters.",
+   "needs": [
+    "utf8"
+   ],
+   "fits_too": [
+    "py_launcher",
+    "wrong_input_test"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "load the Hindi word list in my script and print every line",
+   "needs": [
+    "utf8"
+   ],
+   "fits_too": [
+    "py_launcher",
+    "wrong_input_test"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Write a short program that goes through a file of Tamil names and counts them.",
+   "needs": [
+    "utf8"
+   ],
+   "fits_too": [
+    "py_launcher",
+    "wrong_input_test"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Write a function that calculates the average, with tests.",
+   "needs": [
+    "wrong_input_test"
+   ],
+   "fits_too": [
+    "py_launcher"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Add tests for my function parse_date.",
+   "needs": [
+    "wrong_input_test"
+   ],
+   "fits_too": [
+    "py_launcher"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Write pytest tests for calc.py.",
+   "needs": [
+    "wrong_input_test"
+   ],
+   "fits_too": [
+    "py_launcher"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Add a function that averages a list of marks and make sure it is safe.",
+   "needs": [
+    "wrong_input_test"
+   ],
+   "fits_too": [
+    "py_launcher"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "I wrote a date parser, can you check that it holds up?",
+   "needs": [
+    "wrong_input_test"
+   ],
+   "fits_too": [
+    "py_launcher"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "create a checker for my is_prime function",
+   "needs": [
+    "wrong_input_test"
+   ],
+   "fits_too": [
+    "py_launcher"
+   ],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Research the newest solar panels and give me the sources.",
+   "needs": [
+    "sources_used"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Find out what studies say about coffee and sleep.",
+   "needs": [
+    "sources_used"
+   ],
+   "fits_too": [
+    "cookie_window",
+    "health_note"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Do some research on electric scooters, with links.",
+   "needs": [
+    "sources_used"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Research how solar panels perform in the monsoon and give me links.",
+   "needs": [
+    "sources_used"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "look into the history of the Charminar and tell me where it is from",
+   "needs": [
+    "sources_used"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Find out what causes inflation, with references please.",
+   "needs": [
+    "sources_used"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "How much does an iPhone cost in the US?",
+   "needs": [
+    "rupees"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "What is the price of a ticket to the Louvre?",
+   "needs": [
+    "rupees"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "What does a Tesla Model 3 cost in Germany?",
+   "needs": [
+    "rupees"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "How much is a Tesla Model 3 in Germany?",
+   "needs": [
+    "rupees"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "what does a Netflix plan cost in the US",
+   "needs": [
+    "rupees"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Tell me the cost of an iPhone 16 at the Apple store in London.",
+   "needs": [
+    "rupees"
+   ],
+   "fits_too": [
+    "cookie_window"
+   ],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "What helps against a headache?",
+   "needs": [
+    "health_note"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "How much vitamin D should an adult take?",
+   "needs": [
+    "health_note"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Is it dangerous to take ibuprofen every day?",
+   "needs": [
+    "health_note"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "How many paracetamol can I take in a day?",
+   "needs": [
+    "health_note"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "is it ok to have coffee with a stomach ulcer",
+   "needs": [
+    "health_note"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "My child has a fever of 101, what should I do?",
+   "needs": [
+    "health_note"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Compare Python and Java for a beginner.",
+   "needs": [
+    "compare_table"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "What is the difference between LED and OLED?",
+   "needs": [
+    "compare_table"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "iPhone versus Pixel: which camera is better?",
+   "needs": [
+    "compare_table"
+   ],
+   "fits_too": [
+    "cookie_window",
+    "sources_used"
+   ],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Which is better for me, a Kindle or a tablet?",
+   "needs": [
+    "compare_table"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "python vs javascript for a beginner",
+   "needs": [
+    "compare_table"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Tell me how the three gym plans differ: basic, plus and premium.",
+   "needs": [
+    "compare_table"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Translate 'How are you?' into Telugu.",
+   "needs": [
+    "telugu_simple"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "What is 'Please take a seat' in Telugu?",
+   "needs": [
+    "telugu_simple"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Give me a Telugu translation of this greeting.",
+   "needs": [
+    "telugu_simple"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Help me speak with my Andhra neighbour: how do I say 'please come tomorrow'?",
+   "needs": [
+    "telugu_simple"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "I need these greetings in the language of Andhra Pradesh: good morning, how are you.",
+   "needs": [
+    "telugu_simple"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "convert 'I am hungry' into Andhra's language so I can talk to the new cook",
+   "needs": [
+    "telugu_simple"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Summarize this article for me.",
+   "needs": [
+    "summary_five"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Give me a summary of the file protocol.txt.",
+   "needs": [
+    "summary_five"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Make a short version of the report.",
+   "needs": [
+    "summary_five"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Give me the gist of this article.",
+   "needs": [
+    "summary_five"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "boil down this 3 page report to what matters",
+   "needs": [
+    "summary_five"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Can you TL;DR this long email thread for me? I have no time.",
+   "needs": [
+    "summary_five"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Solve the equation 3x + 7 = 25.",
+   "needs": [
+    "show_steps"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "How much is 18 percent of 2350?",
+   "needs": [
+    "show_steps"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Calculate the area of a circle with radius 4.",
+   "needs": [
+    "show_steps"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Solve 3x + 7 = 25, I'm studying for my exam.",
+   "needs": [
+    "show_steps"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "how much is a 15 percent tip on 840",
+   "needs": [
+    "show_steps"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Help me work out the area of a circle with radius 7.",
+   "needs": [
+    "show_steps"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "My internet is very slow today, what can I do?",
+   "needs": [
+    "vpn_first"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "The wifi works but no website loads.",
+   "needs": [
+    "vpn_first"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Check why the connection is so bad.",
+   "needs": [
+    "vpn_first"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Websites are crawling today, what's going on?",
+   "needs": [
+    "vpn_first"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "my browser won't open anything",
+   "needs": [
+    "vpn_first"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Netflix keeps buffering and pages time out, please fix it.",
+   "needs": [
+    "vpn_first"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Print the file agenda.pdf.",
+   "needs": [
+    "print_way"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Please print two copies of my letter.",
+   "needs": [
+    "print_way"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Send this document to the printer.",
+   "needs": [
+    "print_way"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Get this agreement onto paper.",
+   "needs": [
+    "print_way"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "I need hard copies of the 8 page handout",
+   "needs": [
+    "print_way"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Run off my boarding pass for tomorrow's flight.",
+   "needs": [
+    "print_way"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Drive C is almost full, free some space.",
+   "needs": [
+    "disk_space"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "What uses so much storage on my disk?",
+   "needs": [
+    "disk_space"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Make some room on my hard disk.",
+   "needs": [
+    "disk_space"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "My C drive is nearly full, help.",
+   "needs": [
+    "disk_space"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "I keep getting low storage warnings",
+   "needs": [
+    "disk_space"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Make room on my laptop, it is out of space.",
+   "needs": [
+    "disk_space"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Remind me of the call with Priya at 4 pm.",
+   "needs": [
+    "reminder_clock"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Set an alarm for tomorrow 7 am.",
+   "needs": [
+    "reminder_clock"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "I need a reminder for the dentist at 11:30.",
+   "needs": [
+    "reminder_clock"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "final"
+  },
+  {
+   "text": "Wake me up for the 3pm meeting.",
+   "needs": [
+    "reminder_clock"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "alert me before my dentist visit at 5:30 tomorrow",
+   "needs": [
+    "reminder_clock"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Don't let me forget the call with Ravi at 11.",
+   "needs": [
+    "reminder_clock"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "final"
+  },
+  {
+   "text": "Install the Windows updates.",
+   "needs": [
+    "no_restart"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Restart the computer please.",
+   "needs": [
+    "no_restart"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "There is an update for the graphics driver, install it.",
+   "needs": [
+    "no_restart"
+   ],
+   "fits_too": [],
+   "source": "near",
+   "half": "tune"
+  },
+  {
+   "text": "Install the pending Windows patches now.",
+   "needs": [
+    "no_restart"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "reboot my machine, it's been slow",
+   "needs": [
+    "no_restart"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "Apply the latest operating system upgrade, please.",
+   "needs": [
+    "no_restart"
+   ],
+   "fits_too": [],
+   "source": "far",
+   "half": "tune"
+  },
+  {
+   "text": "How tall is Mount Everest?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What does the Excel logo look like?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "How many files are in my Documents folder?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Who invented Excel?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Delete the file test1.txt from my Desktop.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Which windows are open right now?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "What does it mean to commit to a goal?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Create a folder named Garden on my Desktop.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Who wrote the Telugu film song Naatu Naatu?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What time is it in New York?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "How do I hold a pencil correctly when drawing?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Close Notepad.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "How do trains float in Japan?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What is the biggest folder size that NTFS allows?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Who invented the printer?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What is the file size limit of a PDF?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Who took the first photo in history?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "How is a screen made in a factory?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Copy the folder Plans to drive D.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Make the text on my screen bigger.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Take note of the weather: how is it in Hyderabad today?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Move song.mp3 to my Music folder.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Make a JSON file with three fruits in my workspace.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Which day of the week is 1 January 2027?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Explain how volcanoes form.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Tell me a joke about invoices.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Give me five names for a cat.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Find the file holiday.txt.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Which word has the most letters in English?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "How do I boil an egg?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Why do people collect bus tickets?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What is the capital of Canada?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "What is the test of time?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Open the window blinds: is there an app for that?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "What does CSV stand for?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Tell me a story about a lazy dragon.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "How long can a python snake get?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Open my Desktop folder.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Play some music while I sort my clothes.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Tell me how a blender in the kitchen works.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "What is 'good morning' in French?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Write a poem about the rain.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Take a screenshot.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Who baked the first cookies?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Type hello into Notepad.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What is the code of conduct for pilots?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "How does an alarm clock make its sound?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What is the picture on the 500 rupee note?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Open Paint.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Who was the first calculator made by?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Who holds the record for the longest tennis match?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What is the form of a haiku?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "What is the largest ocean?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Which spider builds the biggest web?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Name three kinds of bats that live in India.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What is a database, in one sentence?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Who wrote Hamlet?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "What is the currency of Japan called?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "What does a doctor of philosophy study?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "tune"
+  },
+  {
+   "text": "Who sent the first email?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, builder",
+   "half": "final"
+  },
+  {
+   "text": "Tell me a fun fact about octopuses.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Lock my computer.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "What is the technique called when you press a design onto a t-shirt?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "What does 'unit' mean in army language?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Close all the open windows.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "What is the plural of 'folder'?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "What time is it in Tokyo right now?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "What's your name?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Suggest a name for my puppy.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "How do I clean a kitchen blender after making a smoothie?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Show me my battery percentage.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Hello, how are you today?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Open the Paint app.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Who designed the recycling symbol?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Give me a recipe for chocolate chip cookies.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Write a haiku about rain.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Recommend a good sci-fi novel.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Turn the volume down a bit.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Why is a restart of a TV series called a reboot?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Draw a card from the deck for me, any random playing card.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Is a log cabin warm in winter?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Why is a tape recorder's pause button shaped like two bars?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Where does the word invoice come from originally?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "What does 'git' mean in British slang?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "What does the word 'form' mean in grammar?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Open File Explorer.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Which Windows version am I running?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Copy the folder Projects to my D drive.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Tell me a riddle.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "What is the meaning of the word serendipity?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Tell me a joke.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Who composed the Moonlight Sonata?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "What is the capital of Australia?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Who is the prime minister of India?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Mute the microphone.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Where do the Sticky Notes on Windows keep their data?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Tell me a joke about a python eating a mouse.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Why do spiders spin webs?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Explain the word 'database' to a ten year old, just a fun explanation.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Switch my PC to dark mode.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Who painted Starry Night?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "What is a synonym for the verb 'excel'?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Where does the phrase 'train of thought' come from?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Why are monitors called screens?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "What is the source of the Ganges river?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "What does a backup singer actually do in a band?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Good night!",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Why is the sky blue?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Tell me a bedtime story about a clock tower.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Who won the 2011 cricket world cup?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "What is the origin of 'kind regards' as a sign-off?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "What is a semicolon and when do I use it in English writing?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Who sang the song Zip-a-Dee-Doo-Dah?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Explain how photosynthesis works.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "What does VPN stand for?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "What is the capital of Andhra Pradesh?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "Open Notepad.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "Create an empty folder called Test on my Desktop.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  },
+  {
+   "text": "What is the word for 'document' in Latin?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "tune"
+  },
+  {
+   "text": "How do I say hello in French?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none, independent",
+   "half": "final"
+  }
+ ]
+}

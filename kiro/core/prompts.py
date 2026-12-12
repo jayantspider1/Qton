@@ -1,10 +1,13 @@
 """KIRO's instructions. The system prompt is fixed for a whole chat (keeps the prompt cache
 valid); per-task facts and memories go in a "[KIRO note]" added to each user request."""
+import json
 import os
 import time
 from pathlib import Path
 
 from .. import paths
+from ..memory.cues import CUE_SCHEMA
+from .task_kind import ABOUT, KINDS
 
 
 def _same(a: Path, b: Path) -> bool:
@@ -197,3 +200,53 @@ REFLECT_SCHEMA = {
                  "keywords"],
     "additionalProperties": False,
 }
+
+# ---------- how a lesson is described, so that it is found again and stays short ----------
+CARD_FIELDS = {
+    "short": {"type": "string", "description": "The rule in one or two short sentences, at most 200 characters. It must be enough "
+              "to do the task right: keep exact names, folders, formats, numbers. No reason, no story."},
+    "examples": {"type": "array", "items": {"type": "string"}, "description":
+                 "8 requests a user could type for which this rule matters. Make them as DIFFERENT from each other as possible: other "
+                 "words for the same thing, other topics, short and long, polite and sloppy, some that never use the main words "
+                 "of the rule. Write them the way people really type to an assistant, do not mention the rule."},
+    "near_misses": {"type": "array", "items": {"type": "string"}, "description":
+                    "6 requests that share words with the rule or sound similar, but for which it does NOT matter: a question "
+                    "about the thing instead of a task with it, another meaning of a word, only opening or finding it, a "
+                    "neighbouring task the rule says nothing about. If the rule would matter after all, leave the request out."},
+    "categories": {"type": "array", "items": {"type": "string", "enum": list(KINDS)}, "description":
+              "The kinds of task the rule is for: " + "; ".join(f"{k} = {ABOUT[k]}" for k in KINDS)},
+    "not_for": {"type": "string", "description": "When the rule must NOT be used although the request sounds similar. One short "
+                "sentence, or empty."},
+    "cues": CUE_SCHEMA,
+}
+CARD_SCHEMA = {"type": "object", "properties": CARD_FIELDS, "required": list(CARD_FIELDS), "additionalProperties": False}
+# A request of its own: asked together with the rest, Claude writes less varied ones, and the search finds less (measured).
+SITUATIONS_SCHEMA = {"type": "object", "properties": {"situations": {"type": "array", "items": {"type": "string"}, "description": (
+    "16 requests a user could type for a REAL task in which this rule matters although the request does not name it. Think of different "
+    "situations in life and work in which the rule plays a part, and write what the person would type then: the wish is about something else, "
+    "and the thing the rule is about is only a part of the job, a detail, or has to be concluded (a place, a person, a number, a file that is named). "
+    "Do not use the main words of the rule; at most 4 of the 16 may contain one of them. 16 different topics, different verbs, different "
+    "sentence forms (order, question, description of a problem, note), 5 to 35 words.")}}, "required": ["situations"], "additionalProperties": False}
+CARD_SYSTEM = """You prepare a saved rule of KIRO Pro, a Windows assistant agent, so that a small search program finds it again when a
+fitting request comes, and only then. You get one rule with its history. Do not change what the rule says and do not add
+anything that is not in it."""
+
+
+def card_of(r: dict | None, situations: list | None = None) -> dict:
+    """The description as it is saved: the indirect requests stand behind the direct ones. {} when the answer was not usable."""
+    if not r or not r.get("short") or not r.get("examples"):
+        return {}
+    return {k: r[k] for k in CARD_FIELDS if k in r} | {"examples": list(dict.fromkeys([*r["examples"], *(situations or [])]))[:40]}
+
+
+def card_prompt(m: dict) -> str:
+    steps = m.get("steps") or []
+    steps = json.loads(steps) if isinstance(steps, str) else steps
+    lines = [f"RULE: {m['lesson']}"]
+    for key, name in (("task", "made during this task"), ("mistake", "what went wrong"), ("root_cause", "why"),
+                      ("corrective_action", "how to do it right")):
+        if m.get(key):
+            lines.append(f"{name}: {m[key]}")
+    if steps:
+        lines.append("steps:\n" + "\n".join(f"{i}. {s}" for i, s in enumerate(steps, 1)))
+    return "\n".join(lines)

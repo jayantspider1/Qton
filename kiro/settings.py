@@ -16,8 +16,8 @@ _lock = threading.Lock()
 ALLOWED_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 USER_EDITABLE = {
     "model", "effort", "check_effort", "use_refusal_fallback", "web_tools", "max_turns_per_task",
-    "max_fix_rounds", "verify_results", "learn_from_self_corrections", "lessons_per_task",
-    "screenshot_max_width", "allowed_folders",
+    "max_fix_rounds", "verify_results", "learn_from_self_corrections", "lessons_per_task", "memory_budget",
+    "screenshot_max_width", "allowed_folders", "hide_private", "keep_days",
 }
 
 
@@ -65,8 +65,11 @@ class Settings:
                 continue
             if k in ("effort", "check_effort") and v not in ALLOWED_EFFORTS:
                 continue
-            if k in ("max_turns_per_task", "max_fix_rounds", "lessons_per_task", "screenshot_max_width"):
+            if k in ("max_turns_per_task", "max_fix_rounds", "lessons_per_task", "screenshot_max_width", "memory_budget",
+                     "keep_days"):
                 v = int(v)
+            if k == "keep_days" and v not in (0, 30, 90, 365):
+                continue
             if k == "allowed_folders":
                 v = [str(x).strip() for x in v if str(x).strip()]
             clean[k] = v

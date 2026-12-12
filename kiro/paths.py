@@ -15,6 +15,7 @@ WORKSPACE = Path(os.environ.get("KIRO_WORKSPACE") or (APP_DIR / "workspace"))
 DB_PATH = DATA_DIR / "kiro.db"
 AUDIT_LOG = DATA_DIR / "audit.jsonl"
 BACKUP_DIR = DATA_DIR / "backups"
+MODELS_DIR = Path(os.environ.get("KIRO_MODELS_DIR") or (LOCAL_BASE / "models"))   # small language models (search)
 SETTINGS_PATH = DATA_DIR / "settings.json"
 
 CONFIG_DIR = APP_DIR / "config"

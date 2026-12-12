@@ -1,0 +1,2968 @@
+{
+ "written_by": "claude-opus-5-5",
+ "cards": {
+  "csv_semicolon": {
+   "short": "CSV files for the user must use a semicolon (;) as the column separator, never a comma, so Excel on this PC splits the columns.",
+   "examples": [
+    "Save this table as a CSV file",
+    "export my contacts list to csv please",
+    "Can you turn the sales figures into a file I can open in Excel? comma separated values is fine",
+    "write a python script that dumps the database query results to a .csv",
+    "make a spreadsheet-ready text file of these 50 product prices",
+    "convert the JSON in data.json into a CSV on my desktop",
+    "pls put the scraped hotel prices into a csv",
+    "Create a list of my expenses for November that I can import into Excel",
+    "Export my contact list from Outlook so I can open it in Excel and sort by last name.",
+    "Can you turn this list of monthly expenses into a file I can double-click and edit in Excel?",
+    "Pull the invoice numbers and amounts from these PDFs into a spreadsheet-friendly text file on my desktop.",
+    "The file you made yesterday opens in Excel with everything crammed into column A. Please fix it.",
+    "Write a PowerShell script that dumps running processes with memory usage to a file for Excel.",
+    "Save the inventory table from this webpage as a .csv in Documents\\Stock.",
+    "Make a guest list file with name, email, and meal choice that my wife can open in Excel.",
+    "Convert the JSON response from this API into a table I can filter in Excel.",
+    "I need the scores of all 28 students exported so I can import them into my grading workbook.",
+    "Log disk space of every drive each morning into a file I can chart later in Excel.",
+    "Gather the file names, sizes and dates in D:\\Photos into a list I can open as a spreadsheet.",
+    "Note: build a product price list export for the shop team, they use Excel on this machine.",
+    "Could you scrape these flight prices and give me a sheet-ready text file?",
+    "Turn the attached SQL query results into a CSV file for my boss.",
+    "Make a timesheet export of my hours this week, one row per day, for Excel.",
+    "Write the sensor readings from data.txt into a comma-free table file Excel can split properly."
+   ],
+   "near_misses": [
+    "What does CSV stand for?",
+    "Open the file report.csv so I can look at it",
+    "Find all csv files in my Downloads folder",
+    "Convert this CSV into a PDF report",
+    "Add commas between the items in this sentence",
+    "Why is a semicolon used in Python sometimes?"
+   ],
+   "not_for": "Not for only opening, finding, or asking about CSV files without writing one.",
+   "categories": [
+    "files",
+    "coding",
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "csv",
+      "table",
+      "spreadsheet",
+      "excel",
+      "xlsx",
+      "list",
+      "column",
+      "row",
+      "export",
+      "data",
+      "sheet",
+      "comma",
+      "separator",
+      "delimiter"
+     ]
+    },
+    {
+     "actions": [],
+     "details": [
+      "file"
+     ],
+     "words": [
+      "csv"
+     ]
+    }
+   ]
+  },
+  "project_notes": {
+   "short": "Save project notes as Markdown in Documents\\Notes, named with today's date first: YYYY-MM-DD_title.md (e.g. 2026-12-11_title.md).",
+   "examples": [
+    "Write a project note about today's meeting with the client",
+    "jot down what we decided on the website redesign so far",
+    "Can you make a quick note for the Alpha project: budget approved, launch in March",
+    "save my thoughts on the migration plan as a note",
+    "create notes for project Falcon status update",
+    "please write up a short summary of the sprint retro and keep it with my notes",
+    "new note: kitchen renovation project, tiles ordered, plumber Friday",
+    "record the open issues for the app project somewhere I can find later",
+    "Jot down what we decided in today's sprint meeting about the checkout redesign so I can find it later.",
+    "Can you write up a summary of the client call with Hoffmann GmbH and keep it with my other write-ups?",
+    "Capture the open questions about the API migration before I forget them.",
+    "I just finished the kickoff for the warehouse app — put the key points somewhere sensible.",
+    "Log today's progress on the website relaunch: header done, footer pending, images still missing.",
+    "Write down the budget figures Maria gave me: 12,500 for design, 8,000 for hosting.",
+    "Make a record of the risks we identified for the Q1 rollout.",
+    "Could you draft a short status update on the solar panel installation and save it for me?",
+    "Put together a to-do list for the bathroom renovation and store it with the rest.",
+    "Summarize this email thread about the vendor contract into something I can keep.",
+    "Record the lessons learned from the failed deployment last night.",
+    "Brainstorm ideas for the thesis chapter on climate policy and keep them for tomorrow.",
+    "Save the meeting minutes from the board review in my usual place for notes.",
+    "Start a new entry for the mobile game prototype: core loop, art style, target platforms.",
+    "Where should my write-up on the database outage go? Please create it there.",
+    "Note the steps I took to configure the new router so I can repeat them for the project later."
+   ],
+   "near_misses": [
+    "Open my Notes folder",
+    "What is Markdown and how do I format a heading?",
+    "Find the note I wrote last week about the budget",
+    "Add a sticky note on my desktop reminding me to call mom",
+    "Rename all photos in Pictures by date",
+    "Make a note in OneNote about the recipe"
+   ],
+   "not_for": "Not for just opening or searching existing notes, or notes in other apps like OneNote or Sticky Notes.",
+   "categories": [
+    "files",
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change",
+      "move",
+      "rename"
+     ],
+     "details": [],
+     "words": [
+      "note",
+      "notes",
+      "project note",
+      "meeting note",
+      "minutes",
+      "memo",
+      "journal",
+      "log",
+      "md",
+      "markdown",
+      "protocol",
+      "summary",
+      "status",
+      "notebook",
+      "jot",
+      "record"
+     ]
+    }
+   ]
+  },
+  "picture_folder": {
+   "short": "Drawings for the user: save as SVG with width=800 height=800 in Pictures\\KIRO.",
+   "examples": [
+    "Draw a picture of a cat for me",
+    "can u sketch a little house with a tree",
+    "Make me an illustration of a sunset over the sea",
+    "paint something colorful, a flower maybe",
+    "Create a simple logo drawing with a star",
+    "I'd like a doodle of a robot please",
+    "draw my kid a dinosaur",
+    "Could you make an image of a mountain landscape as vector art?",
+    "Sketch me a little cat sitting on a windowsill, I want to use it as my desktop wallpaper.",
+    "Can you make a simple logo for my bakery called Sunny Crumbs?",
+    "My daughter wants a picture of a unicorn with a rainbow for her birthday card, please create one.",
+    "Illustrate the floor plan of a small two-room apartment so I can show my landlord.",
+    "I need an icon of a green leaf for my gardening blog header.",
+    "Could you paint a sunset over mountains in a flat, minimal style?",
+    "Design a cartoon rocket that I can print on a T-shirt for my nephew.",
+    "Make a diagram showing how our team's approval process flows from request to sign-off.",
+    "The presentation needs a visual of a lighthouse at night, can you produce one?",
+    "Create a geometric pattern with hexagons in blue tones for a poster background.",
+    "Put together a doodle of a coffee cup with steam for my café menu.",
+    "Quick note: I'd like an image of a smiling sun for the kids' classroom door.",
+    "Render a simple map showing my house, the school and the park connected by paths.",
+    "Could you draw a birthday cake with five candles for Anna's invitation?",
+    "Produce a vector illustration of a bicycle; I'll use it in my cycling club flyer.",
+    "Give me an emblem with a shield and a star for our football team."
+   ],
+   "near_misses": [
+    "What is an SVG file and how does it differ from PNG?",
+    "Open the Pictures folder",
+    "Find the photo I took yesterday in Pictures",
+    "Resize my screenshot to 1920x1080",
+    "Explain how to draw a perspective grid by hand",
+    "Draw a conclusion from this sales report"
+   ],
+   "not_for": "Not for editing existing photos, screenshots, or questions about drawing; only when creating a new drawing.",
+   "categories": [
+    "files"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "drawing",
+      "draw",
+      "picture",
+      "image",
+      "sketch",
+      "illustration",
+      "svg",
+      "graphic",
+      "icon",
+      "logo",
+      "diagram",
+      "painting",
+      "doodle",
+      "artwork",
+      "poster",
+      "figure",
+      "chart",
+      "emblem",
+      "cartoon",
+      "portrait"
+     ]
+    }
+   ]
+  },
+  "invoices": {
+   "short": "Save invoices and bills in Documents\\Invoices\\<year>, named date_company_amount, e.g. 2026-12-03_PowerCo_1450.pdf. Never leave them in Downloads under the old name.",
+   "examples": [
+    "File this invoice I just downloaded",
+    "can u put the electricity bill somewhere sensible",
+    "I got a PDF receipt from the phone company, sort it out please",
+    "Save the attachment from Acme's billing email to my records",
+    "organise the bills sitting in my Downloads folder",
+    "where should this water bill go? just put it away for me",
+    "Move the new internet invoice and give it a proper name",
+    "Please archive the payment statement from my landlord",
+    "The electricity company just emailed me a PDF, can you put it where it belongs?",
+    "Sort out the stuff in my Downloads folder from this week, there's a plumber's receipt in there somewhere.",
+    "I paid the internet provider 89 euros today, save their statement properly please.",
+    "Where should this Telekom PDF go? It's sitting on my desktop.",
+    "Tidy up my downloads: the dentist charge, the gym membership statement and some photos.",
+    "Can you file the amount-due letter from the water utility I scanned this morning?",
+    "Got a payment request from the roofing contractor for 3200, keep it with my other ones.",
+    "My accountant needs everything from 2026 that I owe or paid companies, gather them up.",
+    "Rename that scanned heating oil receipt to something sensible and store it away.",
+    "Note: the car repair shop sent their charges for the brake job, 640 dollars, handle it.",
+    "Help me organize the paperwork from my freelance clients I've billed this year.",
+    "The attachment from Vodafone about my monthly charges, deal with it like usual.",
+    "I downloaded the hotel folio from my trip last week, put it away for tax time.",
+    "Save the insurance premium notice that arrived as an email attachment.",
+    "Where did you put the invoice from the electrician? I can't find it.",
+    "Move the PowerCo statement out of Downloads and give it a proper name."
+   ],
+   "near_misses": [
+    "What does the amount due on this invoice mean?",
+    "Open the invoice folder",
+    "Write me an invoice template in Word for my clients",
+    "How much did I pay PowerCo last year in total?",
+    "Find the bill from March",
+    "Pay my electricity bill on the PowerCo website"
+   ],
+   "not_for": "Don't use it for just reading, opening, finding, paying or writing invoices. It only applies when filing or saving one.",
+   "categories": [
+    "files"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "move",
+      "rename",
+      "make",
+      "find",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "invoice",
+      "bill",
+      "receipt",
+      "statement",
+      "payment",
+      "utility",
+      "electricity",
+      "phone bill",
+      "subscription",
+      "order confirmation",
+      "billing",
+      "pdf",
+      "due",
+      "charge",
+      "fee",
+      "purchase"
+     ]
+    },
+    {
+     "actions": [
+      "move",
+      "rename"
+     ],
+     "details": [
+      "money"
+     ],
+     "words": []
+    }
+   ]
+  },
+  "zip_backup": {
+   "short": "To back up a folder as ZIP: keep the original, save ZIP in Documents\\Backups named folder_YYYY-MM-DD.zip, then check its file count matches the folder.",
+   "examples": [
+    "Back up my Projects folder please",
+    "can u zip up the Photos 2025 folder as a backup",
+    "Make a safety copy of C:\\Work\\Invoices before I clean it up",
+    "I want an archive of my thesis folder just in case",
+    "save a compressed copy of the Music folder somewhere safe",
+    "before I reinstall, secure the contents of Desktop\\Clients",
+    "create a dated zip snapshot of the game saves directory",
+    "Bitte den Ordner Rechnungen sichern",
+    "Before I reinstall Windows tonight, make sure my thesis project in C:\\Uni\\Thesis is safely saved somewhere.",
+    "I'm about to let a cleanup tool loose on my Photos directory, can you secure a copy first?",
+    "Save a snapshot of the Invoices 2026 stuff before the accountant edits anything.",
+    "My game mods directory keeps breaking after updates. Preserve the current state of it so I can restore later.",
+    "Could you archive my Minecraft world saves? I don't want to lose them if the update goes wrong.",
+    "Pack up C:\\Projects\\website into a single compressed file I can keep, but don't delete anything.",
+    "Need a safety copy of the client contracts directory before I start renaming everything in it.",
+    "Hey, my laptop is acting weird, please secure everything in Desktop\\Recipes before it dies.",
+    "Which is the safest way to keep a copy of my music collection before I reorganize it? Just do it for me.",
+    "Compress the old school-papers directory into one archive for safekeeping, keeping the originals.",
+    "Note for today: snapshot the Taxes directory before filing so I have the version I submitted.",
+    "I'm migrating to a new PC next week; make a packed copy of my Scripts directory first.",
+    "Make a backup of D:\\Work\\Reports before I clean it out.",
+    "Can you zip my Wedding Photos so I have a spare copy?",
+    "Please back up the Notes folder, I keep worrying I'll overwrite it.",
+    "Before I try this risky sync app, preserve a copy of my OneNote export somewhere separate."
+   ],
+   "near_misses": [
+    "Unzip backup_2026-01-03.zip into Downloads",
+    "What is the difference between ZIP and 7z?",
+    "Open the Documents\\Backups folder",
+    "Find the newest file in my Backups folder",
+    "Turn on Windows File History backups",
+    "Zip these three PDFs so I can email them"
+   ],
+   "not_for": "Not for extracting, opening or zipping files just to send them, or system backup settings.",
+   "categories": [
+    "files"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "move",
+      "make"
+     ],
+     "details": [],
+     "words": [
+      "backup",
+      "back up",
+      "zip",
+      "archive",
+      "compress",
+      "copy",
+      "safety copy",
+      "snapshot",
+      "save copy",
+      "secure",
+      "backups"
+     ]
+    },
+    {
+     "actions": [
+      "move"
+     ],
+     "details": [
+      "folder"
+     ],
+     "words": []
+    }
+   ]
+  },
+  "photo_names": {
+   "short": "When renaming photos, use the EXIF DateTimeOriginal (date taken), never the file date, and save a list of old and new names to names.csv.",
+   "examples": [
+    "Rename all the pictures in my Holiday folder by date",
+    "can u give my jpgs names like 2024-07-15_001 based on when they were shot",
+    "Sort out the filenames of the photos I copied from my phone so they have the capture date",
+    "I have 300 camera images called IMG_xxxx, please give them sensible date names",
+    "batch rename DSC files in D:\\Fotos to year-month-day",
+    "Write a PowerShell script that renames my images using the date they were taken",
+    "Please put the shooting date in front of each picture's file name in the wedding album",
+    "rename these snapshots chronologically so they line up in order",
+    "Sort the pictures from our Italy vacation in D:\\Urlaub2024 so they're named by day, like 2024-06-14_001.jpg, please.",
+    "My phone backup dumped 3,000 IMG_xxxx.jpg files into one folder. Can you give them sensible chronological names?",
+    "Grandma's wedding scans and my sister's camera shots are mixed up; make the filenames reflect when each shot happened.",
+    "I copied the SD card from my Canon to the NAS yesterday. Tidy up the names of everything in \\\\nas\\camera\\2023.",
+    "Why do all my holiday pictures show the same day after I moved them to the new laptop? Fix their names.",
+    "Give the JPGs in C:\\Users\\Mia\\Pictures\\Hochzeit names like YYYYMMDD_HHMMSS so they sort in shooting order.",
+    "Note: the client wants the product shoot images labeled by capture timestamp before delivery tomorrow.",
+    "Could you batch-rename the drone shots in E:\\DJI_export by when they were recorded?",
+    "Prepare the kindergarten event pictures for the parents' album: chronological filenames, and I need to know which original became which.",
+    "The DSC_ numbers from two cameras collide. Rename everything in the Safari folder by the moment it was shot.",
+    "Before uploading to the family cloud, standardize the filenames of the 2019 Christmas pictures with their shooting date.",
+    "Can you turn the WhatsApp images folder into date-based filenames so my slideshow plays in order?",
+    "I need the construction site documentation images named by the day each was captured, for the insurance report.",
+    "Merge the iPhone and Samsung pictures from our trip into one folder and name them so they interleave correctly in time.",
+    "Reorganize the scanned-and-shot mix in Downloads\\Fotos — name them after the recording time, and keep a mapping so I can find the old ones.",
+    "Help me clean up the messy filenames from the marathon photographer's ZIP, ordering them by when each frame was taken."
+   ],
+   "near_misses": [
+    "What is EXIF data in a photo?",
+    "Open the photo IMG_2031.jpg",
+    "Find all photos from last summer on my PC",
+    "Rename my Word document to Report_final.docx",
+    "Remove the location data from my pictures before sharing",
+    "Resize these photos to 1080 pixels wide"
+   ],
+   "not_for": "Not for renaming non-photo files or for only viewing, finding or editing photos.",
+   "categories": [
+    "files",
+    "coding"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "rename"
+     ],
+     "details": [],
+     "words": [
+      "photo",
+      "picture",
+      "image",
+      "pic",
+      "snapshot",
+      "jpg",
+      "jpeg",
+      "heic",
+      "png",
+      "raw",
+      "cr2",
+      "nef",
+      "dng",
+      "camera",
+      "vacation photo",
+      "holiday picture",
+      "exif"
+     ]
+    },
+    {
+     "actions": [
+      "move"
+     ],
+     "details": [],
+     "words": [
+      "photo",
+      "picture",
+      "image",
+      "jpg",
+      "jpeg",
+      "heic",
+      "raw",
+      "exif",
+      "rename"
+     ]
+    }
+   ]
+  },
+  "pdf_join": {
+   "short": "When merging PDFs, sort them by the number in their names (natural order: 2 before 10), not alphabetically. Show the order first, then merge and check that the page count equals the sum.",
+   "examples": [
+    "merge all the pdfs in my Downloads folder into one file",
+    "Can you combine chapter1.pdf to chapter12.pdf into a single document?",
+    "join these scanned pages scan_1 ... scan_15 into one pdf pls",
+    "I have invoice_3.pdf, invoice_10.pdf, invoice_21.pdf – put them together in one PDF",
+    "Stitch the lecture slides PDFs together so I can print them as one",
+    "combine every part of the report (part 1 through part 11) into a single file in the right order",
+    "pdfs zusammenfügen, alle aus dem Ordner Rechnungen",
+    "Please create one big PDF from all the files in C:\\Docs\\Contracts",
+    "Combine scan_1.pdf through scan_14.pdf from my Downloads folder into one document for the insurance claim.",
+    "I have chapter1 to chapter12 as separate files, can you make a single book file out of them?",
+    "Put all the invoice_page files in C:\\Work\\Invoices together into one file I can email to the accountant.",
+    "Last time the stitched contract came out with page 10 right after page 1. Can you redo it properly?",
+    "Bundle lecture slides week3, week4 ... week11 into one handout for printing.",
+    "Could you glue the split tax return parts (part_2, part_9, part_10) back into a single file?",
+    "My scanner saved each page as Page 1, Page 2 up to Page 23. I need one file for the court submission.",
+    "Create one combined report from report_section_5.pdf to report_section_15.pdf in the Q3 folder.",
+    "Why does the merged manual have the pages scrambled? Files are named manual-01 to manual-20 but some lack the zero.",
+    "Assemble the thesis appendix from appendix1.pdf, appendix2.pdf and appendix10.pdf, keep them in sequence.",
+    "Note: Grandma's letters were scanned as letter 1 to letter 30, please turn them into one archive file.",
+    "Make one document out of the receipts named receipt_3, receipt_21 and receipt_100 on my Desktop.",
+    "Need the 18 episode transcripts in the Podcast folder as one file, episode order please.",
+    "Can you concatenate the exported statement pages from the bank into a single printable file?",
+    "Take the drawings sheet1 through sheet16 for the building permit and produce one file to upload.",
+    "Join the meeting minutes files numbered 1 to 12 into a yearly record and tell me the total pages."
+   ],
+   "near_misses": [
+    "split this pdf into separate pages",
+    "how do I merge PDFs for free, which tool is best?",
+    "open report_10.pdf",
+    "find the pdf with invoice number 2 in its name",
+    "convert this word document to pdf",
+    "merge these two Excel sheets into one"
+   ],
+   "not_for": "Not for splitting, converting, opening or just finding PDFs, or for merging other kinds of files.",
+   "categories": [
+    "files",
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change",
+      "move"
+     ],
+     "details": [],
+     "words": [
+      "pdf",
+      "merge",
+      "join",
+      "combine",
+      "append",
+      "concatenate",
+      "pdfs",
+      ".pdf",
+      "document",
+      "scan",
+      "page",
+      "binder",
+      "booklet",
+      "bundle"
+     ]
+    }
+   ]
+  },
+  "downloads_tidy": {
+   "short": "When tidying Downloads: check each file's date first, leave files younger than 7 days untouched, and move installers to Downloads\\Setup.",
+   "examples": [
+    "Clean up my Downloads folder please",
+    "downloads is a mess, sort it out",
+    "Can you organize the stuff I've downloaded?",
+    "move all the .exe and .msi setup files out of downloads into their own folder",
+    "Declutter the folder where my browser saves files",
+    "tidy up C:\\Users\\me\\Downloads, it's got hundreds of files",
+    "Sort my downloaded installers and old PDFs into folders",
+    "get rid of the junk piling up in downloads",
+    "My download folder is a mess with hundreds of files, can you sort it out a bit before my backup tonight?",
+    "Clean up C:\\Users\\Me\\Downloads please, I can barely find anything in there anymore.",
+    "There are like ten .msi and .exe files lying around from last year, could you gather them in one place?",
+    "I'm running low on disk space; go through the stuff I've grabbed from the internet and organize what's in there.",
+    "Can you group the PDFs, zips and images in my browser save folder into subfolders?",
+    "Before I hand this laptop to my colleague, organize the files I pulled from the web over the past months.",
+    "Why is my Downloads folder 40 GB? Sort the old junk into folders so I can review it.",
+    "Note: I just saved the invoice from my bank this morning, but the rest of the download clutter can be arranged.",
+    "Move the Zoom, Chrome and Python setup executables somewhere sensible so they're not mixed with my documents.",
+    "Every month I want the files Edge saves for me organized automatically — set that up and run it once now.",
+    "I downloaded a contract an hour ago and I'm still editing it; meanwhile could you declutter that folder?",
+    "Arrange my downloaded files by type, there's a mix of installers, photos and spreadsheets.",
+    "Could you do some housekeeping in the folder where Firefox puts everything?",
+    "Spring cleaning time: sort what's piled up from my web downloads into neat subfolders.",
+    "Where do I keep program installation packages? Put them all together from my download area.",
+    "Help me get rid of the chaos in the folder my files land in after I click download."
+   ],
+   "near_misses": [
+    "Where does Chrome save downloaded files?",
+    "Open my Downloads folder",
+    "Find the PDF I downloaded yesterday",
+    "Download the latest VLC installer",
+    "Change the default download location in Edge",
+    "Tidy up my Desktop icons"
+   ],
+   "not_for": "Not for just opening, searching or downloading into Downloads, or tidying other folders.",
+   "categories": [
+    "files"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "move",
+      "delete",
+      "rename"
+     ],
+     "details": [],
+     "words": [
+      "download",
+      "downloads",
+      "tidy",
+      "clean",
+      "cleanup",
+      "sort",
+      "organize",
+      "declutter",
+      "mess",
+      "clutter",
+      "installer",
+      "setup",
+      "exe",
+      "msi"
+     ]
+    },
+    {
+     "actions": [
+      "move",
+      "make"
+     ],
+     "details": [
+      "folder"
+     ],
+     "words": [
+      "downloads"
+     ]
+    }
+   ]
+  },
+  "word_format": {
+   "short": "When creating Word documents for the user: page size A4, font Calibri 11, page numbers at the bottom (not Letter or 12 pt serif defaults).",
+   "examples": [
+    "Make me a Word document with my meeting notes",
+    "write a cover letter as .docx please",
+    "Can you put this report into a Word file?",
+    "create a docx for the club newsletter",
+    "Turn this text into a document I can print and hand out",
+    "draft an invoice template in Word",
+    "Ich brauche ein Word-Dokument mit der Einladung",
+    "save the essay as a doc file on my desktop",
+    "Write up the minutes from yesterday's team meeting as a .docx I can forward to everyone.",
+    "Can you turn these bullet notes into a proper cover letter file for my job application in Munich?",
+    "Draft a two-page project proposal for the client and save it so I can open it in Office.",
+    "I need a printable lease termination letter to my landlord, ready to sign by Friday.",
+    "Convert this markdown report into something my boss can edit in Microsoft's text program.",
+    "Create a handout for the workshop on 14 January, about eight pages, to be printed at the copy shop.",
+    "Put together my CV as an editable file; the last one looked odd when printed on our paper.",
+    "Please make a formal complaint letter to the insurance company about claim 44718.",
+    "Generate the quarterly sales summary as a docx with a table of the regional figures.",
+    "Last time the letter you made printed with cut-off margins on our printer — redo the invitation for the parish fete.",
+    "Can you write a user manual for the new booking tool, around 20 pages, as a Word file?",
+    "Make a template for our invoices that the accountant can fill in herself.",
+    "The thesis chapter in chapter3.txt needs to become a properly formatted file for my supervisor.",
+    "Write a recommendation letter for my former intern Lena and save it to the Desktop.",
+    "Turn the meeting agenda in agenda.xlsx into a nicely laid-out document to hand out.",
+    "Could you prepare the club newsletter for December so I can print it for members?"
+   ],
+   "near_misses": [
+    "What is the difference between A4 and Letter paper size?",
+    "open the Word document from yesterday",
+    "find my docx files in Downloads",
+    "Install the Calibri font on my PC",
+    "Make an Excel spreadsheet of my expenses",
+    "How do I add page numbers in Word?"
+   ],
+   "not_for": "Not for just opening, finding or asking about Word documents, or for other file types like Excel or PDF.",
+   "categories": [
+    "files",
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "word",
+      "docx",
+      "doc",
+      "document",
+      "letter",
+      "report",
+      "essay",
+      "contract",
+      "application",
+      "invitation",
+      "cv",
+      "resume",
+      "protocol",
+      "minutes",
+      "flyer",
+      "manual",
+      "thesis",
+      "paper",
+      "form",
+      "template"
+     ]
+    }
+   ]
+  },
+  "train_date": {
+   "short": "On train/bus timetable websites, set the travel date first (page opens with today), then read the times and name the date in the answer.",
+   "examples": [
+    "When does the train from Munich to Vienna leave on Saturday?",
+    "check bus times to the airport for next friday morning",
+    "Can you find me a connection Berlin to Hamburg on the 23rd?",
+    "what trains go to leeds tomorrow evening",
+    "Look up the coach schedule for my trip on Sunday please",
+    "I travel on 2 January, which regional trains run from Zurich to Bern?",
+    "find the last bus home from downtown this weekend",
+    "Show me departures to Lyon for next Tuesday on the SNCF site",
+    "Which ICE leaves Munich for Berlin around 9 in the morning this Saturday?",
+    "I need to get to Grandma's in Leeds on the 23rd, can you check what departures there are from King's Cross?",
+    "Check the last bus back from the airport on Sunday night, my flight lands at 23:40.",
+    "Find me a connection from Zurich to Milan next Friday that arrives before noon.",
+    "Plan my commute for Monday: when does the first S-Bahn leave Ostbahnhof?",
+    "Is there an overnight coach from Prague to Vienna on New Year's Eve?",
+    "My daughter takes the 42 bus to school after the holidays start again on January 7 — what times does it run?",
+    "Look up return trains Hamburg to Cologne for the weekend after next, preferably afternoon.",
+    "We're going hiking on Saturday; how do we get to the trailhead by public transport early morning?",
+    "Can you see whether Eurostar has a seat to Paris on Christmas Eve morning?",
+    "Compare departure times Lyon–Marseille for tomorrow and the day after.",
+    "Note: I fly out of Frankfurt on the 19th at 7am, figure out which regional train gets me there in time.",
+    "What's the Sunday service like on the ferry bus line to the harbour? Need to be there by 10.",
+    "Book-check: trains from Edinburgh to Glasgow on the evening of the 28th for a concert.",
+    "Find a timetable for the night bus home from the city centre after the office party next Thursday.",
+    "How long does the rail trip from Amsterdam to Brussels take on a weekday next week, and when are departures?"
+   ],
+   "near_misses": [
+    "How do train timetables get planned by rail companies?",
+    "Open the Deutsche Bahn website",
+    "Train a model on my bus ridership data",
+    "Make a timetable for my school classes in Excel",
+    "What does the word 'schedule' mean in project management?",
+    "Remind me on Saturday to catch my train"
+   ],
+   "not_for": "Not for just opening a transit site, general questions about timetables, or making your own schedules.",
+   "categories": [
+    "browser"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "find",
+      "ask",
+      "send"
+     ],
+     "details": [],
+     "words": [
+      "train",
+      "bus",
+      "timetable",
+      "schedule",
+      "departure",
+      "connection",
+      "tram",
+      "coach",
+      "railway",
+      "ticket",
+      "journey",
+      "trip",
+      "travel",
+      "subway",
+      "metro",
+      "ferry",
+      "route",
+      "platform",
+      "station",
+      "arrival"
+     ]
+    }
+   ]
+  },
+  "form_show": {
+   "short": "Before pressing Submit or Send on a web form: fill it in, take a screenshot, show it to the user and ask, then submit only after they confirm.",
+   "examples": [
+    "Register me for the webinar on that site, use my usual details",
+    "fill out the contact form on their website and send it",
+    "Can you sign me up for the gym trial online? name, phone, email are in my notes",
+    "book a table on the restaurant website for 4 people friday 8pm",
+    "apply for the job posting at this link with my CV",
+    "pls complete the online insurance quote request for me",
+    "Submit a support ticket on the vendor portal about the broken charger",
+    "enter my address in the delivery form and place the request",
+    "Sign me up for the Saturday pottery workshop at the community center site, my details are in contacts.txt.",
+    "Can you register my daughter for the swim course at Hallenbad Nord? Her birthday is 4 March 2017.",
+    "Book a dentist appointment through Dr. Weber's online booking page for next Tuesday morning.",
+    "Please apply for the warehouse job on the Lidl careers portal using my CV.pdf.",
+    "Enter my new address on the Deutsche Post forwarding page, moving to Gartenstraße 12 on January 1st.",
+    "The airline wants passenger info for flight LH452 before check-in, could you do that for me and my wife?",
+    "Order 3 boxes of printer paper from the office supplier site, delivery to the Bremen branch.",
+    "I need to claim my train delay refund on the DB website, ticket number is in refund_ticket.png.",
+    "Fill out the contact request on the solar installer's homepage asking for a quote for a 120 m² roof.",
+    "Renew my library card online, my member number is 0048-2231.",
+    "Could you put in the warranty claim for my broken headphones on the Sony support page? Receipt attached.",
+    "Register our team of five for the city marathon relay, names and t-shirt sizes are in team.xlsx.",
+    "Reserve a table for eight at Trattoria Roma on Friday at 7 pm via their booking page.",
+    "Update my phone number in my bank's online profile to 0176 5523 9810.",
+    "Request a callback from the internet provider about my slow connection, I'm free after 4 pm.",
+    "Enter the survey answers from notes.docx into the customer feedback page and finish it."
+   ],
+   "near_misses": [
+    "What fields does a typical registration form have?",
+    "Open the signup page of that website",
+    "Find the contact form link on the company site",
+    "Create a fillable PDF form in Word",
+    "How do I build an HTML form with a submit button?",
+    "Send this email to my boss"
+   ],
+   "not_for": "Not for building forms in code, sending emails, or just opening/finding a form page.",
+   "categories": [
+    "browser"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "send",
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "form",
+      "web form",
+      "registration",
+      "sign-up",
+      "signup",
+      "application",
+      "order",
+      "booking",
+      "reservation",
+      "checkout",
+      "survey",
+      "questionnaire",
+      "contact form",
+      "submit",
+      "enrollment",
+      "request",
+      "entry",
+      "field",
+      "appointment",
+      "login"
+     ]
+    },
+    {
+     "actions": [
+      "send"
+     ],
+     "details": [
+      "web"
+     ],
+     "words": []
+    }
+   ]
+  },
+  "web_downloads": {
+   "short": "Save files downloaded from the internet in Downloads\\Web. Afterwards check the file size is not 0 bytes and open the file once to confirm it is not an error page.",
+   "examples": [
+    "download the PDF from this link for me",
+    "Can you grab the installer for 7-Zip off their website?",
+    "save that image from the page to my computer",
+    "pls get the csv from data.gov and keep it",
+    "Fetch the user manual for my Brother printer from the manufacturer site",
+    "there's a zip on github releases, pull it down",
+    "Could you save this podcast mp3 locally?",
+    "get me the latest invoice from the supplier portal as a file",
+    "Grab the latest Python installer from python.org for me so I can set it up later.",
+    "Can you fetch the PDF of the city council minutes from this link? https://example.gov/minutes-nov.pdf",
+    "I need the CSV export of last month's exchange rates from the central bank site.",
+    "Pull the driver for my HP LaserJet off the manufacturer's page, the printer stopped working after the update.",
+    "Get me that free font Inter from GitHub releases, I want it for my presentation.",
+    "Please fetch the zip with the sample dataset mentioned in this tutorial.",
+    "The vendor sent a link to the invoice, could you get it onto my machine?",
+    "Last time the thing you pulled from the server was broken and wouldn't open. Try again with this URL.",
+    "Where would you put the wallpaper image from unsplash if I ask you to grab it?",
+    "Bring the 7-Zip setup from its official page onto this laptop.",
+    "Need the podcast episode mp3 from this RSS feed for my train ride tomorrow.",
+    "Fetch the firmware update for my router from the TP-Link support page.",
+    "My colleague shared a OneDrive link to the budget spreadsheet; please get a local copy.",
+    "Pull down the ISO for Ubuntu 24.04 so I can make a bootable stick.",
+    "Could you get the school's holiday schedule PDF from their website before it disappears?",
+    "Retrieve the annual report from the company's investor relations page and tell me if it worked."
+   ],
+   "near_misses": [
+    "how do I change the default download folder in Edge?",
+    "open my Downloads folder",
+    "why are my downloads so slow?",
+    "find the PDF I downloaded last week",
+    "delete old files from Downloads",
+    "upload this document to Google Drive"
+   ],
+   "not_for": "Not for questions about downloads, finding or cleaning existing downloaded files, or uploading.",
+   "categories": [
+    "browser",
+    "files"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "move",
+      "find"
+     ],
+     "details": [],
+     "words": [
+      "download",
+      "downloaded",
+      "internet",
+      "web",
+      "website",
+      "url",
+      "link",
+      "http",
+      "online",
+      "installer",
+      "exe",
+      "zip",
+      "pdf"
+     ]
+    },
+    {
+     "actions": [],
+     "details": [
+      "web"
+     ],
+     "words": [
+      "download",
+      "save",
+      "fetch",
+      "get"
+     ]
+    }
+   ]
+  },
+  "cookie_window": {
+   "short": "On website cookie windows, click 'Reject all' or 'Only necessary' first, then read the page; the window covers the page content.",
+   "examples": [
+    "Read this article for me and summarize it: https://www.spiegel.de/some-news",
+    "what does the opening hours page of the city library say?",
+    "Look up the price of the Bosch drill on hornbach.de",
+    "go to the weather site and tell me tomorrow's forecast for Munich",
+    "Can you check the train departure times on bahn.de from Köln to Bonn?",
+    "pls open that recipe link and list the ingredients",
+    "Find the return policy on the Zalando website",
+    "Download the PDF form from the tax office homepage",
+    "Summarize the latest article on spiegel.de about the energy prices for me.",
+    "What does the return policy on zalando.de say about shoes bought on sale?",
+    "Can you look up the opening hours of the Stadtbibliothek Köln on their homepage?",
+    "Pull the ingredients list from this recipe page: chefkoch.de/rezepte/12345/lasagne.html",
+    "Check the train timetable on bahn.de for tomorrow morning Munich to Berlin.",
+    "Last time you only gave me the consent banner text instead of the news story. Please read heise.de properly.",
+    "Compare the prices of the Bosch drill on obi.de and hornbach.de.",
+    "Find the contact email for the landlord association on their site and note it down.",
+    "Open the product page of this laptop on mediamarkt.de and tell me the technical specs.",
+    "I need the terms and conditions from the gym's homepage condensed into five bullet points.",
+    "Go to the city council page and find out when the next waste collection in my street is.",
+    "Scrape the job postings from the careers page of Siemens and list the ones in Nuremberg.",
+    "Is the concert on Saturday still sold out? Check the ticket shop page for me.",
+    "Read the privacy-friendly way: open the bbc.com page on the election, avoid accepting any tracking cookies.",
+    "Extract the table of interest rates from the bank's savings account page into Excel.",
+    "Translate the FAQ section of that Italian hotel site into English for me."
+   ],
+   "near_misses": [
+    "Delete the cookies in my Edge browser",
+    "How do I bake chocolate chip cookies?",
+    "What are browser cookies and are they dangerous?",
+    "Change Chrome settings to block third-party cookies",
+    "Just open youtube.com in a new tab",
+    "Summarize this Word document on my desktop"
+   ],
+   "not_for": "Not for managing or deleting browser cookies in settings, or questions about cookies.",
+   "categories": [
+    "browser"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "find",
+      "ask"
+     ],
+     "details": [
+      "web"
+     ],
+     "words": []
+    },
+    {
+     "actions": [
+      "find",
+      "ask",
+      "make"
+     ],
+     "details": [],
+     "words": [
+      "website",
+      "web page",
+      "page",
+      "site",
+      "homepage",
+      "online",
+      "internet",
+      "browser",
+      "url",
+      "link",
+      "article",
+      "news",
+      "blog",
+      "shop",
+      "cookie"
+     ]
+    }
+   ]
+  },
+  "price_total": {
+   "short": "When comparing online shop prices, add delivery cost: write price + delivery = total for each shop, and state the date the prices were read.",
+   "examples": [
+    "Which shop has the cheapest Sony WH-1000XM5 headphones right now?",
+    "find me the best deal on a 2TB SSD online",
+    "compare prices for Lego set 10307 on amazon, mediamarkt and otto",
+    "wo bekomme ich die Kaffeemaschine am günstigsten?",
+    "can u check where to buy printer ink cheapest",
+    "I want to order a new office chair, look which webshop is least expensive",
+    "price check: iPhone 16 case across a few stores please",
+    "Look up the lowest price for size 4 diapers in online stores and tell me where to buy",
+    "Find me the cheapest place to buy a Logitech MX Master 3S mouse, I want to order it this week.",
+    "Which store should I order the Bosch cordless drill from? Put the options in a small table for my dad.",
+    "My printer ink cartridges (HP 305XL) are empty, where can I get them for the least money?",
+    "Can you check Amazon, MediaMarkt and Otto for the Sony WH-1000XM5 headphones and tell me where it's best value?",
+    "I need 40 kg of dog food delivered to my flat, which website is the best deal?",
+    "Write a short note for our team lead recommending a supplier for 12 office chairs we want to buy online.",
+    "Look up where to get a replacement laptop charger for a Lenovo ThinkPad T14 for the lowest total.",
+    "Is it worth ordering the Nintendo Switch game from the UK site instead of buying it locally?",
+    "Put together an Excel sheet of three web stores selling the Samsung 990 Pro 2TB SSD so I can decide later.",
+    "My wife wants a Dyson vacuum for Christmas, which online retailer gives us the best deal right now?",
+    "Research a few places to buy bulk coffee beans online for our small café, cheapest overall please.",
+    "The boss asked which shop has the best offer on 5 Dell monitors, prepare a summary I can forward.",
+    "Where can I buy a 24-pack of AA batteries online without overpaying? Just give me the winner.",
+    "Check whether the eBay listing for this bike helmet is really cheaper than the one on Decathlon.",
+    "I'm making a shopping list for a new gaming PC — find each part where it costs least online.",
+    "Help me pick between Zalando and About You for these sneakers, I only care about what I pay in the end."
+   ],
+   "near_misses": [
+    "Open the Amazon website for me",
+    "Explain how shipping costs are calculated by courier services",
+    "Track my package from the online order last week",
+    "Compare the specs of these two laptops",
+    "Write a Python script that sorts a price list in Excel",
+    "What is the delivery date for my Zalando order?"
+   ],
+   "not_for": "Not for tasks that don't compare shop prices, such as tracking orders, comparing product features, or just opening a shop.",
+   "categories": [
+    "browser",
+    "research"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "ask",
+      "find",
+      "make"
+     ],
+     "details": [],
+     "words": [
+      "price",
+      "cheapest",
+      "cheap",
+      "compare",
+      "comparison",
+      "shop",
+      "store",
+      "offer",
+      "deal",
+      "cost",
+      "buy",
+      "order",
+      "Amazon",
+      "eBay",
+      "online shop",
+      "webshop",
+      "discount",
+      "bargain",
+      "purchase"
+     ]
+    },
+    {
+     "actions": [],
+     "details": [
+      "money",
+      "web"
+     ],
+     "words": [
+      "price",
+      "cheapest",
+      "compare",
+      "shop",
+      "store",
+      "offer",
+      "buy"
+     ]
+    }
+   ]
+  },
+  "excel_formulas": {
+   "short": "In Excel, put formulas for totals and averages (=SUM(), =AVERAGE()), never typed results, so they update when the numbers change.",
+   "examples": [
+    "Fill in the sales numbers in my Excel sheet and add a total row",
+    "can u put the average score at the bottom of column C in grades.xlsx",
+    "Add up the monthly expenses in the spreadsheet and show the sum",
+    "Make a budget table in Excel with totals per category",
+    "work out the mean temperature for each week in the xlsx and put it in the sheet",
+    "Please complete the invoice workbook, the grand total cell is still empty",
+    "add a row that sums all hours worked per employee in the timesheet",
+    "Enter these test results into Excel and include overall and average values",
+    "Put this month's household spending into budget.xlsx and add up what we spent per category at the bottom.",
+    "Can you add a row under the sales columns in Q3_report.xlsx showing how much each region made overall?",
+    "My teacher wants the class grade sheet to show each student's mean score in column F, please fill it in.",
+    "Enter the hours from these timesheets into the payroll workbook and show the weekly sum per employee.",
+    "The overtime column in staff_hours.xlsx doesn't add up anymore after I edited Tuesday. Fix it so it stays right.",
+    "Make a small spreadsheet for our club dues: names, amounts paid, and a grand amount collected at the end.",
+    "Note: I keep changing the prices in inventory.xlsx, so the stock value column must follow along automatically.",
+    "Copy these temperature readings into a workbook and give me the daily mean for each sensor.",
+    "Why does my expense sheet still show 4,200 at the bottom when I changed one receipt to 350?",
+    "Build a quote in a spreadsheet for the client: line items, quantities, unit prices and the amount due.",
+    "Fill in the survey ratings from the PDF into ratings.xlsx and show the typical rating per question.",
+    "Please complete the fuel log workbook with this week's refills and the liters used in total.",
+    "Add a summary line to the team's mileage sheet that works out the per-trip average distance.",
+    "Help me set up a savings tracker where the balance row updates whenever I enter a new deposit.",
+    "Transfer the exam marks into the xlsx file and put each subject's class average underneath.",
+    "Our donation list in donors.xlsx needs a combined amount at the top; donations still keep coming in."
+   ],
+   "near_misses": [
+    "What does the AVERAGE function in Excel do?",
+    "Open my budget.xlsx file",
+    "Find the Excel file with last year's sales",
+    "Calculate the average of 12, 15 and 20 for me",
+    "Change the font and colours of the header row in my spreadsheet",
+    "Convert this Excel sheet to PDF"
+   ],
+   "not_for": "Not for just explaining Excel functions or doing a calculation outside a spreadsheet.",
+   "categories": [
+    "apps",
+    "files"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "excel",
+      "xlsx",
+      "xls",
+      "spreadsheet",
+      "sheet",
+      "workbook",
+      "table",
+      "total",
+      "sum",
+      "average",
+      "mean",
+      "formula",
+      "column",
+      "row",
+      "budget",
+      "calculation"
+     ]
+    }
+   ]
+  },
+  "blender_units": {
+   "short": "In Blender, set scene units to centimetres before adding objects: Scene properties > Units > Centimetres.",
+   "examples": [
+    "Make a Blender scene with a table and two chairs",
+    "model a coffee mug in blender pls",
+    "Can you build a small room in Blender, about 3 by 4 metres?",
+    "create a 3D model of a 20 cm cube for printing",
+    "set up a new .blend file and put a few props in it",
+    "I need a low-poly house modelled, use blender",
+    "add a cylinder and a sphere to my blender project at real size",
+    "build a product mockup of a phone case in Blender",
+    "Model a 30 cm tall coffee mug for me so I can 3D print it later.",
+    "Can you build a little desk lamp model, about 45 cm high, and export it as STL?",
+    "My kitchen cabinet mockup needs doors 60 by 40 cm, please model them in Blender.",
+    "Create a chess piece set where the king is 9.5 cm tall, ready for rendering.",
+    "I need a 3D mockup of a shoebox, 33 x 20 x 12 cm, for a product shot.",
+    "Why did my imported 25 cm vase come out the size of a house last time? Redo it properly.",
+    "Sketch out a bookshelf in 3D: 180 cm tall, 80 wide, five shelves.",
+    "Please make a simple phone stand model with a 12 cm base and save the .blend file to Documents.",
+    "Build a low-poly flower pot, 15 cm diameter, for my Unity game asset pack.",
+    "Note for today: model the jewellery box prototype, lid 18 by 10 cm, then render three angles.",
+    "Open the 3D app and set up a tabletop diorama about 50 cm wide with a few trees.",
+    "Could you design a 3D printable cable clip that's 2.5 cm across?",
+    "Make a new Blender file with a cube, a sphere and a cylinder, each 10 cm.",
+    "Prepare a model of my room's window frame, 120 by 140 cm, for an architecture visualisation.",
+    "I want a toy car model about 8 cm long to send to the print shop as OBJ.",
+    "Set up a fresh project in Blender and add a 20 cm wooden crate with a texture."
+   ],
+   "near_misses": [
+    "What does Blender's render engine Cycles do?",
+    "open Blender for me",
+    "find my .blend files on the D drive",
+    "blend these two photos together in Photoshop",
+    "make a smoothie recipe with a blender",
+    "update Blender to the newest version"
+   ],
+   "not_for": "Not for just opening, finding or updating Blender, or questions about it without adding objects.",
+   "categories": [
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "blender",
+      "blend",
+      ".blend",
+      "3d",
+      "scene",
+      "model",
+      "mesh",
+      "object",
+      "cube",
+      "render",
+      "modeling",
+      "modelling",
+      "bpy"
+     ]
+    }
+   ]
+  },
+  "email_style": {
+   "short": "Emails written for the user start with 'Dear ...' and end with 'Kind regards'. Don't guess an informal style.",
+   "examples": [
+    "Write an email to my landlord about the broken heater",
+    "can u draft a quick mail to hr asking for friday off",
+    "Reply to Mr. Patel's message and confirm the meeting on Tuesday",
+    "Compose a message to the client saying the invoice is attached",
+    "send my teacher a note that my son will be absent tomorrow",
+    "Please put together a follow-up to the supplier about the late delivery",
+    "Answer this mail from the bank politely",
+    "draft something in Outlook thanking the team for the project",
+    "Write a message to my landlord asking when the broken heater in the flat will be repaired.",
+    "Can you draft a note to Professor Mehta requesting an extension on my thesis chapter deadline?",
+    "Reply to the recruiter from Infosys and tell them I accept the interview slot on Tuesday at 3 pm.",
+    "I need to tell the insurance company that my claim number 48213 still hasn't been processed after six weeks.",
+    "Compose something to send to the hotel in Jaipur to cancel our booking for 14 to 16 January.",
+    "Please put together a follow-up to the client about the unpaid invoice of 1,250 euros.",
+    "My neighbour's tree is dropping branches on my car. Help me write to the housing society about it.",
+    "Thank the conference organisers in Bangalore for inviting me to speak and confirm my travel dates.",
+    "Draft an Outlook message to HR asking how many leave days I have left this year.",
+    "Could you answer Sarah's mail about the project delay and suggest a new delivery date of 20 March?",
+    "Send a complaint to Amazon support that the laptop arrived with a cracked screen.",
+    "Write to my son's school principal explaining he'll be absent next week for a family wedding.",
+    "Prepare a message to the bank asking them to raise my credit card limit.",
+    "Let the team lead know by mail that I'm resigning, last working day 31 January.",
+    "The supplier sent the wrong parts again — write them something firm but polite asking for a replacement.",
+    "Introduce myself to the new vendor contact Mr. Rao and ask for their price list."
+   ],
+   "near_misses": [
+    "Open my Outlook inbox",
+    "Find the email from Amazon about my order",
+    "How do I set up a new email account in Windows Mail?",
+    "Delete all spam emails from last week",
+    "Write a WhatsApp text to my brother saying I'm late",
+    "What does 'Kind regards' mean compared to 'Best regards'?"
+   ],
+   "not_for": "Not for reading, finding, sorting or setting up emails, or for chat messages that aren't emails.",
+   "categories": [
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change",
+      "send"
+     ],
+     "details": [],
+     "words": [
+      "email",
+      "mail",
+      "letter",
+      "message",
+      "e-mail",
+      "invitation",
+      "request",
+      "reply",
+      "complaint",
+      "application",
+      "note",
+      "newsletter",
+      "cover letter",
+      "inquiry",
+      "announcement",
+      "greeting",
+      "thank-you",
+      "apology",
+      "follow-up",
+      "eml",
+      "msg",
+      "answer"
+     ]
+    }
+   ]
+  },
+  "vscode_folder": {
+   "short": "When opening a project in VS Code, open the whole folder that contains the project, not a single file like main.py.",
+   "examples": [
+    "open my python project in vs code",
+    "Can you load the webshop repo in Visual Studio Code so I can work on it?",
+    "start coding on the budget-tool stuff in vscode pls",
+    "I want to edit main.py of my bot project, open it in the editor",
+    "launch VS Code with my Documents\\Projects\\weather-app",
+    "set up the editor so I can run and search my scripts project",
+    "code . for my thesis code folder please",
+    "Bitte öffne mein Projekt in VS Code",
+    "Can you get my Flask app at C:\\dev\\shopapi ready in the editor so I can start debugging?",
+    "I want to edit the scripts in D:\\work\\scraper with Code and use the integrated terminal to run them.",
+    "Ctrl+Shift+F finds nothing in my repo, only the one tab I have showing. What's wrong?",
+    "Launch my Django site in the code editor so the debugger picks up launch.json.",
+    "Please set me up to work on the homework repo I just cloned to Downloads\\algo-hw.",
+    "The Run button greys out and my .vscode settings are ignored, fix it please.",
+    "Bring up the codebase in C:\\src\\inventory so I can refactor across modules.",
+    "I double-clicked app.py and now imports can't be resolved in the editor, help.",
+    "Start a coding session on my Node backend located in Documents\\api-server.",
+    "Get the game mod sources from E:\\mods\\terraria-tweaks up in the editor with the explorer sidebar.",
+    "My colleague sent a zip with a Python tool; unpack it and load it into Code for me.",
+    "Why does the linter not use my workspace config when I edit utils.js?",
+    "Show me the React frontend in C:\\Users\\me\\webapp inside the IDE, I need to rename a component everywhere.",
+    "Note: tomorrow I continue on the data-pipeline repo, have the editor ready with tasks working.",
+    "Load main.py from my bot project into Visual Studio Code so I can run and test it.",
+    "Set up the editor for my thesis LaTeX sources in OneDrive\\thesis so search across chapters works."
+   ],
+   "near_misses": [
+    "install VS Code on my PC",
+    "what is the difference between VS Code and Visual Studio?",
+    "change the VS Code theme to dark",
+    "open notes.txt in Notepad",
+    "create a new project folder on the desktop",
+    "update the VS Code extensions"
+   ],
+   "not_for": "Not for installing, configuring or asking about VS Code, or opening a loose file that is not part of a project.",
+   "categories": [
+    "coding",
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "find",
+      "run",
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "vs code",
+      "vscode",
+      "visual studio code",
+      "code editor",
+      "editor",
+      "ide",
+      "project",
+      "workspace",
+      "code folder",
+      "repository",
+      "repo"
+     ]
+    },
+    {
+     "actions": [
+      "find",
+      "run"
+     ],
+     "details": [
+      "file"
+     ],
+     "words": [
+      "vs code",
+      "vscode",
+      "code",
+      ".py",
+      ".js",
+      ".ts",
+      "python",
+      "script"
+     ]
+    }
+   ]
+  },
+  "screen_record": {
+   "short": "To record the screen: open Snipping Tool, pick the camera icon, let user choose the area, ask when to stop, save video in Videos\\Recordings and report its length.",
+   "examples": [
+    "record my screen please",
+    "can you make a video of what I'm doing on the desktop",
+    "capture a screen recording of this tutorial I'm showing",
+    "I need a clip of part of my screen for a bug report",
+    "start filming the screen, I'll tell you when to stop",
+    "screencast this window for my teacher",
+    "make a recording of my monitor while I play this game",
+    "grab a video of this area of the display",
+    "Can you capture a clip of me walking through the new expense form so I can send it to finance?",
+    "My grandmother keeps asking how to join a Zoom call, I want to show her the clicks as a short movie.",
+    "There's a weird flicker in Excel when I scroll, I need proof of it for the IT helpdesk ticket.",
+    "Make a little demo of the login bug happening so the developer sees exactly what I see.",
+    "How do I film what's happening on my monitor without installing OBS?",
+    "Tutorial for my students: show the steps in Photoshop as a clip I can upload to Moodle.",
+    "I want to save the part of the webinar on my display for later, just the presenter window.",
+    "Grab a moving capture of my game glitch, only the top-left corner of the window.",
+    "Note: need a walkthrough clip of the onboarding app for the new hires by Friday.",
+    "The printer dialog freezes for 10 seconds, can you catch that on camera so support believes me?",
+    "Help me make an mp4 showing how to set up the VPN, I'll tell you when I'm done.",
+    "Please start a screen recording of my browser while I demo the dashboard.",
+    "My boss wants a short clip of the animation in my PowerPoint, how do I get that?",
+    "Could you film the error popup sequence in SAP so I can attach it to an email?",
+    "I'd like to capture a video of the chart updating live in Power BI.",
+    "Use the Snipping Tool to grab a clip of the settings menu bug, I'll say stop."
+   ],
+   "near_misses": [
+    "take a screenshot of this window",
+    "open the Snipping Tool",
+    "record my voice with the sound recorder",
+    "where are my screen recordings saved?",
+    "how long can Snipping Tool recordings be?",
+    "play the video in Videos\\Recordings"
+   ],
+   "not_for": "Not for still screenshots, audio-only recording, or just opening/finding recordings.",
+   "categories": [
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "run"
+     ],
+     "details": [],
+     "words": [
+      "screen recording",
+      "record",
+      "recording",
+      "screencast",
+      "screen capture",
+      "video",
+      "capture",
+      "clip",
+      "Snipping Tool",
+      "record screen",
+      "mp4",
+      "film",
+      "tutorial video",
+      "demo"
+     ]
+    }
+   ]
+  },
+  "calc_scientific": {
+   "short": "In Windows Calculator, switch to Scientific mode first (Menu > Scientific) for powers, roots and angles; Standard mode lacks these keys.",
+   "examples": [
+    "Use the calculator to get the cube root of 729",
+    "calc 2 to the power of 15 pls",
+    "Open Calculator and work out sin 30 degrees",
+    "what's the square root of 3 times 5? do it in the windows calc",
+    "Can you compute 1.07^10 on the calculator app for my interest estimate?",
+    "find cos(45°) using calculator",
+    "use calc to get the 4th root of 81",
+    "In Calculator, convert 2 radians and give me tan of it",
+    "What's the cube root of 343? Work it out on my PC for me please.",
+    "I need the sine of 37 degrees for my physics homework, can you get it on the computer?",
+    "Figure out 1.05 to the 12th using the Windows calc app, it's for a savings plan.",
+    "My roof slopes at 22 degrees over a 4 m run; how high is the ridge? Use the built-in calculator.",
+    "Open the calculator and tell me what 2 to the 20th is.",
+    "Compute the square root of 1850 so I know the side length of my square garden plot.",
+    "Help me check the tangent of 15° that my kid wrote on her worksheet.",
+    "how much is 3^7 times 4? just punch it into the calc on my laptop",
+    "The loan formula needs (1+0.004)^360 — can you work out that part for me?",
+    "Quick: the fourth root of 81 and the fifth root of 3125, use the Windows tool.",
+    "Find the cosine of 60 degrees and of 1.2 radians on my machine.",
+    "I'm sizing a TV: the diagonal is 65 inches at 16:9, get width via the Pythagorean square root.",
+    "Calculate 10 to the power of 6.5 for my decibel conversion.",
+    "Need log and exponent results for a chemistry pH question, do it in the calculator app.",
+    "Ladder 6 m long leaning at 70 degrees—how far up the wall does it reach? Calculate it.",
+    "Note for later: get the cube of 17.3 and the square root of 2 to eight digits with calc."
+   ],
+   "near_misses": [
+    "Open the Calculator app",
+    "Add 45 + 78 + 120 on the calculator",
+    "Explain what a square root is",
+    "Pin Calculator to the taskbar",
+    "Switch Calculator to currency converter for USD to EUR",
+    "Calculate 15% tip on 60 dollars"
+   ],
+   "not_for": "Simple arithmetic, other calculator modes, or math answered without the Calculator app.",
+   "categories": [
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "ask",
+      "run",
+      "find"
+     ],
+     "details": [],
+     "words": [
+      "calculator",
+      "calc",
+      "square root",
+      "root",
+      "cube root",
+      "power",
+      "exponent",
+      "squared",
+      "cubed",
+      "sine",
+      "cosine",
+      "tangent",
+      "sin",
+      "cos",
+      "tan",
+      "angle",
+      "degree",
+      "radian",
+      "logarithm",
+      "scientific"
+     ]
+    }
+   ]
+  },
+  "py_launcher": {
+   "short": "Start Python programs with 'py -3.12', not 'python' ('python' runs old version 3.8 on this PC).",
+   "examples": [
+    "run my script analyse.py",
+    "can u execute the python file on my desktop",
+    "Please start the data cleaning script in the projects folder and show me the output",
+    "pip install requests and then run main.py",
+    "test whether this .py works",
+    "launch the little tool I wrote yesterday, it's a py file",
+    "my script crashes with SyntaxError, run it again",
+    "Run the unit tests with pytest",
+    "Run the script cleanup_downloads.py in my Documents folder so it sorts the files by date.",
+    "Can you execute the converter I wrote, csv_to_excel.py, on sales_march.csv?",
+    "My Flask web app won't start, it says invalid syntax at a match statement. Can you get it running?",
+    "Install the requests package with pip and then test my weather fetcher.",
+    "Please set up a virtual environment for the project in C:\\dev\\invoice-tool.",
+    "Start the Jupyter notebook server so I can open analysis.ipynb.",
+    "Kick off the backup.py job now, I want my photos copied to the D: drive before tonight.",
+    "Why does my script crash with SyntaxError on the walrus operator and f-strings? It works on my laptop.",
+    "Launch the Django dev server for my blog project and tell me the URL.",
+    "Note: the scraper in the tools folder needs to run every morning, can you create a scheduled task for it?",
+    "Run the unit tests with pytest in the repo folder and summarize which ones fail.",
+    "Quickly calculate the average of the numbers in data.txt using a little script.",
+    "Which interpreter is installed on this machine and is it new enough for my code?",
+    "Convert all PNG images in Pictures\\scans to PDF using a Python script.",
+    "Train the small model in train.py overnight and save the log to results.txt.",
+    "Write and run a short script that renames all mp3 files to artist - title."
+   ],
+   "near_misses": [
+    "what is new in Python 3.12?",
+    "explain what a list comprehension is",
+    "open main.py in Notepad",
+    "find all .py files in my Documents",
+    "uninstall Python 3.8 from the PC",
+    "watch a python snake documentary on YouTube"
+   ],
+   "not_for": "Not for questions about Python or for only opening, editing or finding .py files without running them.",
+   "categories": [
+    "coding"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "run"
+     ],
+     "details": [],
+     "words": [
+      "python",
+      "py",
+      "script",
+      "pip",
+      "program",
+      "venv",
+      ".py",
+      "jupyter",
+      "notebook",
+      "pytest",
+      "flask",
+      "django",
+      "module",
+      "package"
+     ]
+    },
+    {
+     "actions": [
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "python",
+      "py",
+      "script",
+      ".py",
+      "pip",
+      "venv"
+     ]
+    }
+   ]
+  },
+  "db_copy": {
+   "short": "Before changing, deleting or updating any row in a database file (.db), first make a copy of the .db file, then make the change.",
+   "examples": [
+    "Delete all customers from customers.db who haven't ordered since 2020",
+    "can u update the prices in shop.db, everything +5%",
+    "Remove the duplicate entries in the contacts table of my sqlite file",
+    "Fix the misspelled city names in the users table please",
+    "run UPDATE orders SET status='shipped' WHERE id<100 on orders.db",
+    "Clean out the test records from app.sqlite before launch",
+    "change the email of member 42 in the club database to new@mail.com",
+    "Wipe old log entries from the inventory database, keep only this year",
+    "Remove all the test customers from shop.sqlite, they're cluttering the order reports.",
+    "Can you fix the misspelled city names in the addresses table of crm.db?",
+    "Our inventory.db has duplicate product entries, please clean them up.",
+    "Mark every invoice older than 2023 as archived in accounting.sqlite3.",
+    "The email column in users.db has uppercase letters everywhere; lowercase them all please.",
+    "Run this UPDATE statement on members.db so expired memberships get status 'inactive'.",
+    "I need prices in products.sqlite raised by 5 percent before Monday.",
+    "Delete the spam signups from the newsletter subscribers in mailing.db.",
+    "Why are there null phone numbers in contacts.db? Fill them with 'unknown'.",
+    "Please merge the two entries for Jane Doe in the clients table of my app data file app.db.",
+    "Wipe out last year's log entries from telemetry.sqlite, it's getting huge.",
+    "Swap the old supplier ID 42 for 57 everywhere in orders.db.",
+    "Help me correct wrong birth dates in the school's students.sqlite file.",
+    "Purge cancelled bookings from hotel_reservations.db so the dashboard looks accurate.",
+    "Edit a few records in the Chrome history file, removing entries from yesterday.",
+    "Note: the patient records in clinic.db need their insurance codes updated to the 2027 scheme."
+   ],
+   "near_misses": [
+    "What is a primary key in a database?",
+    "Open customers.db so I can look at it",
+    "Find where my .db files are stored on disk",
+    "Show me how many rows are in the orders table",
+    "Explain the difference between SQLite and MySQL",
+    "Back up my Documents folder to the external drive"
+   ],
+   "not_for": "Only reading, querying, opening or explaining a database without changing any rows.",
+   "categories": [
+    "coding",
+    "files",
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "change",
+      "delete"
+     ],
+     "details": [],
+     "words": [
+      "database",
+      "db",
+      "sqlite",
+      "sql",
+      "table",
+      "row",
+      "record",
+      "entry",
+      "customer",
+      "mdb",
+      "accdb",
+      "sqlite3",
+      "column",
+      "dataset",
+      "access"
+     ]
+    }
+   ]
+  },
+  "offline_page": {
+   "short": "Web pages built for the user must work offline: no links to fonts, scripts or styles on other servers (no CDN). Put all CSS and JS inside the page itself.",
+   "examples": [
+    "Build me a simple web page for my bakery",
+    "make an html dashboard showing my monthly expenses",
+    "Can you create a landing page with a nice font and some animations?",
+    "write a single html file with a todo list i can open on my laptop",
+    "I need a small website for our school event, with a countdown timer",
+    "pls make an HTML report of these sales numbers with charts",
+    "Create a portfolio page using bootstrap styling",
+    "Design a recipe page I can open in the browser on the kitchen PC that has no wifi",
+    "Make me an HTML birthday invitation I can open on grandma's laptop at the cabin, there's no wifi up there.",
+    "Can you create a little dashboard file showing our monthly sales numbers? I'll show it on the factory floor PC.",
+    "I need a single-file recipe viewer for my kitchen tablet, it's usually offline.",
+    "Turn this CSV of club members into a nice-looking HTML table I can put on a USB stick.",
+    "The menu display I made shows plain text with ugly default letters on the restaurant monitor. Fix it please.",
+    "Build a quiz in HTML for my class; the school computers block most outside sites.",
+    "Generate a portfolio landing page using Bootstrap and Google Fonts that I can hand to clients on a flash drive.",
+    "Why does my index.html look fine at home but all unstyled on the airplane?",
+    "Write an interactive checklist for the ship's crew, they'll open it on board far from any network.",
+    "Please design a wedding seating chart in a browser file I can open at the venue in the mountains.",
+    "Create a photo gallery HTML for the museum kiosk which isn't connected to anything.",
+    "Convert my resume into a styled HTML file, I'll show it on a laptop in an interview room without wifi.",
+    "Make a countdown timer page with a cool chart library for our offline trade fair booth.",
+    "Put together a training manual as one HTML file for warehouse workers whose terminals are air-gapped.",
+    "Note: the field researchers will view the data report in the jungle, so make the HTML self-contained.",
+    "Add jQuery and a nice icon pack to report.html so it looks good on the lab PC."
+   ],
+   "near_misses": [
+    "Open the website of my bank",
+    "What is a CDN and how does it work?",
+    "Download the fonts from Google Fonts to my Downloads folder",
+    "Why is my internet connection so slow?",
+    "Find the html files in my Documents folder",
+    "Explain the difference between CSS and JavaScript"
+   ],
+   "not_for": "Not for visiting websites or questions about web technology without building a page.",
+   "categories": [
+    "coding",
+    "files"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "web page",
+      "webpage",
+      "website",
+      "site",
+      "page",
+      "html",
+      "htm",
+      "homepage",
+      "landing page",
+      "css",
+      "javascript",
+      "js",
+      "font",
+      "stylesheet",
+      "script",
+      "bootstrap",
+      "template",
+      "dashboard"
+     ]
+    }
+   ]
+  },
+  "read_log": {
+   "short": "When a program crashes, first find its log file and read the last 50 lines, then state the error in one sentence, and only then change the code.",
+   "examples": [
+    "my app keeps crashing on startup, can you fix it?",
+    "The Python script dies halfway through with no message, please repair it",
+    "server process exits unexpectedly every night, figure out why and patch it",
+    "game launcher closes itself right after login, fix the code pls",
+    "Why does my Node service keep falling over? Please fix the bug.",
+    "the backup tool aborts with exit code 1, find the cause and change whatever is wrong",
+    "my C# program throws and shuts down when I click Save — repair it",
+    "Flask app goes down after a few requests, debug and fix",
+    "My Flask app just died on startup with exit code 1, can you fix app.py so it runs again?",
+    "The backup script stopped halfway last night, please patch it so it finishes.",
+    "Why does inventory_sync.exe close itself right after I click Import?",
+    "Game server keeps going down every few hours, I think it's the plugin loader, rewrite it please.",
+    "Hey, the nightly invoice job failed again. Change whatever needs changing in billing.py.",
+    "Electron app shows a white screen then quits. Fix the main.js please.",
+    "Our Node API returns 502 and the service restarts constantly — can you sort out server.ts?",
+    "The Python scraper terminates with no message after page 40, adjust the loop so it keeps going.",
+    "Note: the print spooler helper I wrote quits unexpectedly on Windows 11, needs a fix.",
+    "Could you repair the Unity build? It closes the moment the level loads.",
+    "Discord bot goes offline randomly, please update bot.js to stop that.",
+    "The scheduled task for report export ends with error 0xC0000005, what should I edit in the C# project?",
+    "My Rust CLI panics when given big CSV files, make it handle them.",
+    "Jenkins agent service dies every morning; tweak the startup config so it stays alive.",
+    "Java app throws something and exits when users upload photos — fix the upload handler.",
+    "The data pipeline crashed at step three, can you just rewrite transform.py to work?"
+   ],
+   "near_misses": [
+    "What is a log file and where does Windows keep them?",
+    "Delete old log files from my Logs folder to free space",
+    "Add logging to my script so it writes to app.log",
+    "Open the event viewer for me",
+    "Explain what a segmentation fault means in general",
+    "My PC crashed with a blue screen yesterday, should I update drivers?"
+   ],
+   "not_for": "Not for general questions about logs or crashes, or for whole-PC crashes, when no program code is being fixed.",
+   "categories": [
+    "coding"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "change",
+      "find",
+      "ask",
+      "run"
+     ],
+     "details": [],
+     "words": [
+      "crash",
+      "crashes",
+      "crashed",
+      "error",
+      "exception",
+      "bug",
+      "fail",
+      "failure",
+      "freeze",
+      "hang",
+      "stack trace",
+      "traceback",
+      "segfault",
+      "log",
+      "exit code",
+      "not working",
+      "broken",
+      "debug",
+      "fix"
+     ]
+    }
+   ]
+  },
+  "commit_text": {
+   "short": "Git commit messages must start with a verb and be at most 60 characters long. No long paragraphs.",
+   "examples": [
+    "commit my changes with git",
+    "can u commit everything i just changed and push it",
+    "Please make a commit for the login bug fix",
+    "git add . and commit pls",
+    "save my work to the repo with a message",
+    "write a commit message for these staged files",
+    "check in the updated README to version control",
+    "amend the last commit, the message is wrong",
+    "I fixed the login bug in auth.py, please save that to the repo history so the team sees it.",
+    "Can you push my changes to the payment module up to origin/main?",
+    "Stage everything in the docs folder and record it with a note about the typo fixes.",
+    "Finished refactoring the invoice parser — wrap it up in the repository and push to the feature branch.",
+    "The pull request needs one more snapshot with the updated README, can you do that?",
+    "Please check in the new config.yaml changes before I leave for the day.",
+    "How should I describe the work I just did on the CSV exporter when saving it to version control?",
+    "Squash my last three local changes into one and give it a proper summary line.",
+    "Our CI failed because of a lint error; fix it in utils.js and save the fix to the branch.",
+    "Record the dependency upgrade in package.json in the project history, then open a PR.",
+    "I renamed a bunch of files in src/components, save the rename to the repo please.",
+    "Amend the last entry in the log, the description I wrote is way too wordy.",
+    "Write a commit for the database migration I added in migrations/0042_add_index.sql.",
+    "Note for later: when you save changes to the team repository, follow how we title them.",
+    "Merge hotfix into release and save the resolved conflicts in server.ts.",
+    "Tag version 2.3.1 after saving the changelog update to the branch."
+   ],
+   "near_misses": [
+    "what is a git commit?",
+    "show me the git log of the last week",
+    "clone this repository from GitHub",
+    "create a new branch called feature-x",
+    "explain how git rebase works",
+    "write a long email message to the team"
+   ],
+   "not_for": "Git tasks that don't involve writing a commit message, or questions about Git.",
+   "categories": [
+    "coding"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change",
+      "send",
+      "run"
+     ],
+     "details": [],
+     "words": [
+      "git",
+      "commit",
+      "push",
+      "repository",
+      "repo",
+      "changes",
+      "staged",
+      "amend",
+      "message",
+      "version control",
+      "branch",
+      "merge"
+     ]
+    }
+   ]
+  },
+  "bat_pause": {
+   "short": "Batch files (.bat/.cmd) meant to be double-clicked must have 'pause' as the last line, so the window stays open for the user to read.",
+   "examples": [
+    "Write me a .bat file that backs up my Documents folder to D:\\Backup",
+    "make a script i can double click to ping google and show the result",
+    "Create a cmd file on the desktop that lists all files in Downloads",
+    "Can you put together a batch script to clear the temp folder? I'll just click on it",
+    "kleines Skript zum Doppelklicken, das meine IP-Adresse anzeigt",
+    "I need a clickable shortcut script that runs ipconfig /all so my dad can read it to support",
+    "write a .cmd that renames all jpgs in this folder with a date prefix",
+    "my batch file window disappears instantly when I run it, fix it",
+    "Make me a little script on the desktop that backs up my Documents folder to the USB stick D: so my dad can just start it himself.",
+    "My grandmother needs something she can click to clear her browser cache, can you set that up as a .bat?",
+    "Create a startup.cmd that pings google.com and shows whether the internet works, for the office reception PC.",
+    "When I open my cleanup.bat it flashes and disappears, I can't see if it worked. Fix it?",
+    "Write a .cmd that lists all files bigger than 1 GB in C:\\Users\\Mia so she can check them.",
+    "Could you put a one-click tool on the shared desktop that shows the current IP address for the support hotline?",
+    "I want a clickable file that renames all the photos in Holiday2026 by date and tells me how many it changed.",
+    "Build me something for the kids' laptop that resets the Wi-Fi adapter when Netflix stops loading.",
+    "Need a script colleagues can launch from the network drive to map drive S: and confirm it connected.",
+    "Please make an install_fonts.bat that copies the fonts from this folder and reports any errors.",
+    "How do I give my non-technical client a file that runs ipconfig /flushdns and lets them see the output?",
+    "Script for the warehouse PC: start the label printer service and display its status afterwards.",
+    "The deploy.cmd you wrote disappears before I can read the error message. What's going on?",
+    "Generate a .bat that checks disk space on C: and prints a warning below 10 GB, for my mom's computer.",
+    "Create a launcher my students open from Explorer that compiles hello.c with gcc and shows compiler messages.",
+    "Note: the sync tool for the accounting folder should show the robocopy summary to the user at the end."
+   ],
+   "near_misses": [
+    "What is a batch file and how does it differ from PowerShell?",
+    "Open the backup.bat file in Notepad",
+    "Find all .bat files on my C drive",
+    "How do I pause a YouTube video with the keyboard?",
+    "Write a PowerShell script to be run as a scheduled task at night",
+    "Pause Windows updates for a week"
+   ],
+   "not_for": "Not for scripts run from an open console, scheduled tasks, or non-batch scripts.",
+   "categories": [
+    "coding",
+    "files"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "batch",
+      "bat",
+      "cmd",
+      "batch file",
+      "script",
+      "double-click",
+      "doubleclick",
+      "launcher",
+      "startup script",
+      "command file",
+      "console window",
+      "pause"
+     ]
+    }
+   ]
+  },
+  "utf8": {
+   "short": "When a program reads or writes text files, always open them with encoding='utf-8': open(path, encoding='utf-8'). Otherwise Hindi/Telugu letters turn into question marks on Windows.",
+   "examples": [
+    "write a python script that reads names.txt and prints each name",
+    "my script shows ???? instead of the Telugu names from the csv, fix it",
+    "load the student list from the text file and sort it alphabetically in python",
+    "parse this log file line by line and count the errors",
+    "script to merge all .txt files in a folder into one",
+    "read the hindi poems file and save every line in reverse order to a new file",
+    "garbled characters when my program reads customer list, pls help",
+    "python: replace a word in every txt document in this directory",
+    "Write a Python script that reads guest_list.txt and prints each name with its table number for my cousin's wedding.",
+    "My script loads the village survey CSV but all the names show up as ??? in the output. What's wrong?",
+    "Count how many times each word appears in poems.txt and save the top 20 to a new file.",
+    "Can you merge these three student roster files from the school into one sorted list?",
+    "Parse the WhatsApp chat export in Downloads and tell me who sent the most messages.",
+    "Note: the temple donor records in donors.txt need to go into an Excel sheet by tomorrow.",
+    "Build a small tool that searches my recipe notes folder for any dish that uses tamarind.",
+    "Why does my program crash with UnicodeDecodeError when reading the customer addresses?",
+    "Load the song lyrics from lyrics_telugu.txt and split them into verses for a slideshow.",
+    "Read config.ini in the project folder and print out the database settings.",
+    "Help me make a flashcard app that pulls vocabulary pairs from words.txt.",
+    "The employee names from Hyderabad office look garbled after my script processed them, please fix it.",
+    "Extract all phone numbers from the contacts dump file and write them to a clean list.",
+    "Write code that compares yesterday's and today's inventory logs and shows what changed.",
+    "Python script to read subtitles .srt file and shift all timings by two seconds.",
+    "I need a program that reads the Hindi news articles saved as .txt and summarizes each one."
+   ],
+   "near_misses": [
+    "what is UTF-8 encoding?",
+    "open names.txt in Notepad",
+    "find the text file with the Telugu song lyrics",
+    "translate this Hindi sentence to English",
+    "change the Windows display language to Hindi",
+    "install the Telugu keyboard on my PC"
+   ],
+   "not_for": "Not for just opening, finding or viewing a text file without writing a program that reads it.",
+   "categories": [
+    "coding"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change",
+      "run",
+      "find"
+     ],
+     "details": [],
+     "words": [
+      "python",
+      "script",
+      "program",
+      "code",
+      ".py",
+      "read",
+      "open",
+      "text",
+      "txt",
+      "csv",
+      "list",
+      "names",
+      "hindi",
+      "telugu",
+      "encoding",
+      "utf-8",
+      "file",
+      "log",
+      "json"
+     ]
+    }
+   ]
+  },
+  "wrong_input_test": {
+   "short": "For every new function, write at least one test with wrong or empty input (e.g. an empty list), not only good input.",
+   "examples": [
+    "Write unit tests for the parse_dates function I just added",
+    "can u add pytest cases for my new average() helper",
+    "I wrote a new JS function to sum cart prices, please cover it with tests",
+    "Add a function that finds the max value in a list and test it",
+    "make some jest specs for calculateDiscount",
+    "Implement a CSV row splitter in C# with tests please",
+    "new method getUserById in the service — need test coverage",
+    "check my new sorting function works, write a few test cases",
+    "Add a helper to utils.py that calculates the average of a list of prices and make sure it's covered in pytest.",
+    "Can you write a parse_date method for our invoice importer in C# and add the unit checks for it?",
+    "I need a TypeScript util that splits a full name into first and last name, with Jest specs please.",
+    "Our CI pipeline needs coverage for the discount calculator I just added in pricing.js; please write the spec file.",
+    "Implement a PowerShell cmdlet that reads a CSV of employees and returns the oldest one, plus Pester checks.",
+    "Write a Rust routine that finds the median of a vector and include the cargo unit cases.",
+    "The reviewer asked for unit coverage on my email validator before merging the pull request. Can you handle that?",
+    "Create a Go method to merge two sorted slices and add a _test.go file alongside it.",
+    "Please add a method to the Java OrderService that sums line totals, along with JUnit cases.",
+    "Last release crashed when the cart was empty. Write the checkout total calculator again with proper specs.",
+    "I've added convert_currency() in finance/rates.py; write the pytest file before I push it to main.",
+    "Build a small Python script that picks the max temperature from sensor readings and verify it works with unittest.",
+    "How should I cover the new slugify helper in our Django app with tests?",
+    "Write a Kotlin extension that capitalizes every word in a sentence and the matching unit checks.",
+    "Make a JavaScript formatter for phone numbers and add Vitest cases so QA is happy.",
+    "Add a function to calc.ts that divides two numbers and write a few test cases for it."
+   ],
+   "near_misses": [
+    "Run the existing test suite and tell me what fails",
+    "What is the difference between unit tests and integration tests?",
+    "Open the tests folder in VS Code",
+    "Write a test plan document for the QA team in Word",
+    "Fix the typo in the README",
+    "Find the file where the test results are saved"
+   ],
+   "not_for": "Not for just running, opening or explaining existing tests without writing a new function or test.",
+   "categories": [
+    "coding"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change",
+      "run"
+     ],
+     "details": [],
+     "words": [
+      "function",
+      "test",
+      "unit test",
+      "pytest",
+      "unittest",
+      "method",
+      "code",
+      "script",
+      "py",
+      "js",
+      "ts",
+      "cs",
+      "java",
+      "module",
+      "class",
+      "library",
+      "program",
+      "api",
+      "jest"
+     ]
+    }
+   ]
+  },
+  "sources_used": {
+   "short": "In research answers, list only sources that a sentence in the answer really uses. Mark each sentence with its source and list only those, not every page that was opened.",
+   "examples": [
+    "Research the health effects of intermittent fasting and give me sources",
+    "what caused the 2008 financial crisis? cite where you got it",
+    "Can you look up how solar panels degrade over time and include references",
+    "compare electric vs hybrid cars running costs, with links pls",
+    "Write a short summary on microplastics in drinking water with a bibliography",
+    "find out why bees are declining and tell me where the info comes from",
+    "I need a cited overview of remote work productivity studies",
+    "explain the history of the Euro, add the websites you used at the end",
+    "Find out what the latest studies say about intermittent fasting and muscle loss, and give me the links at the bottom.",
+    "Can you dig into whether heat pumps work well in cold climates like Minnesota? Include references please.",
+    "Write me a short briefing on the EU AI Act's rules for chatbots, with citations I can check.",
+    "I need a summary of how the 2008 financial crisis started, with footnotes, for my school essay.",
+    "Look up what's known about microplastics in drinking water and put the URLs you relied on at the end.",
+    "Compare the battery life claims for the three top e-readers and tell me where each number comes from.",
+    "My boss wants a one-page overview of competitors in the Indian meal-kit market, with a bibliography.",
+    "Investigate whether creatine is safe for teenagers; I want to be able to verify every claim you make.",
+    "Last time your report on solar subsidies had links at the end that had nothing to do with the text. Please redo it.",
+    "Gather info on the history of the Silk Road trade routes and cite where facts come from.",
+    "What do experts currently say about remote work and productivity? Add a references section.",
+    "Summarize the evidence on screen time and toddler language development, citing pages properly.",
+    "Prepare background notes on the Kyoto cherry blossom forecast for 2027, with the websites at the end.",
+    "Check online how Germany's new citizenship law changed residency requirements and show where you read it.",
+    "Note: when you browse many pages for a report, don't dump all of them into the further-reading section.",
+    "Put together a fact sheet on lithium mining's water use in Chile, sourced, for a presentation tomorrow."
+   ],
+   "near_misses": [
+    "Open the Wikipedia page on the Roman Empire",
+    "Format my reference list in APA style in this Word document",
+    "Bookmark these three websites in my browser",
+    "What does 'primary source' mean?",
+    "Download the PDF from this link to my Documents folder",
+    "Translate this paragraph into German"
+   ],
+   "not_for": "Not for tasks that only open, save, or format sources without writing an answer from them.",
+   "categories": [
+    "research",
+    "browser"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "ask",
+      "make",
+      "find"
+     ],
+     "details": [],
+     "words": [
+      "research",
+      "source",
+      "sources",
+      "citation",
+      "cite",
+      "reference",
+      "bibliography",
+      "study",
+      "paper",
+      "article",
+      "report",
+      "literature",
+      "evidence",
+      "investigate",
+      "summary",
+      "overview",
+      "fact-check",
+      "review",
+      "look up",
+      "background"
+     ]
+    }
+   ]
+  },
+  "rupees": {
+   "short": "Give prices in Indian rupees (₹) with the original currency in brackets, e.g. ₹8,300 ($100), and state the exchange rate used.",
+   "examples": [
+    "how much is the Sony WH-1000XM5 on amazon.com?",
+    "what does a ChatGPT Plus subscription cost per month",
+    "check the price of this jacket on the Zara UK site",
+    "flight from Delhi to London next friday, how much?",
+    "Compare prices of MacBook Air M4 in US and Germany",
+    "whats the fee for the AWS EC2 t3.medium instance hourly",
+    "look up how much a Steam game costs, Elden Ring",
+    "Tell me the ticket price for Louvre museum entry",
+    "How much does a JetBrains All Products yearly licence cost right now? I'm thinking of buying it for my laptop.",
+    "Compare the monthly plans of Netflix, Spotify and YouTube Premium for me and tell me which is cheapest.",
+    "I want to order a Raspberry Pi 5 kit from the official US store, what will it set me back including shipping?",
+    "Check this Amazon.com link for the Sony WH-1000XM5 headphones and tell me if it's a good deal.",
+    "My friend says the Steam winter sale has Elden Ring discounted. What's the sale amount?",
+    "Look up the AWS EC2 t3.medium hourly rate and estimate what running it all month would cost me.",
+    "Draft an email to my manager about the conference ticket fee for KubeCon Europe so I can get reimbursement approved.",
+    "Fill in the budget column of budget_2027.xlsx with the subscription costs of the tools listed in the sheet.",
+    "What's the tuition at TU Munich for international master's students per semester?",
+    "Is ChatGPT Plus or Claude Pro more expensive per month? Need it for my side project.",
+    "Find a hotel near Shinjuku for 3 nights in March and tell me what each one charges per night.",
+    "Summarize the invoice PDF from the UK supplier in Downloads and tell me the total I owe.",
+    "Can you check how much a used MacBook Air M2 goes for on eBay these days?",
+    "I'm planning a trip to Dubai, roughly what do Burj Khalifa observation deck tickets cost?",
+    "Note for later: work out how much the Adobe Creative Cloud renewal will be and put it in my reminders.",
+    "Which GPU on Newegg gives best value under a thousand dollars for local AI models?"
+   ],
+   "near_misses": [
+    "convert my price list spreadsheet column to bold formatting",
+    "what is the history of the Indian rupee",
+    "open amazon.in in the browser",
+    "explain how exchange rates are determined",
+    "set Windows region format to India",
+    "find the invoice PDF in my downloads folder"
+   ],
+   "not_for": "Questions about currencies themselves or tasks that don't report a price.",
+   "categories": [
+    "browser",
+    "research"
+   ],
+   "cues": [
+    {
+     "actions": [],
+     "details": [
+      "money"
+     ],
+     "words": []
+    },
+    {
+     "actions": [
+      "ask",
+      "find",
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "price",
+      "cost",
+      "fee",
+      "rate",
+      "dollar",
+      "euro",
+      "pound",
+      "currency",
+      "rupee",
+      "USD",
+      "EUR",
+      "INR",
+      "fare",
+      "ticket",
+      "subscription",
+      "bill",
+      "invoice",
+      "quote",
+      "budget",
+      "expense",
+      "salary",
+      "payment",
+      "charge"
+     ]
+    }
+   ]
+  },
+  "health_note": {
+   "short": "For health questions, look it up, name an official source (e.g. WHO), and add that it does not replace a doctor. Never give doses from memory.",
+   "examples": [
+    "how much ibuprofen can I take in a day?",
+    "Is it safe to give my 4 year old paracetamol for fever, what dose?",
+    "what are the symptoms of dengue",
+    "my blood pressure is 150/95 is that bad",
+    "how long am I contagious with the flu",
+    "can i drink alcohol while on antibiotics",
+    "Welche Impfungen brauche ich für eine Reise nach Kenia?",
+    "rash on arm that itches after hiking, what could it be",
+    "How many milligrams of ibuprofen can my 8-year-old take for a fever? She weighs about 25 kg.",
+    "My knee has been swollen for three days after jogging, should I ice it or use heat?",
+    "Is it safe to mix paracetamol and a glass of wine tonight after the office party?",
+    "Write me a short note for the team newsletter about getting the flu shot this winter.",
+    "I keep waking up at 4am with a racing heart. What could cause that?",
+    "Can I take melatonin every night for a long time, or does it stop working?",
+    "What's the recommended daily vitamin D amount for someone living in Norway?",
+    "My dad was just diagnosed with type 2 diabetes — explain what he should change in his diet.",
+    "Summarize how measles spreads for a flyer I'm putting up at the kindergarten.",
+    "Rash on my arm after hiking, itchy and red rings. Lyme disease?",
+    "How long should I stay home from work with norovirus before going back?",
+    "Help me plan a trip to Kenya — which vaccinations and malaria tablets do I need?",
+    "Is 140/90 blood pressure something to worry about at 45?",
+    "Draft an email to parents explaining when kids with head lice can return to school.",
+    "Can pregnant women eat sushi or soft cheese? My wife is asking.",
+    "What's the max caffeine per day before it gets harmful? I drink like six energy drinks."
+   ],
+   "near_misses": [
+    "open the WHO website",
+    "make a doctor appointment reminder in my calendar for Tuesday",
+    "rename my health insurance PDFs by date",
+    "write a Python script that tracks my steps from a CSV",
+    "translate this medical invoice into English",
+    "check the health of my hard drive"
+   ],
+   "not_for": "Not for tasks that only handle health-related files, sites or appointments without answering a medical question.",
+   "categories": [
+    "research"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "ask",
+      "find",
+      "make"
+     ],
+     "details": [],
+     "words": [
+      "health",
+      "dose",
+      "dosage",
+      "medicine",
+      "medication",
+      "drug",
+      "pill",
+      "tablet",
+      "symptom",
+      "illness",
+      "disease",
+      "fever",
+      "pain",
+      "headache",
+      "vaccine",
+      "vaccination",
+      "allergy",
+      "infection",
+      "treatment",
+      "side effect",
+      "ibuprofen",
+      "paracetamol",
+      "antibiotic",
+      "diet",
+      "doctor"
+     ]
+    }
+   ]
+  },
+  "compare_table": {
+   "short": "When the user wants to compare two or more things, answer with a table: one row for each point, one column for each thing.",
+   "examples": [
+    "Compare the iPhone 16 and Galaxy S25 for me",
+    "whats the difference between python and javascript",
+    "Which is better for a small office: Microsoft 365 or Google Workspace?",
+    "pros and cons of renting vs buying a flat",
+    "Can you put Netflix, Disney+ and Prime Video side by side - price, content, quality?",
+    "SSD vs HDD?",
+    "help me choose between these three laptops, I need one for video editing",
+    "How do Rome and Paris differ as places for a 4-day trip in spring?",
+    "Which laptop should I buy for video editing, the Dell XPS 15 or the MacBook Pro 14? I care about battery, price and screen.",
+    "Help me choose between three job offers: Berlin, Munich and Vienna, looking at salary, rent and commute.",
+    "What are the differences between Python, JavaScript and Go for a small backend project?",
+    "I can't decide whether to lease or buy my next car, can you lay out the pros and cons?",
+    "Our team is torn between Slack and Microsoft Teams. Show me how they stack up on cost, integrations and security.",
+    "Look at offer_A.pdf and offer_B.pdf from the two contractors and tell me which one gives more for the money.",
+    "Is a Roth IRA better than a traditional IRA for someone earning 60k a year?",
+    "Note for tomorrow: summarize how the three health insurance plans differ in deductible, premium and coverage.",
+    "Should we host on AWS, Azure or Google Cloud? List what each does better.",
+    "Explain how SSD and HDD differ in speed, lifespan and price per terabyte.",
+    "My kids want either a cat or a dog. Weigh them up for a family in a small flat.",
+    "Put the four hotels near Lisbon airport side by side: price per night, distance, breakfast, rating.",
+    "How does Windows 11 Home stack up against Pro for a small office of five people?",
+    "Electric versus gas stove for my new kitchen - what matters for cooking, running cost and installation?",
+    "Contrast the iPhone 16 and Pixel 10 cameras, battery and software update policy, please.",
+    "Compare the specs in phones.xlsx and tell me which model suits my mom best."
+   ],
+   "near_misses": [
+    "Compare these two Word documents and highlight the changes",
+    "Explain what an SSD is",
+    "Find the price of the Galaxy S25 on Amazon",
+    "Merge these two Excel files into one",
+    "Open the comparison spreadsheet on my desktop",
+    "Write a Python function that compares two lists"
+   ],
+   "not_for": "Not for comparing files or text for differences, or for code that compares values.",
+   "categories": [
+    "research"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "ask",
+      "make"
+     ],
+     "details": [],
+     "words": [
+      "compare",
+      "comparison",
+      "versus",
+      "vs",
+      "difference",
+      "differ",
+      "better",
+      "which",
+      "pros",
+      "cons",
+      "contrast",
+      "similar",
+      "alternative",
+      "choose",
+      "option"
+     ]
+    }
+   ]
+  },
+  "telugu_simple": {
+   "short": "When translating into Telugu: use simple spoken (not formal written) Telugu, and add the pronunciation in English letters next to each line.",
+   "examples": [
+    "Translate this into Telugu please",
+    "how do I say 'where is the bus stand' in telugu",
+    "can you put my birthday message for grandma in Telugu?",
+    "telugu version of this text pls, I need to say it out loud",
+    "Convert these shop instructions to Telugu for my helper",
+    "What's 'thank you for coming' in Telugu, I have to give a speech",
+    "write a short wedding wish in telugu",
+    "Help me talk to my neighbour aunty in her language, she speaks Telugu - how do I say I'll be late?",
+    "My mother-in-law from Vijayawada visits next week, can you give me a few phrases to greet her and offer food?",
+    "Write a short thank-you message for our Hyderabad maid, in her language, so I can say it to her myself.",
+    "I'm going to Tirupati in March. What should I say to ask the auto driver how much to the temple?",
+    "Help me put this birthday toast into my grandfather's mother tongue, he lives in Guntur.",
+    "Our clinic gets many patients from Andhra Pradesh; make a card with basic questions like 'where does it hurt' in their language.",
+    "Can you turn these five lines of my wedding speech into what the bride's family speaks at home in Warangal?",
+    "My kid's school play needs a line in Telugu and she can't read the script at all.",
+    "How would I tell my neighbor auntie from Visakhapatnam that her parcel arrived at my place?",
+    "Need the instructions for the new washing machine in our cook's language, she speaks Telugu but reads little.",
+    "Make a small cheat sheet for my trip to Andhra: numbers, directions, and 'how much is this'.",
+    "I want to surprise my girlfriend's parents in Nellore by saying something nice on the video call tonight.",
+    "Convert this Excel list of safety warnings for the construction workers from Kurnool into their language, they mostly don't read.",
+    "what do i say to the priest at the ceremony in Rajahmundry, the family speaks only their local language",
+    "Put my Diwali greeting into Telugu for the WhatsApp voice note I'm recording for relatives.",
+    "Our new delivery staff come from Karimnagar. Prepare a one-page welcome sheet in their mother tongue that I can read out.",
+    "Help me learn to say 'I love you, take care of your health' to my grandmother in Andhra, I can only read English letters."
+   ],
+   "near_misses": [
+    "Translate this paragraph into Hindi",
+    "Which states in India speak Telugu?",
+    "Install a Telugu keyboard on my PC",
+    "Translate this Telugu letter into English",
+    "Find Telugu movies showing this weekend",
+    "What's the history of the Telugu script?"
+   ],
+   "not_for": "Not for translating from Telugu into other languages or translating into other languages.",
+   "categories": [
+    "research"
+   ],
+   "cues": [
+    {
+     "actions": [],
+     "details": [],
+     "words": [
+      "Telugu",
+      "Telegu",
+      "Tamil-Telugu",
+      "Andhra",
+      "Telangana",
+      "తెలుగు"
+     ]
+    },
+    {
+     "actions": [
+      "make",
+      "change",
+      "ask"
+     ],
+     "details": [],
+     "words": [
+      "translate",
+      "translation",
+      "Telugu"
+     ]
+    }
+   ]
+  },
+  "summary_five": {
+   "short": "Summaries have at most 5 points: the decision or result first, then at most four more points. Don't keep every detail.",
+   "examples": [
+    "Summarise this article for me",
+    "can u give me the gist of this report",
+    "tl;dr of the attached meeting notes please",
+    "Boil this 20-page contract down to what matters",
+    "What are the key takeaways from this email thread?",
+    "Condense the project update into a short overview for my boss",
+    "sum up this pdf quickly",
+    "Give me a brief recap of the chapter I pasted",
+    "Can you boil down the attached 40-page audit report so my boss can read it in a minute?",
+    "Give me the short version of this email thread before I join the call at 3.",
+    "What's the gist of Meeting_Notes_Nov.docx? I missed the meeting.",
+    "Condense the quarterly sales review PDF into something I can paste into Teams.",
+    "I need a TL;DR of this contract for our lawyer, keep it brief.",
+    "Read the transcript in C:\\Docs\\interview.txt and tell me what matters.",
+    "Write a recap of yesterday's project standup for the people who were absent.",
+    "My manager wants the key takeaways from the vendor proposal by tonight.",
+    "Shorten this research paper abstract and findings for a newsletter blurb.",
+    "Turn the long changelog in release_notes.md into a brief overview for customers.",
+    "Could you skim this board memo and tell me what they ended up approving?",
+    "Make an executive brief out of the incident report from the server outage.",
+    "The policy document is too long, nobody reads it; can you make a digest of it?",
+    "Prepare a quick rundown of the book chapter I uploaded for my study group.",
+    "Summarise the customer feedback survey responses in survey_2026.xlsx for the team lead.",
+    "Draft a short recap of the doctor's letter so I can explain it to my mother."
+   ],
+   "near_misses": [
+    "What is the difference between a summary and an abstract?",
+    "Open the file summary.docx",
+    "Find the document called Quarterly Summary in my folders",
+    "Translate this paragraph into German word for word",
+    "Show the sum of column B in Excel",
+    "Fix the spelling mistakes in this text"
+   ],
+   "not_for": "Don't use it for full translations, proofreading, or just opening or finding a file named summary.",
+   "categories": [
+    "research",
+    "files",
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [],
+     "details": [],
+     "words": [
+      "summary",
+      "summarise",
+      "summarize",
+      "overview",
+      "recap",
+      "abstract",
+      "digest",
+      "gist",
+      "brief",
+      "synopsis",
+      "outline",
+      "key points",
+      "main points",
+      "tl;dr",
+      "shorten",
+      "condense",
+      "sum up",
+      "highlights",
+      "executive summary"
+     ]
+    }
+   ]
+  },
+  "show_steps": {
+   "short": "For maths questions show the calculation steps, not only the result. Write each step on its own line.",
+   "examples": [
+    "what's 15% of 240?",
+    "can you solve 3x + 7 = 22 for me",
+    "how much is 1250 divided by 8, i want to understand how",
+    "Calculate the area of a circle with radius 4 cm",
+    "derivative of x^3 * sin(x)?",
+    "if I invest 5000 at 4% yearly for 3 years compound, how much do I have",
+    "whats 17 times 23",
+    "Please help me work out the average speed: 180 km in 2.5 hours",
+    "My daughter's homework asks how long a train going 84 km/h takes for 315 km. Can you help me explain it to her?",
+    "How much interest do I pay on a 12,000 euro loan at 4.5% over three years?",
+    "Solve 3x + 7 = 2x - 5 for me, I have a test tomorrow and still don't get it.",
+    "What's the area of a circular garden bed with a diameter of 2.4 metres? I need to buy mulch.",
+    "I'm stuck: if a jacket costs 68 after a 15% discount, what was the original price?",
+    "Work out the derivative of x^3 * sin(x), I'm revising for my exam.",
+    "Recipe serves 4 but I'm cooking for 11 — how many grams of flour instead of 350?",
+    "Our team split a 487.60 bill, three people paid double share. What does each person owe?",
+    "Convert 0.375 into a fraction and explain how you got there please.",
+    "Can you figure out the probability of rolling two sixes in three throws of a pair of dice?",
+    "Note for tutoring session: student wants to understand how to find the hypotenuse with sides 9 and 12.",
+    "What's 17% of 2,340? I keep getting different numbers on my phone.",
+    "How many litres of paint for walls 4.2 by 2.6 m, four walls, two coats, coverage 10 m² per litre?",
+    "Explain how to get the average speed for a round trip, 60 km/h out and 40 km/h back.",
+    "Find the solutions of x² - 5x + 6 = 0, I want to learn the method myself.",
+    "My salary rose from 3,150 to 3,420 a month — by what percentage did it go up?"
+   ],
+   "near_misses": [
+    "open the Windows calculator",
+    "install a maths learning app",
+    "find my maths homework PDF in Downloads",
+    "who invented calculus?",
+    "write a Python function that adds two numbers",
+    "make an Excel sheet with a SUM column"
+   ],
+   "not_for": "Not for tasks that only open maths tools, find maths files, or write code.",
+   "categories": [
+    "research"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "ask"
+     ],
+     "details": [],
+     "words": [
+      "math",
+      "maths",
+      "calculate",
+      "calculation",
+      "equation",
+      "sum",
+      "percent",
+      "percentage",
+      "fraction",
+      "multiply",
+      "divide",
+      "add",
+      "subtract",
+      "square root",
+      "algebra",
+      "solve",
+      "formula",
+      "arithmetic",
+      "geometry",
+      "area",
+      "average",
+      "interest",
+      "+",
+      "*"
+     ]
+    },
+    {
+     "actions": [
+      "ask"
+     ],
+     "details": [
+      "number"
+     ],
+     "words": []
+    }
+   ]
+  },
+  "vpn_first": {
+   "short": "When the internet is slow or a page won't load, first check whether the VPN is on (look at the VPN symbol) before e.g. restarting the router.",
+   "examples": [
+    "my internet is super slow today, can you fix it?",
+    "This website just won't load, keeps spinning",
+    "wifi connected but nothing opens, help",
+    "Downloads are crawling at like 50kb/s, what's wrong",
+    "Should I restart the router? pages take forever",
+    "youtube keeps buffering and google is sluggish",
+    "Bitte repariere meine Internetverbindung, alles hängt",
+    "Teams calls lag and sites time out since this morning",
+    "Netflix keeps buffering every few seconds tonight, can you figure out what's going on with my laptop?",
+    "Why does my Teams call keep freezing and dropping people since this morning?",
+    "Download of the 4 GB game patch is crawling at 200 KB/s, fix it please.",
+    "My bank website just shows a spinning circle and then times out.",
+    "Please reboot the Fritz!Box in the hallway, nothing opens in Edge anymore.",
+    "Google suddenly shows everything in Japanese and YouTube is lagging, what happened?",
+    "Speedtest says 3 Mbit but I pay for 250, help me sort this out.",
+    "The OneDrive sync has been stuck at 'uploading' for an hour on C:\\Users\\Docs\\Report.xlsx.",
+    "Zoom says my connection is unstable, I have an interview in 10 minutes, quick!",
+    "Can you troubleshoot why Spotify won't stream songs on this PC?",
+    "Note: the shared Wi-Fi feels sluggish today, check what's wrong before I call the provider.",
+    "The online exam portal won't open and I get ERR_CONNECTION_TIMED_OUT.",
+    "Ping to 8.8.8.8 is around 400 ms, that's way too high, what's causing it?",
+    "Websites take forever to open since I came back from my trip to Singapore.",
+    "Is the VPN maybe why my streaming is so laggy? Check please.",
+    "The page for the train tickets won't load, can you find out why?"
+   ],
+   "near_misses": [
+    "How does a VPN work?",
+    "Install a VPN app for me",
+    "What's a good internet provider in my area?",
+    "Change my wifi password on the router",
+    "Open the router admin page",
+    "Explain what ping and latency mean"
+   ],
+   "not_for": "Questions about VPNs or networking in general, or setup tasks, when nothing is slow or failing to load.",
+   "categories": [
+    "settings",
+    "browser"
+   ],
+   "cues": [
+    {
+     "actions": [],
+     "details": [],
+     "words": [
+      "internet",
+      "connection",
+      "wifi",
+      "wlan",
+      "network",
+      "router",
+      "slow",
+      "load",
+      "loading",
+      "offline",
+      "vpn",
+      "website",
+      "page",
+      "browser",
+      "lag",
+      "disconnect",
+      "ping",
+      "download",
+      "modem",
+      "online"
+     ]
+    }
+   ]
+  },
+  "print_way": {
+   "short": "When printing, use printer Office-2, black and white, both sides (duplex); first show a preview with the page count and print only after the user's OK.",
+   "examples": [
+    "Print the quarterly report for me",
+    "can u print this pdf pls",
+    "I need a hard copy of the contract.docx",
+    "Send the meeting notes to the printer",
+    "Make 3 copies of the invoice on paper",
+    "print out my CV, thanks",
+    "Could you get the slides printed before the meeting?",
+    "drucken: the travel itinerary from my downloads",
+    "Can you get me a paper copy of the quarterly report PDF on my desktop for the meeting at 3?",
+    "I need the signed rental contract on paper so I can hand it to my landlord tomorrow.",
+    "Hard copy of invoice_2026_118.docx please, the accountant wants it physically.",
+    "Make three copies of the agenda for the team workshop, one per participant.",
+    "My boss wants the slides from Monday's presentation as handouts on her desk.",
+    "Put the boarding pass from my email onto paper, I'm leaving for the airport soon.",
+    "Could you output the Excel budget sheet so I can mark it up with a pen?",
+    "The tax form in Downloads needs to go out on paper today, can you handle that?",
+    "Send the meeting minutes to the machine down the hall, I'll pick them up.",
+    "How do I get this 40-page thesis draft onto paper without wasting too much?",
+    "Note: the HR onboarding checklist should be ready as a physical sheet for the new hire Monday.",
+    "I want to proofread the cover letter on paper rather than on screen.",
+    "Produce a physical version of the recipe I saved in Word for the kitchen.",
+    "Print the lease agreement for me, I need to sign it.",
+    "Can you print the conference badges list before the guests arrive?",
+    "The shipping label for the return package has to be on paper, please take care of it."
+   ],
+   "near_misses": [
+    "Why is my printer showing offline?",
+    "Install the driver for a new printer",
+    "Save this document as a PDF",
+    "What does duplex printing mean?",
+    "Show me the print queue",
+    "Convert the photo to black and white"
+   ],
+   "not_for": "Not for fixing or setting up printers, or for only exporting to PDF or editing colors.",
+   "categories": [
+    "files",
+    "apps",
+    "settings"
+   ],
+   "cues": [
+    {
+     "actions": [],
+     "details": [],
+     "words": [
+      "print",
+      "printer",
+      "printout",
+      "hard copy",
+      "paper",
+      "duplex",
+      "Office-2",
+      "copy"
+     ]
+    }
+   ]
+  },
+  "disk_space": {
+   "short": "To free disk space: first measure and show the 10 biggest folders with size and a suggestion, let the user choose; never empty the recycle bin without asking.",
+   "examples": [
+    "my C drive is almost full, can you clean it up?",
+    "Free up some disk space please",
+    "pc says low storage, fix it",
+    "What's eating all my hard drive? Make some room",
+    "Could you help me get back a few GB on my laptop so the update installs?",
+    "delete junk to make space on drive D",
+    "Speicher ist voll, bitte aufräumen",
+    "clear out space, I need 20 GB for a game",
+    "My C: drive is almost full and Windows keeps warning me, can you clean things up?",
+    "The laptop says there's only 2 GB left, I can't install the game update. Help!",
+    "Why is my SSD at 98 percent? Figure out what's eating it.",
+    "Before I install Visual Studio I need about 40 GB more room on the system drive.",
+    "Outlook complains it can't save attachments because storage is low. Sort it out please.",
+    "Clear out junk so my backup to D: stops failing for lack of room.",
+    "My photos editing app won't export, it says the drive is full.",
+    "Can you tidy up my PC so it has more storage? It's getting slow.",
+    "Note: the work laptop is out of storage again, deal with it before tomorrow's meeting.",
+    "Which directories under my user profile take up the most gigabytes?",
+    "Delete whatever is unnecessary so the Windows update can finally download.",
+    "The red bar under Local Disk in Explorer worries me, what can go?",
+    "I need space for a 30 GB video project, make room on drive C.",
+    "Also empty the trash while you're cleaning up my drive, it's full of old stuff.",
+    "Get rid of old downloads and temp files, my disk space is nearly gone.",
+    "My son's PC can't save Minecraft worlds anymore because the drive is full, can you fix it?"
+   ],
+   "near_misses": [
+    "How much free space is left on my C drive?",
+    "What is the recycle bin in Windows?",
+    "Restore a file I deleted from the recycle bin",
+    "Open the Downloads folder",
+    "Free up RAM, my PC is slow",
+    "Clear my browser cache in Chrome"
+   ],
+   "not_for": "Not for just checking free space, freeing memory/RAM, or restoring items from the recycle bin.",
+   "categories": [
+    "settings",
+    "files"
+   ],
+   "cues": [
+    {
+     "actions": [],
+     "details": [],
+     "words": [
+      "disk space",
+      "storage",
+      "free space",
+      "disk",
+      "drive",
+      "hard drive",
+      "SSD",
+      "recycle bin",
+      "trash",
+      "cleanup",
+      "clean up",
+      "full",
+      "space",
+      "big folders",
+      "large files",
+      "C:",
+      "declutter",
+      "temp files",
+      "cache"
+     ]
+    }
+   ]
+  },
+  "reminder_clock": {
+   "short": "Set reminders and alarms in the Windows Clock app 10 minutes before the stated time (subtract 10 minutes), not at the exact time.",
+   "examples": [
+    "Remind me about the team call at 3pm",
+    "set an alarm for 7:30 tomorrow, I have a train",
+    "can u ping me before my dentist appointment at 11",
+    "Please create a reminder for the Zoom meeting with Priya at 14:00 on Friday",
+    "wake me up for the 6am flight check-in",
+    "don't let me forget the webinar starting 16:45",
+    "alarm for standup 9:15",
+    "I need a heads-up for my doctor's video consultation at half past five",
+    "My dentist appointment is Thursday at 3:30pm, make sure I don't forget it.",
+    "Ping me before the Teams standup with the Berlin team tomorrow at 9.",
+    "Can you make sure I'm ready for the parent-teacher call at 6:15 tonight?",
+    "I have a job interview over Zoom on Monday at 11:00, help me not miss it.",
+    "The pizza needs to come out of the oven at 7:40, alert me.",
+    "Nudge me before my mom's flight lands at 22:05 so I can drive to the airport.",
+    "Webinar starts at 2pm Pacific; I'm in Chicago. Make sure I join on time.",
+    "Please notify me ahead of the client demo at half past four.",
+    "Remind me to take my medication at 8 every evening.",
+    "I keep missing my weekly one-on-one with Sarah on Wednesdays at 10, fix that.",
+    "Wake me up tomorrow, I need to leave the house at 6:45.",
+    "Set an alarm for the auction closing on eBay at 21:00.",
+    "Lecture recording session at 13:00 Friday, I'd like a heads-up beforehand.",
+    "Could you schedule something so I'm warned before the doctor's telehealth call at 4?",
+    "Last time I got notified when the meeting had already begun. Tomorrow's sync is at 10:30, set it up properly.",
+    "Put a ping in the Windows Clock for my tax advisor call next Tuesday at 15:00."
+   ],
+   "near_misses": [
+    "How does the Windows Clock app work?",
+    "Open the Clock app",
+    "delete all my alarms",
+    "What time is it in Tokyo right now?",
+    "start a 25 minute focus timer",
+    "change the alarm sound to something louder"
+   ],
+   "not_for": "Not for timers, stopwatches, world clocks, or deleting/changing alarm sounds.",
+   "categories": [
+    "settings",
+    "apps"
+   ],
+   "cues": [
+    {
+     "actions": [
+      "make",
+      "change"
+     ],
+     "details": [],
+     "words": [
+      "reminder",
+      "alarm",
+      "remind",
+      "alert",
+      "wake",
+      "timer",
+      "clock",
+      "notify",
+      "notification",
+      "wecker"
+     ]
+    },
+    {
+     "actions": [
+      "make"
+     ],
+     "details": [
+      "time"
+     ],
+     "words": [
+      "call",
+      "meeting",
+      "appointment",
+      "remind",
+      "alarm",
+      "reminder"
+     ]
+    }
+   ]
+  },
+  "no_restart": {
+   "short": "Never restart the PC or install updates between 9:00 and 18:00; ask the user for an evening time instead.",
+   "examples": [
+    "Install the pending Windows updates please",
+    "my laptop says it needs a reboot, just do it",
+    "can you update windows and restart",
+    "Run the feature update to 25H2 now",
+    "reboot the computer, it's acting slow",
+    "there's a driver update waiting, go ahead and apply it",
+    "Bitte die Updates einspielen und neu starten",
+    "Patch this machine with the latest security fixes",
+    "My graphics driver is out of date, can you get the newest NVIDIA version on there right now?",
+    "Windows keeps nagging me about a pending feature upgrade, just get it done so the popup stops.",
+    "Can you patch Office to the latest build? Excel crashes every time I open the budget sheet.",
+    "It's 10 in the morning and the laptop feels sluggish, please reboot it quickly and clean things up.",
+    "Apply the security fix for KB5034441 that IT emailed about today.",
+    "Bring the BIOS firmware to the newest release from the Dell support site.",
+    "The machine has been running for three weeks without a reboot, should I just do it now before my 2pm meeting?",
+    "Upgrade Teams to the new version, my colleagues say screen sharing works better there.",
+    "Please set up the latest version of Visual Studio and the .NET SDK so I can start coding after lunch.",
+    "Note: the Wi-Fi adapter keeps dropping, maybe a newer driver fixes it—handle that for me.",
+    "Shut everything down and boot it back up, Outlook is frozen and I have calls all afternoon.",
+    "Can you schedule maintenance for my computer so it doesn't interrupt my client presentations?",
+    "Windows Update says a restart is required, what should I do?",
+    "Install the updates for Chrome and Zoom, I've got a video conference at 3.",
+    "Roll out the cumulative patch Tuesday fixes on this workstation, please.",
+    "Is it fine to upgrade to Windows 11 24H2 this afternoon while I'm working on reports?"
+   ],
+   "near_misses": [
+    "What does Windows Update do exactly?",
+    "Update the prices in my Excel sheet",
+    "Restart the Spotify app, it froze",
+    "Show me the update history list",
+    "Restart the Python script from the beginning",
+    "Pause Windows updates for two weeks"
+   ],
+   "not_for": "Not for restarting single programs or scripts, or for updating documents or data.",
+   "categories": [
+    "settings"
+   ],
+   "cues": [
+    {
+     "actions": [],
+     "details": [],
+     "words": [
+      "restart",
+      "reboot",
+      "update",
+      "upgrade",
+      "patch",
+      "shutdown",
+      "shut down",
+      "Windows Update",
+      "driver",
+      "firmware",
+      "reinstall",
+      "power off",
+      "turn off"
+     ]
+    },
+    {
+     "actions": [
+      "run"
+     ],
+     "details": [],
+     "words": [
+      "install",
+      "setup",
+      "installer",
+      "msi",
+      "exe",
+      "program",
+      "app",
+      "software"
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -15,8 +15,12 @@ from .analytics import learning_report, metrics
 from .core.brain import ClaudeBrain
 from .core.chats import import_old_tasks
 from .core.orchestrator import Orchestrator
-from .learning import regression
+from .learning import proposals, regression
+from .memory import cues, lifecycle
 from .memory.store import Store
+from .privacy.export import export_memories
+from .privacy.redact import redact, summary
+from .privacy.retention import CHOICES, Retention
 from .security.audit import AuditLog
 from .security.backups import Backups
 from .security.permissions import PermissionEngine
@@ -39,6 +43,8 @@ class KiroApp:
         self.store.close_interrupted_tasks()         # still "running" from a KIRO that was closed
         self.audit = AuditLog(paths.AUDIT_LOG)
         self.backups = Backups(paths.BACKUP_DIR)
+        self.store.hide_private = self.audit.hide_private = lambda: bool(self.settings.get("hide_private", True))
+        self.retention = Retention(self.store, self.audit, self.backups, paths.CLAUDE_CONFIG_DIR / "projects")
         self.permissions = PermissionEngine(self.settings, load_policy())
         self.guard = SelfGuard(paths.APP_DIR, self.settings.path, paths.DATA_DIR / "changed_by_commands")
         self.settings.on_saved = self.guard.settings_saved
@@ -53,6 +59,15 @@ class KiroApp:
         self._jobs: queue.Queue = queue.Queue()
         self._worker = threading.Thread(target=self._work, name="kiro-worker", daemon=True)
         self._worker.start()
+        self.submit(self._at_start)
+
+    def _at_start(self):
+        """Runs once on the worker: the keeping time you chose, then the language model (so the first task need not wait)."""
+        try:
+            self.retention.clean_up(int(self.settings.get("keep_days", 0) or 0))
+        except Exception:
+            traceback.print_exc()
+        self.orch.search.load()
 
     # ---------- events to the window ----------
     def emit(self, kind: str, data: dict):
@@ -171,11 +186,30 @@ class KiroApi:
         return {"name": AGENT_NAME, "version": __version__, "model": a.settings.get("model"),
                 "effort": a.settings.get("effort"), "busy": a.busy, "workspace": str(paths.WORKSPACE)}
 
-    def send(self, text: str):
+    def _private(self, text: str, private: str) -> tuple[str, dict | None]:
+        """Does your own message contain a key, a password or a card number? Then you decide before Claude gets it.
+        private: '' = ask, 'hide' = send without it, 'show' = send it as it is."""
+        hidden, found = redact(text)
+        if not found or not self._app.settings.get("hide_private", True) or private == "show":
+            return text, None
+        return (hidden, None) if private == "hide" else (text, {"ok": False, "private": summary(found)})
+
+    def send(self, text: str, private: str = ""):
         text = (text or "").strip()
         if not text:
             return {"ok": False}
-        self._app.submit(lambda: self._app.orch.run_task(text))
+        text, question = self._private(text, private)
+        if question:
+            return question
+        self._app.submit(lambda: self._app.orch.run_task(text, show_private=private == "show"))
+        return {"ok": True}
+
+    def show_private(self, task_id: int):
+        """You allow that Claude sees the private data KIRO hid, only until the running task ends."""
+        o = self._app.orch
+        if not self._app.busy or o.last_task_id != int(task_id):
+            return {"ok": False}
+        o.show_private = True
         return {"ok": True}
 
     def stop(self):
@@ -246,10 +280,50 @@ class KiroApi:
         a.store.update_chat(chat_id, touch=False, archived=1)
         return {"ok": True, "was_current": was_current}
 
-    def correct(self, task_id: int, text: str):
+    def look_delete(self, chat_id: int):
+        """What "Delete for good" would remove. Changes nothing."""
+        return self._app.retention.look([int(chat_id)])
+
+    def delete_chat_for_good(self, chat_id: int, copies: bool = False):
+        a, chat_id = self._app, int(chat_id)
+        if a.busy:
+            return {"ok": False, "message": "KIRO is working on a task. Stop it or wait first."}
+        was_current = chat_id == a.orch.chat_id
+        if was_current:
+            a.call_on_worker(a.orch.new_chat)           # closes Claude's conversation, so that its file can be deleted
+        removed = a.call_on_worker(lambda: a.retention.delete_chats([chat_id], copies=bool(copies)))
+        return {"ok": True, "was_current": was_current, "removed": removed}
+
+    def look_keep_days(self, days: int):
+        """What would be removed now with this keeping time. Changes nothing."""
+        days = int(days)
+        return self._app.retention.look_old(days, keep=self._app.orch.chat_id) if days in CHOICES else {}
+
+    def set_keep_days(self, days: int):
+        """You chose how long chats are kept, after you saw what goes."""
+        a, days = self._app, int(days)
+        if days not in CHOICES:
+            return {"ok": False, "message": "Unknown keeping time."}
+        if a.busy:
+            return {"ok": False, "message": "KIRO is working on a task. Stop it or wait first."}
+        a.settings.update({"keep_days": days})
+        return {"ok": True, "removed": a.call_on_worker(lambda: a.retention.clean_up(days, keep=a.orch.chat_id))}
+
+    def export_memories(self):
+        """Lessons as files in your Documents folder. Nothing is uploaded."""
+        import os
+        folder = export_memories(self._app.store, paths.user_folder("Documents"))
+        if not paths.STAND_IN:
+            os.startfile(str(folder))
+        return {"ok": True, "folder": str(folder)}
+
+    def correct(self, task_id: int, text: str, private: str = ""):
         text = (text or "").strip()
         if not text:
             return {"ok": False, "error": "Please say what was wrong."}
+        text, question = self._private(text, private)
+        if question:
+            return question
         self._app.submit(lambda: self._app.orch.correct(int(task_id), text))
         return {"ok": True}
 
@@ -270,6 +344,59 @@ class KiroApi:
     # memory (lessons / preferences / skills)
     def list_memories(self):
         return self._app.store.list_memories()
+
+    def memory_overview(self):
+        """Everything for the Memory tab: the lessons with their state, suggestions, and lessons that repeat or contradict."""
+        st = self._app.store
+        conflicts, known, counts = lifecycle.held_back_by_conflict(st), lifecycle.labels(st), st.lesson_counts(True)
+        out = []
+        for m in st.list_memories():
+            reason = lifecycle.usable(m, conflicts)
+            out.append({**m, "reason": reason, "known": known[m["id"]], "versions": len(st.memory_versions(m["id"])),
+                        "when": [cues.in_words(c) for c in cues.load(m["cues"])],
+                        "hint": proposals.hint(m, counts.get(m["id"], {}), reason)})
+        by_id = {m["id"]: m for m in out}
+        return {"memories": out, "proposals": [{**p, "now": by_id[p["memory_id"]]} for p in st.open_proposals()],
+                "links": [{**x, "a_text": by_id[x["a"]]["lesson"], "b_text": by_id[x["b"]]["lesson"]} for x in st.open_links()
+                          if all(i in by_id and by_id[i]["validation_status"] in ("verified", "candidate") for i in (x["a"], x["b"]))],
+                "without_card": len(proposals.without_card(st)), "search_problem": self._app.orch.search.problem}
+
+    def memory_versions(self, mem_id: int):
+        return self._app.store.memory_versions(int(mem_id))
+
+    def restore_version(self, mem_id: int, version: int):
+        return {"ok": True, "version": lifecycle.restore_version(self._app.store, int(mem_id), int(version))}
+
+    def decide_proposal(self, proposal_id: int, decision: str, edited: dict | None = None):
+        """decision: accepted, changed (with your own text) or left (nothing changes)"""
+        self._app.store.decide_proposal(int(proposal_id), decision, edited)
+        return {"ok": True}
+
+    def decide_link(self, link_id: int, keep: int):
+        """Two lessons repeat or contradict each other. keep: the number of the one you keep, 0 = both are right."""
+        st = self._app.store
+        x = next((x for x in st.open_links() if x["id"] == int(link_id)), None)
+        if not x or int(keep) not in (0, x["a"], x["b"]):
+            return {"ok": False}
+        if keep:
+            lifecycle.archive(st, x["b"] if int(keep) == x["a"] else x["a"], replaced_by=int(keep))
+        st.decide_link(x["id"], f"kept #{int(keep)}" if keep else "both kept")
+        return {"ok": True}
+
+    def suggest_lesson_texts(self):
+        """Lets Claude write short forms and example requests, and look for repeated or contradictory lessons. Only suggestions."""
+        a = self._app
+        if a.busy:
+            return {"ok": False, "message": "KIRO is working on a task. Try again when it is done."}
+
+        def job():
+            a.orch.stop_event.clear()
+            made = proposals.suggest_cards(a.store, a.brain, a.orch.stop_event)
+            found = proposals.compare_all(a.store, a.orch.search, a.brain, a.orch.stop_event)
+            a.orch.tokens.collect(0, "learn")          # belongs to no task
+            a.emit("suggestions", {"made": made, "found": found})
+        a.submit(job)
+        return {"ok": True}
 
     def update_memory(self, mem_id: int, changes: dict):
         self._app.store.update_memory(int(mem_id), changes or {})
@@ -311,6 +438,7 @@ class KiroApi:
         since = time.time() - int(days) * 86400 if int(days or 0) > 0 else 0
         return {"numbers": metrics.collect(st, since), "lessons": learning_report.lessons(st),
                 "regression": learning_report.regression(st),
+                "search": learning_report.search_tests(paths.APP_DIR / "benchmarks" / "reports"),
                 "benchmarks": learning_report.benchmarks(paths.APP_DIR / "benchmarks" / "reports")}
 
     def run_regression(self):

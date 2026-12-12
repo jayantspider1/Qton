@@ -9,7 +9,10 @@
   "verify_results": true,
   "learn_from_self_corrections": true,
   "lessons_per_task": 6,
+  "memory_budget": 400,
   "screenshot_max_width": 1568,
+  "hide_private": true,
+  "keep_days": 0,
   "allowed_folders": [
     "{Desktop}",
     "{Documents}",

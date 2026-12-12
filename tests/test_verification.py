@@ -104,6 +104,25 @@ def test_a_fix_round_does_not_undo_what_is_right(pc, settings, policy):
     assert "do not undo it" in told[1] and "- a.json: it is there" in told[1] and "- a.json: it is there" not in told[0]
 
 
+def test_a_form_that_was_sent_is_not_quietly_sent_again(pc, settings, policy):
+    """Seen in the benchmark (B05): the form was right, KIRO's own check had doubts, and KIRO sent it a second time."""
+    page = {"label": "Save request", "is_submit": True, "url": "https://example.com/room.html"}
+    sent = []
+    doubt = dict(GOOD, verified=False, problems=["the projector box is unclear"], fix_instructions="check the box")
+    brain = FakeBrain([[tool("browser_click", ref=1), say("saved")], [tool("browser_click", ref=1), say("saved again")]], [doubt, GOOD])
+    h = Harness(pc / "h", settings, policy, brain)
+    button = h.orch.registry.get("browser_click")
+    h.orch.registry.tools["browser_click"] = type(button)(button.name, button.description, button.schema, lambda ctx, ref: sent.append(ref) or "ok",
+                                                         lambda ctx, ref: page)
+    h.orch.run_task("save the request")
+    assert "must not be sent a second time" in brain.prompts[1]
+    first, second = [x["reason"] for x in h.approvals]
+    assert "already pressed" not in first and second.startswith("KIRO already pressed this in this task, with your yes.")
+    brain.turns = [[tool("browser_click", ref=1), say("saved")]]
+    h.orch.run_task("save another request")                    # a new task starts from zero
+    assert "already pressed" not in h.approvals[-1]["reason"]
+
+
 def test_answer_claims_a_file_that_does_not_exist(pc, settings, policy):
     settings._data["max_fix_rounds"] = 0
     h, r, kinds = run(pc, settings, policy, [[tool("list_folder", path=str(pc)), say("I saved plan.txt on your Desktop.")]],
@@ -336,7 +355,7 @@ def test_lessons_are_judged_and_counted(pc, settings, policy):
     brain = FakeBrain([[tool("write_file", path=str(pc / "Desktop" / "a.txt"), content="x"), say("ok")]])
     h = Harness(pc / "h", settings, policy, brain)
     a = h.store.add_memory("lesson", "Save files on the real Desktop", keywords=["desktop"])
-    b = h.store.add_memory("lesson", "Write emails in English", keywords=["create"])
+    b = h.store.add_memory("lesson", "Write emails in English", scope="always")
     brain.checks = [dict(GOOD, rules=[{"id": a, "applies": True, "followed": True, "evidence": "saved there"},
                                       {"id": b, "applies": False, "followed": False, "evidence": "no email"},
                                       {"id": 99, "applies": True, "followed": True, "evidence": "made up"}])]

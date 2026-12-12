@@ -8,6 +8,7 @@ If Python says no, the task is not verified, whatever Claude says.
 import json
 
 from ..core.prompts import CHECKER_SCHEMA, CHECKER_SYSTEM
+from ..privacy.redact import redact
 from ..verification import problem_text
 
 # What a finished task is worth. It is stored in tasks.outcome and shown in the window.
@@ -33,8 +34,9 @@ def action_log_text(actions: list[dict], limit: int = 14000) -> str:
 
 
 def check_task(brain, task_text: str, memory_note: str, actions: list[dict], final_answer: str,
-               stop_event=None, facts=(), earlier=(), told=()) -> dict | None:
+               stop_event=None, facts=(), earlier=(), told=(), hide: bool = False) -> dict | None:
     """Claude's part. None when there was no usable answer. earlier: the tasks before this one in the same chat.
+    hide: leave private data out.
     told: what KIRO's check already asked to fix in this task; without it the checker calls those fixes unwanted."""
     before = "\n".join(f"- task #{t['id']}: {' '.join(t['text'].split())[:200]}" for t in earlier)
     prompt = (f"EARLIER REQUESTS IN THIS CHAT:\n{before or '(none)'}\n\n"
@@ -45,7 +47,7 @@ def check_task(brain, task_text: str, memory_note: str, actions: list[dict], fin
               + ("\n".join(f.line() for f in facts) or "(nothing it could check)") +
               ("\n\nKIRO'S CHECK ALREADY ASKED THE AGENT TO FIX THIS:\n" + "\n".join(f"- {t}" for t in told) if told else "") +
               f"\n\nAGENT'S FINAL ANSWER:\n{final_answer}")
-    return brain.structured(system=CHECKER_SYSTEM, prompt=prompt, json_schema=CHECKER_SCHEMA,
+    return brain.structured(system=CHECKER_SYSTEM, prompt=redact(prompt)[0] if hide else prompt, json_schema=CHECKER_SCHEMA,
                             stop_event=stop_event)
 
 

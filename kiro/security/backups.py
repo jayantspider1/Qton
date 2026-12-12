@@ -49,6 +49,27 @@ class Backups:
                 pass
         return out
 
+    def of_tasks(self, task_ids) -> list[dict]:
+        return [e for e in self._all() if e.get("task_id") in task_ids]
+
+    def older_than(self, day: str) -> list[dict]:
+        return [e for e in self._all() if e.get("ts", "") < day]
+
+    def remove(self, entries: list[dict]) -> int:
+        """Deletes these saved versions for good. Undo is then no longer possible for them."""
+        gone = {e["id"] for e in entries}
+        if not gone:
+            return 0
+        with _lock:
+            for e in entries:
+                p = Path(e["backup"]) if e.get("backup") else None
+                if p and self.dir.resolve() in p.resolve().parents:          # never anything outside KIRO's own folder
+                    shutil.rmtree(p.parent, ignore_errors=True)
+                    if p.parent.parent.is_dir() and not any(p.parent.parent.iterdir()):
+                        p.parent.parent.rmdir()
+            self.index.write_text("".join(json.dumps(x) + "\n" for x in self._all() if x["id"] not in gone), encoding="utf-8")
+        return len(gone)
+
     def recent(self, n: int = 50) -> list[dict]:
         return list(reversed(self._all()))[:n]
 

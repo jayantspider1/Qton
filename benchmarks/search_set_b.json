@@ -1,0 +1,2986 @@
+{
+ "about": "The author wrote lessons and requests without knowing how KIRO searches. A second reader said for each request which lessons matter, without seeing the author's intention. needs = both say so. fits_too = only one of them says so, or the second reader says \"maybe\": such a lesson counts neither as missed nor as wrong. Half of the LESSONS (with all their requests) is locked as 'final'. ",
+ "locked": [
+  "bcc_many",
+  "both_timezones",
+  "budget_categories",
+  "bw_charts",
+  "char_count",
+  "copy_verify",
+  "keep_proportions",
+  "leading_zeros",
+  "minutes_tasks",
+  "percent_absolute",
+  "pip_venv",
+  "quotes_verbatim",
+  "recipe_five",
+  "recycle_bin",
+  "scrape_pause",
+  "sql_columns",
+  "transcript_unclear",
+  "video_mp4",
+  "which_anil",
+  "whole_word_replace"
+ ],
+ "lessons": {
+  "fake_emails": {
+   "kind": "lesson",
+   "lesson": "Made-up mail addresses in test or sample data always end in example.com, never in a domain that could exist.",
+   "task": "Create sample customers for the mailing test",
+   "mistake": "Test mails went to the real mailbox of a stranger.",
+   "keywords": "test data, mail address, example.com"
+  },
+  "office_address": {
+   "kind": "lesson",
+   "lesson": "Our office has moved: the address is now 18 Tamarind Lane, 4th floor. Never use the old one (7 Station Road), even if a template still has it.",
+   "task": "Make new letterhead from the old template",
+   "mistake": "The letterhead still had 7 Station Road on it and 500 sheets were printed.",
+   "keywords": "office, address, Tamarind Lane, moved"
+  },
+  "git_branch": {
+   "kind": "lesson",
+   "lesson": "Never push directly to main: always make a branch and push that one.",
+   "task": "Push the changed start page",
+   "mistake": "The half-finished change went straight to main and the site was broken for everyone.",
+   "keywords": "git, push, branch, main"
+  },
+  "whole_word_replace": {
+   "kind": "lesson",
+   "lesson": "When replacing a word in texts or files, replace only whole words, not parts of other words, and tell me how many places were changed.",
+   "task": "Replace 'art' with 'craft' in the course programme",
+   "mistake": "'start' became 'stcraft' and 'party' became 'pcrafty' on 30 pages.",
+   "keywords": "replace, whole word, text, count"
+  },
+  "copy_verify": {
+   "kind": "lesson",
+   "lesson": "After copying or moving files to another drive, stick or computer, compare the number of files and the total size on both sides and tell me the result.",
+   "task": "Put the photo archive on the external disk",
+   "mistake": "It said done, but 140 files were missing because their paths were too long.",
+   "keywords": "copy, move, drive, check, count"
+  },
+  "strip_location": {
+   "kind": "lesson",
+   "lesson": "Before photos go to somebody else or on the internet, remove the place data (GPS) from them.",
+   "task": "Put the pictures of my old bicycle on the sales site",
+   "mistake": "The photos still contained the coordinates of our house.",
+   "keywords": "photos, GPS, sharing, remove, privacy"
+  },
+  "code_not_onedrive": {
+   "kind": "lesson",
+   "lesson": "New programming projects belong in D:\\Code, not on the desktop and not in OneDrive, because syncing damages them.",
+   "task": "Start a project for the parking app",
+   "mistake": "The project was created in OneDrive and the sync broke the git folder.",
+   "keywords": "new project, code, folder, OneDrive"
+  },
+  "transcript_unclear": {
+   "kind": "lesson",
+   "lesson": "When typing up recordings or handwriting, mark unclear places with [unclear] and never guess.",
+   "task": "Type up the old family letters",
+   "mistake": "A surname was guessed and was wrong in the family chronicle.",
+   "keywords": "transcript, handwriting, recording, unclear"
+  },
+  "run_alone_log": {
+   "kind": "lesson",
+   "lesson": "Anything that runs by itself (scheduled, at start-up or in the background) must write a line with the time and the result to a log file.",
+   "task": "Let the stock export run every night",
+   "mistake": "The nightly job had been failing for three weeks and nobody noticed.",
+   "keywords": "scheduled, background, automatic, log file"
+  },
+  "compare_loose": {
+   "kind": "lesson",
+   "lesson": "When two lists or files are compared, ignore upper and lower case and spaces at the start and end.",
+   "task": "Check the list of rooms against the cleaning plan",
+   "mistake": "Almost every room was reported as different only because of capital letters and spaces.",
+   "keywords": "compare, two lists, case, spaces"
+  },
+  "recipe_five": {
+   "kind": "lesson",
+   "lesson": "Recipes always for five people, because we are five at home.",
+   "task": "Recipe for vegetable curry",
+   "mistake": "The recipe was for two people and there was not enough food.",
+   "keywords": "recipe, five people, amounts"
+  },
+  "inclusive_days": {
+   "kind": "lesson",
+   "lesson": "When you count the days between two dates, count the first and the last day as well, and say so.",
+   "task": "Enter my leave from 3 to 7 March",
+   "mistake": "The leave was counted as four days instead of five.",
+   "keywords": "days, count, from, until, inclusive"
+  },
+  "minutes_tasks": {
+   "kind": "lesson",
+   "lesson": "Minutes of meetings and phone calls end with a table: who does what by when.",
+   "task": "Write the minutes of the works council meeting",
+   "mistake": "The tasks were hidden in the text and nobody did them.",
+   "keywords": "minutes, meeting, tasks, table"
+  },
+  "metric_only": {
+   "kind": "lesson",
+   "lesson": "Give sizes, weights and distances only in metric units; convert inches, feet, pounds and miles.",
+   "task": "List of shelves that fit into the hallway",
+   "mistake": "The list was in inches and I ordered a shelf that was too wide.",
+   "keywords": "units, metric, inches, convert"
+  },
+  "rename_preview": {
+   "kind": "lesson",
+   "lesson": "Before renaming more than one file, show me the list old name -> new name and wait for my OK.",
+   "task": "Put the client name at the front of all scanned contracts",
+   "mistake": "46 files were renamed straight away with client and year swapped, and it took an hour to put them right.",
+   "keywords": "rename, several files, preview, confirm"
+  },
+  "budget_categories": {
+   "kind": "lesson",
+   "lesson": "In our household budget file use only the categories that are already there; if it is unclear, write 'check'. Never make up new ones.",
+   "task": "Enter the October receipts in the household budget",
+   "mistake": "Eleven new categories were invented and the yearly total no longer worked.",
+   "keywords": "household budget, categories, expenses"
+  },
+  "which_anil": {
+   "kind": "lesson",
+   "lesson": "I know two people called Anil: Anil Varma from purchasing and Anil Thomas from the cricket club. If I only say Anil, ask which one I mean.",
+   "task": "Send Anil the list of spare parts",
+   "mistake": "The list went to the Anil from the cricket club.",
+   "keywords": "Anil, name, which one, ask"
+  },
+  "bw_charts": {
+   "kind": "lesson",
+   "lesson": "Charts must be readable when printed in black and white: use line styles, patterns or direct labels, not only colours.",
+   "task": "Chart of the sales of the three branches",
+   "mistake": "In the printed handout all three lines were the same grey.",
+   "keywords": "chart, black and white, print, patterns"
+  },
+  "scrape_pause": {
+   "kind": "lesson",
+   "lesson": "When a program fetches many pages or files from one website, wait two seconds between them.",
+   "task": "Collect the results of all league matches from the website",
+   "mistake": "The site blocked our connection after 300 requests in one minute.",
+   "keywords": "website, many pages, download, wait"
+  },
+  "quotes_verbatim": {
+   "kind": "lesson",
+   "lesson": "Words quoted from somebody stay exactly as they were said or written, with mistakes and dialect; never correct or smooth them.",
+   "task": "Improve the language of the interview with the fisherman",
+   "mistake": "His dialect was turned into standard English and he complained that he had never said that.",
+   "keywords": "quotation, original words, unchanged"
+  },
+  "leading_zeros": {
+   "kind": "lesson",
+   "lesson": "When files get running numbers, write the numbers with leading zeros and equal length (001, 002 ... 120), otherwise they are sorted wrongly.",
+   "task": "Export the comic as single pages",
+   "mistake": "The pages were called 1, 10, 11, 2 in the folder and were printed in the wrong order.",
+   "keywords": "running number, file names, zeros, sorting"
+  },
+  "gst_stated": {
+   "kind": "lesson",
+   "lesson": "With every price for customers, write whether it is with or without GST.",
+   "task": "Offer for twelve garden benches",
+   "mistake": "The customer thought the price was the final one and refused to pay the tax on top.",
+   "keywords": "price, customer, GST, offer"
+  },
+  "averages_empty": {
+   "kind": "lesson",
+   "lesson": "Empty cells and missing values do not count as zero in an average: leave them out and say how many values were used.",
+   "task": "Average of the monthly water readings",
+   "mistake": "Two months without a reading were taken as zero and the result was far too low.",
+   "keywords": "average, empty cells, missing values, zero"
+  },
+  "keep_proportions": {
+   "kind": "lesson",
+   "lesson": "When a picture has to fit a given size, never stretch it: keep the proportions and fill the rest with a border or crop it.",
+   "task": "Bring the team photo to the size of the header",
+   "mistake": "The photo was pulled wide and everybody looked squashed.",
+   "keywords": "picture, resize, proportions, stretch"
+  },
+  "char_count": {
+   "kind": "lesson",
+   "lesson": "If a text may only have a certain number of characters, count them including spaces and write the number under the text.",
+   "task": "Short description for the event calendar, at most 180 characters",
+   "mistake": "The text was 14 characters too long and the form cut off the end.",
+   "keywords": "character limit, count, length, text"
+  },
+  "percent_absolute": {
+   "kind": "lesson",
+   "lesson": "Whenever you give a percentage, write the absolute numbers next to it, for example 40 % (6 of 15).",
+   "task": "Report on the punctuality of our suppliers",
+   "mistake": "The report said 50 % of the suppliers were late, but there were only two suppliers.",
+   "keywords": "percentage, share, absolute numbers"
+  },
+  "video_mp4": {
+   "kind": "lesson",
+   "lesson": "Save videos as MP4 with H.264, because our TV can't play anything else.",
+   "task": "Convert the film of the school play for the TV",
+   "mistake": "The film was saved as HEVC in an MKV and the TV only showed a black picture.",
+   "keywords": "video, MP4, H.264, TV"
+  },
+  "firefox_open": {
+   "kind": "lesson",
+   "lesson": "When a web page is to be opened on my screen, use Firefox, not Edge.",
+   "task": "Open the page with the bus connections",
+   "mistake": "The page opened in Edge, where my bookmarks and extensions are missing.",
+   "keywords": "web page, open, Firefox, Edge"
+  },
+  "bcc_many": {
+   "kind": "lesson",
+   "lesson": "Mails to a group of people: put the addresses in BCC, never in To or CC, so that nobody sees the addresses of the others.",
+   "task": "Write to the parents about the school trip",
+   "mistake": "All 28 parents could see each other's private address.",
+   "keywords": "mail, several recipients, BCC, addresses"
+  },
+  "mother_large": {
+   "kind": "lesson",
+   "lesson": "Everything my mother is meant to read gets at least 18-point type and short sentences.",
+   "task": "Print the phone numbers of the neighbours for my mother",
+   "mistake": "The sheet was in small type and she could not read it.",
+   "keywords": "mother, large type, read, print"
+  },
+  "homework_hints": {
+   "kind": "lesson",
+   "lesson": "When it is about school work of my son Rohan, do not give the solution, only hints and questions that lead him to it.",
+   "task": "Help Rohan with his fractions",
+   "mistake": "He got the finished solution and copied it without understanding it.",
+   "keywords": "Rohan, homework, school, hints"
+  },
+  "surname_sort": {
+   "kind": "lesson",
+   "lesson": "When people are listed alphabetically, sort them by family name, not by first name.",
+   "task": "Print the list of participants in alphabetical order",
+   "mistake": "The list was sorted by first names and at the door nobody could be found on it.",
+   "keywords": "people, names, alphabetical, surname"
+  },
+  "hotel_cancel": {
+   "kind": "lesson",
+   "lesson": "When looking for hotels or holiday flats, suggest only those that can be cancelled free of charge.",
+   "task": "Find a hotel for the trip to the coast",
+   "mistake": "The trip was called off and the room had to be paid in full.",
+   "keywords": "hotel, holiday flat, cancel, free"
+  },
+  "dups_keep_newest": {
+   "kind": "lesson",
+   "lesson": "When removing duplicate entries, keep the newest one, not the first one.",
+   "task": "Clean up the address list of the association",
+   "mistake": "The old addresses stayed in the list and the new ones were thrown out.",
+   "keywords": "duplicates, remove, keep newest"
+  },
+  "slides_six_lines": {
+   "kind": "lesson",
+   "lesson": "Slides have at most six short lines; everything else goes into the speaker notes.",
+   "task": "Presentation about the new stock system",
+   "mistake": "The slides were full of text and the people in the back could not read anything.",
+   "keywords": "slides, presentation, six lines, notes"
+  },
+  "sql_columns": {
+   "kind": "lesson",
+   "lesson": "In SQL queries name the columns that are needed, never use SELECT *.",
+   "task": "Query for the overdue invoices",
+   "mistake": "SELECT * fetched 60 columns and the report broke when a new column was added.",
+   "keywords": "SQL, query, columns, SELECT"
+  },
+  "both_timezones": {
+   "kind": "lesson",
+   "lesson": "When a time concerns somebody in another country, always write it for both places with the city, for example 15:00 Pune / 11:30 Berlin.",
+   "task": "Invite the client in Lisbon to a video call",
+   "mistake": "Only our own time was in the invitation and the client joined hours too late.",
+   "keywords": "time, time zone, abroad, call"
+  },
+  "unzip_own_folder": {
+   "kind": "lesson",
+   "lesson": "Unpack archives into a new folder with the name of the archive, never loose into the folder where the archive is.",
+   "task": "Unpack the icon collection in Downloads",
+   "mistake": "300 icons lay loose between my own files.",
+   "keywords": "unpack, archive, zip, own folder"
+  },
+  "recycle_bin": {
+   "kind": "lesson",
+   "lesson": "When you delete files or folders for me, put them in the Recycle Bin, never delete them permanently.",
+   "task": "Clear the old installers out of the Tools folder",
+   "mistake": "The files were deleted for good; a licence file was among them and could not be brought back.",
+   "keywords": "delete, files, Recycle Bin, permanent"
+  },
+  "pip_venv": {
+   "kind": "lesson",
+   "lesson": "Install Python packages only in the virtual environment of the project (.venv), never in the global Python.",
+   "task": "Install a package for the plotting script",
+   "mistake": "The package went into the global Python and broke another program.",
+   "keywords": "Python, package, install, venv, pip"
+  }
+ },
+ "requests": [
+  {
+   "text": "handbook.txt sounds old-fashioned, use 'staff' where it says 'men'",
+   "needs": [
+    "whole_word_replace"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "the courier asks where he should drop off the twelve chairs for the office, answer him",
+   "needs": [
+    "office_address"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Set up an empty C# solution for the label printer driver, one library and one console program",
+   "needs": [
+    "code_not_onedrive"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Make a gallery page for the club website out of the pictures in D:\\Regatta2025",
+   "needs": [
+    "strip_location"
+   ],
+   "fits_too": [
+    "keep_proportions"
+   ],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Why does my sourdough starter smell like nail polish?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Write a polite letter to the neighbour, his wind chime has been keeping us awake for three weeks",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "We're renting the marquee from Friday 11 June till Monday 14 June at 90 a day, work out what that comes to",
+   "needs": [
+    "inclusive_days"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "I fixed the typo on the start page directly in index.html. Please see to it that it also gets into the repository on the server.",
+   "needs": [
+    "git_branch"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "draw me a lighthouse out of text characters",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Fix the typos in my travel diary day3.txt, I typed it on the phone in a bus",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "In letter_to_council.docx the line spacing is different on page 2, make it the same all the way through",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Where do I find the setting that stops apps from seeing my location?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Which entries are in invited.txt but not in confirmed.txt?",
+   "needs": [
+    "compare_loose"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Is OneDrive done syncing?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "I need the voice message from the plumber as text, plumber.ogg",
+   "needs": [
+    "transcript_unclear"
+   ],
+   "fits_too": [
+    "quotes_verbatim"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Write a bedtime story with a hedgehog that's afraid of the dark, and an owl should come into it as well",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "What colour goes well with #1d3557?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "faq_library.txt as a pptx, one question each, with a nice cover",
+   "needs": [
+    "slides_six_lines"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Compare a gravel bike and a touring bike for my way to work, just a few sentences",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "How long is the walk in walk_yorkshire.txt and how much climbing is there? The blogger is English.",
+   "needs": [
+    "metric_only"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "I'd like my PC to look by itself each Monday when the domain of our rowing club expires and leave a note on the desktop if it's less than a month",
+   "needs": [
+    "run_alone_log"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "The holiday film iceland.mkv doesn't run in the living room, can you do something about that?",
+   "needs": [
+    "video_mp4"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Which free tool is good for renaming lots of files at once? Just tell me the name, I'll look at it myself.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Summarise the American manual bandsaw_manual.pdf for me, mostly which blades fit and how big the table is",
+   "needs": [
+    "metric_only"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Show me the last five commits in D:\\Code\\tidecalc",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "can you have sync_tags.ps1 run quietly every 20 minutes while I'm working?",
+   "needs": [
+    "run_alone_log"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Get me the opening times of all 140 outdoor pools from the county site, every pool has its own page there",
+   "needs": [
+    "scrape_pause"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "How many customers are in clients.csv twice? Don't change anything, I only want the number.",
+   "needs": [],
+   "fits_too": [
+    "compare_loose"
+   ],
+   "source": "unclear",
+   "half": "tune"
+  },
+  {
+   "text": "Page 6 of yearly_review.docx needs a graph that compares the rain in 2023, 2024 and 2025",
+   "needs": [
+    "bw_charts"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "I have to talk for ten minutes about the new bike shed at the works meeting, prepare something I can show on the projector",
+   "needs": [
+    "slides_six_lines"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Use the phrase 'recipe for disaster' in a headline about the new parking garage",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "answer the lady who wants to know what the repair of her acordion will cost, tell her about 4500",
+   "needs": [
+    "gst_stated"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "which guesthouses in the Harz have a sauna and cost less then 90 a night",
+   "needs": [
+    "hotel_cancel"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Make a sample page of our member directory so the print shop sees what it'll look like, with invented members and their contact details",
+   "needs": [
+    "fake_emails"
+   ],
+   "fits_too": [
+    "surname_sort"
+   ],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Make the header line in inventory.xlsx bold and a bit bigger",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "in D:\\Samples there are three zips (drums, strings, brass), I want to use what's in them in my song",
+   "needs": [
+    "unzip_own_folder"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "In which countries were the pictures in D:\\Photos\\Interrail taken? I only want to know it for myself.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Pick five nice entries out of guestbook.txt for the wall in the hall, each with the name below it",
+   "needs": [
+    "quotes_verbatim"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "What share of the tickets in helpdesk_q3.xlsx was closed within a day?",
+   "needs": [
+    "percent_absolute"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Write a function that reads sensor.txt line by line and gives back the mean humidity for every hour",
+   "needs": [
+    "averages_empty"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Write an Outlook macro that sends the monthly bulletin to the people in the sheet Subscribers",
+   "needs": [
+    "bcc_many"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "I'm reorganising the tool wall in the garage. There are 9 screwdrivers, 4 pliers, 2 hammers, a level and a set of chisels. Suggest how to group them so that what I use daily is within reach, a rough text drawing is enough.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "python script that reads the readings table out of sensors.db and writes it into a csv, newest at the top",
+   "needs": [
+    "sql_columns"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "What does the name Anil actually mean?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "the variable i in loop_tools.js should be called index, nobody understands that code otherwise",
+   "needs": [
+    "whole_word_replace"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Write a Python function that takes guests like 'Meera Joshi' or 'Olav Brandt' and returns them in alphabetical order for the place cards",
+   "needs": [
+    "surname_sort"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "turn standup_tuesday.txt into a protocol for the team",
+   "needs": [
+    "minutes_tasks"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Pick three board games for a rainy evening with two teenagers who'd rather look at their phones",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Colour every second row in seats.xlsx light grey",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "My sync tool chokes on the accented letters in the file names under D:\\Letters_Grandpa. Swap them for plain a, e, o, u and then start the sync again.",
+   "needs": [
+    "rename_preview"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Add a column Supplier between B and C in parts.xlsx and leave it empty",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Go through the family budget and sort the entries that have no label yet",
+   "needs": [
+    "budget_categories"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Put a table of contents at the front of handbook_volunteers.docx",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Update the requests library in my weather project to the newest version and check that forecast.py still starts",
+   "needs": [
+    "pip_venv"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "put this in my calendar: online lecture from the maritime museum in Boston, starts at 2 pm their time on the 14th",
+   "needs": [
+    "both_timezones"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Packing list for a three-day canoe trip in May, I always forget something. Put it in a text file on the desktop.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "In the contact form there should be grey text in the boxes for name and email so that people see what to type",
+   "needs": [
+    "fake_emails"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "My scanner calls everything scan_xxx. Look at the first page of each PDF in Desktop\\Warranties and give it a name that says which appliance it belongs to.",
+   "needs": [
+    "rename_preview"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Phone list for the night watch: pick the names and numbers out of nightwatch_mails.txt, put them into a Word table and order it so you find someone quickly by letter",
+   "needs": [
+    "surname_sort"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Take a still every 10 seconds from the drone clip coastline.mov (about 25 minutes long) and put them in D:\\Stills as PNG",
+   "needs": [
+    "leading_zeros"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Explain recursion to me with something from the kitchen",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "I need logo_beehive.png in 1200x300 for the banner at the top of the club site",
+   "needs": [
+    "keep_proportions"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Delete the second paragraph in cover_letter.docx, it repeats the first one",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Who of the ski trip people in skitrip.docx hasn't paid yet according to payments.xlsx?",
+   "needs": [
+    "compare_loose"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Write the function rental_days(start, end) for the bike hire tool, it's empty right now",
+   "needs": [
+    "inclusive_days"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Make a quiz with eight questions about trees for the scouts, the answers on a separate page",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Show in a bar diagram how many visitors each of the four stands had per day, numbers are in stands.xlsx",
+   "needs": [
+    "bw_charts"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "The README of tidecalc is finally finished, put it online, the repo already has its remote",
+   "needs": [
+    "git_branch"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "The member list in report.php takes ages to load, I think it's the database statement in line 40. Can you rewrite it?",
+   "needs": [
+    "sql_columns"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Save garden_fair.pptx as a PDF",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "I'm looking for a word that means the same as stubborn but sounds friendlier",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Write a detailed description of the old watermill for the village chronicle, as long as you like, the facts are in mill_facts.txt",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "how many pixels does banner_spring.png have, width and height",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Write up my notes from the allotment association evening, notes_12nov.txt, it goes to the board",
+   "needs": [
+    "minutes_tasks"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Find the PDF with the warranty for the dishwasher, it must be somewhere in Documents",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "The project D:\\Code\\tidecalc has a requirements.txt, get it running on this machine",
+   "needs": [
+    "pip_venv"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Get the 6 photos of the sofa ready for the classified ad, they're in Desktop\\Sofa",
+   "needs": [
+    "strip_location"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Type up letter_1943.jpg, great-grandfather's handwriting is awful",
+   "needs": [
+    "transcript_unclear"
+   ],
+   "fits_too": [
+    "quotes_verbatim"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Set it up so that rates.py gets started every morning at 7",
+   "needs": [
+    "run_alone_log"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "there are like 200 .tmp files in C:\\Work\\Renderings, get rid of them",
+   "needs": [
+    "recycle_bin"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "I need 50 customers to try out the import: name, town, mail address",
+   "needs": [
+    "fake_emails"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "get all the portraits in Team\\Portraits to 400 x 400 for the bagde printer",
+   "needs": [
+    "keep_proportions"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Jonas put textures.rar into D:\\Cottage. Extract it, I want to see the wood ones",
+   "needs": [
+    "unzip_own_folder"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "my boy needs half a page about volcanoes for geography till Thursday and has no idea how to begin",
+   "needs": [
+    "homework_hints"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Somewhere to sleep in Ljubljana for the first weekend in May, two adults, near the old town",
+   "needs": [
+    "hotel_cancel"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Which plants can stand a north-facing balcony with a lot of wind?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Explain in plain words what a LEFT JOIN does, no code please, something with socks and drawers",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "I want to learn touch typing in four weeks, make me a plan with 15 minutes a day",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "The part numbers in stock_list.xlsx should be unique but they aren't. Each part may only be there once.",
+   "needs": [
+    "dups_keep_newest"
+   ],
+   "fits_too": [
+    "compare_loose"
+   ],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "I have to replace the battery in my wireless keyboard, does it take AA or AAA?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "I'd like to see how our electricity and gas use has developed since January. meter.xlsx has it, a picture tells me more than rows of numbers.",
+   "needs": [
+    "bw_charts"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "turn on dark mode",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Look on the website of the swimming pool whether they're open on Sundays and tell me",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Write a toast for Ines and Tobias, they've known each other since the sailing course in 2011 and both hate long speeches",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Reply to Nikhil that the keys are at the reception",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Update the sheet with our pottery courses, beginners now 1800, advanced 2600",
+   "needs": [
+    "gst_stated"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "My new laptop is here. Get everything from Documents over to \\\\HOMEBOX\\transfer so I can fetch it from there",
+   "needs": [
+    "copy_verify"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Join part1.txt, part2.txt and part3.txt of my short story into story_full.txt. Once that's done nobody needs the three parts.",
+   "needs": [
+    "recycle_bin"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Find an hour next week when I can ring my cousin in Melbourne, I'm only free after dinner",
+   "needs": [
+    "both_timezones"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "I'm going to the building site tomorrow. Take the project folders Bridge, Quay and Lock onto drive G: and then open G: so I can see them",
+   "needs": [
+    "copy_verify"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Text message to the customers that the shop stays closed on Monday, it has to fit into a single SMS",
+   "needs": [
+    "char_count"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "What version of Python is installed here?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Make a sign for the shop window: all table lamps now 990",
+   "needs": [
+    "gst_stated"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Order the staff list in team.xlsx by the date they joined, longest-serving at the top",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "the choir members as a clean list from A to Z, they're all over the place in choir_2026.docx",
+   "needs": [
+    "surname_sort"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "show me the page with the local tide tables",
+   "needs": [
+    "firefox_open"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "get pillow for me in D:\\Code\\stamps, I want to play with image filters there",
+   "needs": [
+    "pip_venv"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "I'm planning my study. The new desk top is 63 by 31.5 inches and goes under the window. Make a little sketch with two monitors and the lamp on it, seen from above, with the sizes written along the edges.",
+   "needs": [
+    "metric_only"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "What time do we have to be out of the hotel in Porto on the last day? The booking confirmation is porto.pdf.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "What comes after the signed contract in the flow chart in onboarding.pdf?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Tell everybody on tenants.xlsx by mail that the water is off on the 9th from 8 to 12",
+   "needs": [
+    "bcc_many"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "A lady wants to adopt one of our kittens. Write her a friendly mail and attach kitten1.jpg and kitten2.jpg",
+   "needs": [
+    "strip_location"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "The scaffold stood at the house from 6 March until 21 April. The company charges per day, so how many days is that?",
+   "needs": [
+    "inclusive_days"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "How wide is the gap between the columns in layout.css? I believe it's 24px",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "How often does the word 'however' turn up in my thesis.docx?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Which languages are spoken in Nairobi?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Make a duplicate of the sheet January in shifts.xlsx and call it February",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "What was the last thing I asked you to do yesterday?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "fill in the gaps in english_p34.jpg, rohan has to hand it in tommorow",
+   "needs": [
+    "homework_hints"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Turn the numbered list in house_rules.docx into bullet points",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "what mark do the trainees give the course overall? feedback_forms.xlsx, scale is 1 to 6",
+   "needs": [
+    "averages_empty"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Write a haiku about a broken umbrella",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "in dice.html clicking the dice does nothing any more since I added the second button, have a look",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "The cards of my board game have to be exactly 63 x 88 mm at 300 dpi. Fit my drawings from Cards\\Art to that.",
+   "needs": [
+    "keep_proportions"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "how long was grandpa at sea that time? the log says went aboard 2 Nov 1957, off the ship 19 Jan 1958",
+   "needs": [
+    "inclusive_days"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Draft a notice for the stairwell: bicycles must not be left in front of the cellar door",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "For the spring check I need to know which tools have been lent out for longer than 30 days and to whom, so that I can phone people. The table is tool_loans, the names are in borrowers. Write me the SQL, I'll run it myself.",
+   "needs": [
+    "sql_columns"
+   ],
+   "fits_too": [
+    "inclusive_days"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "The rental portal gives me 250 characters for the flat: 2 rooms, balcony, quiet, five minutes to the tram. Make it sound nice.",
+   "needs": [
+    "char_count"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Put 2025_ in front of every worksheet in Documents\\ChoirSheets, the rest stays the way it is called now",
+   "needs": [
+    "rename_preview"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "The bank export november.csv needs to go into our budget file",
+   "needs": [
+    "budget_categories"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "The meeting with the caretaker is tomorrow at 10 in room 3, please put it in my calendar",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Check whether the addresses in newsletter_list.csv are written properly, an @ and a dot and so on",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Why's my laptop fan so loud when I only have one document open?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "the mp3s in D:\\Music\\Audiobooks\\Harbour Lights all start with 'copy of ', get rid of that prefix pls",
+   "needs": [
+    "rename_preview"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "orders_may.xlsx says it's locked for editing by another user but there's only me here, what now",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "chart_tool.py says No module named 'openpyxl', fix that",
+   "needs": [
+    "pip_venv"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "What did I pay for the lawnmower? The receipt must be somewhere in Documents\\Receipts.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "While we're away the neighbour waters the tomatoes and my mother does the indoor plants. One sheet for each of them, please.",
+   "needs": [
+    "mother_large"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Add the French keyboard layout, but keep the German one too",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Plot the water level of both wells over the year from wells.csv",
+   "needs": [
+    "bw_charts"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Suggest a title for my talk about lichens on gravestones, something that makes people curious",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Is the museum of clocks open on public holidays?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "My mum can't work out the new washing machine. The manual is wm_7kg.pdf, make a page out of it with just the two programs she needs",
+   "needs": [
+    "mother_large"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "In style.css the button should have round corners and get darker when the mouse is over it",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "on which date is the third Sunday in Advent this year",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Translate 'the goat is standing on the roof again' into Italian and Finnish",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Which programs start together with Windows on this PC?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Split the 84-page manual pump_service.pdf so that each page is its own PDF, target is D:\\Pump\\Pages",
+   "needs": [
+    "leading_zeros"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "A job candidate comes to see us on Monday, by bus from the main station. Write her how to find us.",
+   "needs": [
+    "office_address"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "In D:\\Code\\scanner I need something that reads QR codes from photos. Take whatever library is good and try it out on qr_test.jpg.",
+   "needs": [
+    "pip_venv"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "which files did I change last on Friday afternoon?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "For the newsletter: one cheerful sentence about the tombola and what percentage of the lots won something, lots.xlsx has it all",
+   "needs": [
+    "percent_absolute"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Rohan is stuck with task 4b on his maths sheet, sheet_12.jpg, can you help him?",
+   "needs": [
+    "homework_hints"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "How do I get the squeak out of a door hinge without oil?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "I need a regex that finds number plates like HH-AB 1234 in a text",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "write anil a few lines, i'm running 20 minutes late",
+   "needs": [
+    "which_anil"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "We want to go to the seaside for a week in September with the dog, find three places to stay",
+   "needs": [
+    "hotel_cancel"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "pack up the pictures from the daycare party so that I can hand them to the other parents",
+   "needs": [
+    "strip_location"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "The 30 or so drawings in E:\\Plans\\Stairwell end in .JPEG, .jpg and .JPG. I'd like every one of them to be .jpg",
+   "needs": [
+    "rename_preview"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Set a timer for 12 minutes, the bread is in the oven",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "make the label converter start together with windows and let it watch C:\\Labels\\In",
+   "needs": [
+    "run_alone_log"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Number the headings in thesis_outline.docx: 1, 1.1, 1.2 and so on",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Write a funny out-of-office text, I'm in the mountains until the 22nd and there's no reception up there",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Cut the first 40 seconds off swimming_gala.mov",
+   "needs": [
+    "video_mp4"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "The PowerPoint for the beekeepers is far too crowded, do something about it before Thursday",
+   "needs": [
+    "slides_six_lines"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "How long do I have to boil an egg so that the yolk stays soft?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "How many things are sitting in my Recycle Bin at the moment?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Convert voice_memo_7.m4a to mp3",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Draft the mail to the 17 applicants who didn't get the trainee position, polite and short",
+   "needs": [
+    "bcc_many"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Refactor the long if-chain in shipping.py into a dictionary and run the program once to see that the output is still the same",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Write to Anil Varma that the order for the desk lamps can go out",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Put a page with a pancake recipe into Cookbook.docx, after the waffles, in the same style as the others",
+   "needs": [
+    "recipe_five"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Since the phone sync I have Leena Carlsen three times in my contacts, and lots of others too. Sort that out.",
+   "needs": [
+    "dups_keep_newest"
+   ],
+   "fits_too": [
+    "compare_loose"
+   ],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "I don't need the folder Desktop\\Raffle2023 any more, it can go",
+   "needs": [
+    "recycle_bin"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Go through survey_canteen.csv and tell me how big the part of people is who'd like a vegetarian day",
+   "needs": [
+    "percent_absolute"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Combine addresses_2023.xlsx and addresses_2025.xlsx into one sheet without anybody being in there two times",
+   "needs": [
+    "dups_keep_newest"
+   ],
+   "fits_too": [
+    "compare_loose"
+   ],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Make a sign-in sheet for Saturday's first aid course out of registrations.xlsx, alphabetical please",
+   "needs": [
+    "surname_sort"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Make a flyer for the open day at our office on 21 March, coffee and a tour of the workshop",
+   "needs": [
+    "office_address"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "What does the housing association want from me? The letter is housing_letter.pdf, and by when do I have to answer?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "return labels for our company, 24 on a sheet, with the small logo",
+   "needs": [
+    "office_address"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "What's the highest value in column F of rainfall.xlsx and which row is it in?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "the volume always jumps to 100 when a video call starts, can that be turned off?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Since the update the taskbar icons are on the left, put them back in the middle",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Make an A3 poster with the sentence my grandfather wrote in his diary on the day the harbour froze over, it's in diary_excerpt.txt, last paragraph",
+   "needs": [
+    "quotes_verbatim"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "At the bottom of rowing_times.xlsx I'd like a row with the average per boat, the header should stay blue",
+   "needs": [
+    "averages_empty"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Set a plain dark green desktop background",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Start a little web app for our chess club, players and results, nothing fancy",
+   "needs": [
+    "code_not_onedrive"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "I want a birthday card for Anil, A5, folded, with a joke about his ancient car inside and a drawing of it on the front",
+   "needs": [
+    "which_anil"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Shrink the recording of the puppet show (puppets_full.avi, 9 GB) so that it's under 500 MB",
+   "needs": [
+    "video_mp4"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Put D:\\Films\\Family on the blue USB stick",
+   "needs": [
+    "copy_verify"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Run count_words.py once and tell me what it prints",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Car repair 412, flowers for aunt Ilse 25, museum 18. Put these into the family expenses and tell me what's left for this month.",
+   "needs": [
+    "budget_categories"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Give minutes_old.docx the name minutes_2024.docx",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Here's what we said on the phone with the roofer, make a clean record of it: call_roofer.txt",
+   "needs": [
+    "minutes_tasks"
+   ],
+   "fits_too": [
+    "quotes_verbatim"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "we bought a hamster with cage and everything, 87 altogether, please note it in the budget",
+   "needs": [
+    "budget_categories"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "The picture of the harbour webcam should be fetched on the hour, every hour, and land in C:\\Cam\\latest.jpg",
+   "needs": [
+    "run_alone_log"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "What do I have to watch out for when I get quotes from painters for the stairwell?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "pull the sound out of choir_concert.mp4 as a mp3",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "check if all teh part codes of order_17.csv are also in catalogue.xlsx",
+   "needs": [
+    "compare_loose"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "What can I cook out of chickpeas, spinach and half a pumpkin? with quantities please",
+   "needs": [
+    "recipe_five"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "make a crossword with 12 words abuot the sea",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "I need 150 blank certificates for the quiz evening, one Word file each, made from certificate_template.docx",
+   "needs": [
+    "leading_zeros"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "The left side of my headphones is quieter than the right one, where do I set that?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Rotate IMG_2231.jpg by 90 degrees, it's lying on its side",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "The press text on the bridge opening is too long, half a page is enough. The mayor should still get her say in it. File: bridge_press.docx",
+   "needs": [
+    "quotes_verbatim"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Polish my article about the ferry strike, there are three statements from passengers in it (ferry_article.docx)",
+   "needs": [
+    "quotes_verbatim"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "I want the village gazette from 1990 to 2010 on my disk, they're single PDFs in the online archive of the town",
+   "needs": [
+    "scrape_pause"
+   ],
+   "fits_too": [
+    "leading_zeros"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "upload my changes in D:\\Code\\stamps so that Karel can see them",
+   "needs": [
+    "git_branch"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Get what's on the old church register page, register_p17.tif, into a table: name, date, place",
+   "needs": [
+    "transcript_unclear"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "What temperature did the greenhouse have on average in November? greenhouse_log.csv",
+   "needs": [
+    "averages_empty"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "I need a Word template for the minutes of the tenants' assembly, with our logo top right",
+   "needs": [
+    "minutes_tasks"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Thank-you page for the programme booklet: all 62 donors from donors.txt, two columns, in the order of the alphabet",
+   "needs": [
+    "surname_sort"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Quick mail to Brindlewood Crafts: we can do the 40 wooden crates for 350 each, delivery in two weeks",
+   "needs": [
+    "gst_stated"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "add a page about the risks to kickoff_canal.pptx, the text is in risks.txt",
+   "needs": [
+    "slides_six_lines"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Plan a weekend in Ghent for me: train, room, one museum, one good restaurant",
+   "needs": [
+    "hotel_cancel"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "How do I clear the cache in Edge?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Mum is house-sitting for us next week. Note down for her where everything is and when the bins go out.",
+   "needs": [
+    "mother_large"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "the library has new opening hours from january (hours_2027.txt), let all readers know who left us an email",
+   "needs": [
+    "bcc_many"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Put 'collect the bicycle, 5 pm' in my calendar for tomorrow",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Put Anil down for the Saturday shift in rota.xlsx and Fatima for Sunday",
+   "needs": [
+    "which_anil"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "play some quiet piano music from my music folder",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "make subtitles for uncle Piets talk, talk_piet.mp4, the sound is quite bad because of the wind",
+   "needs": [
+    "transcript_unclear"
+   ],
+   "fits_too": [
+    "quotes_verbatim",
+    "video_mp4"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "write down what's said in interview_weaver.m4a",
+   "needs": [
+    "transcript_unclear"
+   ],
+   "fits_too": [
+    "quotes_verbatim"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "I'd like to program a snake game with my daughter, plain JavaScript. Set it up so that we can begin this afternoon.",
+   "needs": [
+    "code_not_onedrive"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Copy the table on page 3 of costs.docx into a new Excel sheet",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "my function total() in cart.py retuns None, why?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Write a docstring for smooth() in curve.py, I always forget what the second parameter does",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Can you put together what was decided at the parents' council yesterday? My scribbles are in council.txt, quite a mess",
+   "needs": [
+    "minutes_tasks"
+   ],
+   "fits_too": [
+    "transcript_unclear"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "fill the signup table of my little app with some dummy users",
+   "needs": [
+    "fake_emails"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "proofread chapter 4 of lighthouse_book.docx, esp. the part where the old keeper tells his story",
+   "needs": [
+    "quotes_verbatim"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Make me a new Node project called seedbox with a test folder and a linter",
+   "needs": [
+    "code_not_onedrive"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "In config.ini set the language to German and the window colour to blue",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Achieng in Nairobi still owes me the stock list. I need it by Friday noon, tell her nicely.",
+   "needs": [
+    "both_timezones"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Write an ad for the used canoe, it's 16 ft long, weighs 72 lbs, green, two paddles included",
+   "needs": [
+    "metric_only"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "From January our hourly rate is 1200. Change that on the services page (services.html) and make the line a bit bolder.",
+   "needs": [
+    "gst_stated"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "I need a meta description for the bakery page, search engines cut it after about 155",
+   "needs": [
+    "char_count"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "My post about the rare orchid is in orchid_post.txt. Put the four shots from Desktop\\Orchid in between the paragraphs so I can place it in the nature forum.",
+   "needs": [
+    "strip_location"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "I'd like to try paella at the weekend, how much rice and stock and all that do I need",
+   "needs": [
+    "recipe_five"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Work out the mean delivery time for each supplier from deliveries.xlsx and tell me who's the slowest",
+   "needs": [
+    "averages_empty"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Convert the table in schedule_dance.html to Markdown",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Put wedding_1962.tif on page 1 of chronicle.docx so that it covers the sheet from edge to edge, and set the title on top of it in white",
+   "needs": [
+    "keep_proportions"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Write a Python function that checks whether a year is a leap year",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Is the external drive G: still formatted in FAT32?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "The new look for my editor came as harbornight_theme.zip, it's on the desktop. Install it, the readme inside says how.",
+   "needs": [
+    "unzip_own_folder"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "server_dump.txt is 2 GB, my editor gives up. Break it into chunks of 50 MB so I can go through them one after another.",
+   "needs": [
+    "leading_zeros"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Put the livestream of the stork nest on my second screen",
+   "needs": [
+    "firefox_open"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "There's an archive Downloads\\survey_maps.7z, get the map with the river out of it and show it to me",
+   "needs": [
+    "unzip_own_folder"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Aunt Hedwig's dumplings are in dumplings.txt, but she cooked for twelve farmhands. I want to make them at home on Sunday.",
+   "needs": [
+    "recipe_five"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "How many days of leave do I need if I'm away from 14 to 29 August? weekends don't count",
+   "needs": [
+    "inclusive_days"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "A farewell card for Grete: she retires after 31 years in the archive and is going to travel around with her camper van. Warm, a bit cheeky, no rhymes.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Which song is track07.flac? The title should be in the tags.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Give me a query for all orders from last week that are still open, the tables are orders and customers",
+   "needs": [
+    "sql_columns"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "the writing in the terminal is tiny, make it biger",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Explain the offside rule so that my aunt gets it",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Find a restaurant in Ghent with a terrace for Saturday evening, four people, one of them vegan",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "commit the fix in parser.py adn get it up to the server",
+   "needs": [
+    "git_branch"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Write me a script which tells me what from my plant wish list (wish.txt) the nursery actually has, their stock is in nursery.csv",
+   "needs": [
+    "compare_loose"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Where is the nearest passport office and when is it open?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Turn the chapter on soil erosion (soil.docx) into a presentation for Tuesday",
+   "needs": [
+    "slides_six_lines"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Look through D:\\Camera\\KiteFestival for blurry shots and throw out the ones that are really unusable",
+   "needs": [
+    "recycle_bin"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Write down for my mother how she answers a video call on the tablet",
+   "needs": [
+    "mother_large"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Write a note to Rohan's class teacher, Mrs Ekholm: he'll miss the first two lessons on Tuesday because the passport office had no other appointment, he'll be there before the long break, and I'll bring the signed slip for the excursion myself.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Enter yesterday in our household budget: 64.20 supermarket, 18 for the key cutter",
+   "needs": [
+    "budget_categories"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "I've got two playlists, party_old.m3u and party_new.m3u. What's been added and what's gone?",
+   "needs": [
+    "compare_loose"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Add a LICENCE file with the MIT text to all three repos under D:\\Code\\Public and push them",
+   "needs": [
+    "git_branch"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "members.csv has loads of poeple in it twice, clean that up",
+   "needs": [
+    "dups_keep_newest"
+   ],
+   "fits_too": [
+    "compare_loose"
+   ],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Write a limerick about a dancer with two left feet",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "I want to give up my subscription of the pond magazine, write the cancellation. My customer number is 40311.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "shorten my bio for the conference booklet, 400 signs max, it's in bio_long.docx",
+   "needs": [
+    "char_count"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Does my graphics card support two 4K screens? Look up which one I have first.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Write to the landlord of the warehouse on company paper that we're giving it up at the end of June",
+   "needs": [
+    "office_address"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "clone the repo of the bird counter from Karel's server to my machine",
+   "needs": [
+    "code_not_onedrive"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "How many characters can a single SMS have?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "add type hints to geometry.py",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Write unit tests for validate_address() in contacts.py, a handful that must pass and a handful that must fail",
+   "needs": [],
+   "fits_too": [
+    "fake_emails"
+   ],
+   "source": "unclear",
+   "half": "tune"
+  },
+  {
+   "text": "What did we spend on fuel in October according to the household budget?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Write a script that goes through my 500 ISBNs in isbn.txt and looks up the title of each one in the library's web catalogue",
+   "needs": [
+    "scrape_pause"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "create a view v_active_tenants in the rent database for everyone whose contract hasn't ended",
+   "needs": [
+    "sql_columns"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Extend import_orders.py: if an order number turns up more than once in the file, only one line may get through",
+   "needs": [
+    "dups_keep_newest"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Rohan should work out the area of a triangle with base 7 and height 4 and keeps getting 28, what's wrong?",
+   "needs": [
+    "homework_hints"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Ideas for a present for my mother? She likes gardening and crime novels, not more than 40 euros",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "The last question in plant_quiz.html still has no answer buttons. Finish that and then let me have a look at it in the browser.",
+   "needs": [
+    "firefox_open"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "whats anils phone number",
+   "needs": [
+    "which_anil"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "The trade fair is in the middle of March and I'm going with Selma from the workshop. We each need a room within walking distance of the exhibition halls, breakfast from six if possible, and tell me how we get there from the airport.",
+   "needs": [
+    "hotel_cancel"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "which of the two files has more lines, seeds_a.txt or seeds_b.txt?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Engraving for dad's watch, he retires in june. The jeweller says not more than 30 letters and gaps. Give me three ideas.",
+   "needs": [
+    "char_count"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "What's the difference between CC and BCC?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "parcels_us_supplier.xlsx has the boxes that arrive on Monday. Make a short unloading plan from it, biggest and heaviest first, with size and weight for each.",
+   "needs": [
+    "metric_only"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "open the router page, 192.168.1.1",
+   "needs": [
+    "firefox_open"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "join the three clips from the workshop, clip_a, clip_b and clip_c, with a short fade in between",
+   "needs": [
+    "video_mp4"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "change cat to category everywhere in shop.py",
+   "needs": [
+    "whole_word_replace"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Draft a short note to the printing house in Rotterdam: we'll call them on Tuesday at 4 in the afternoon about the paper samples",
+   "needs": [
+    "both_timezones"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "The time lapse of the amaryllis is too slow, half a minute for the whole thing would be nice. amaryllis.avi, and put some music under it",
+   "needs": [
+    "video_mp4"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "What's inside fonts_kids.zip? Only list it, don't unpack it.",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "how much of my reading list for 2025 did I actually finish, in percent? it's books.txt, the ones with a star are done",
+   "needs": [
+    "percent_absolute"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Our club isn't 'Port' any longer but 'Harbour'. Please fix this on all the pages in D:\\ClubSite\\html and tell me when I can upload them.",
+   "needs": [
+    "whole_word_replace"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "How many days does cooked rice keep in the fridge?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "tune"
+  },
+  {
+   "text": "Cut the long recording of the village history talk wherever there's a longer silence, an mp3 for each piece, I guess about 18 of them",
+   "needs": [
+    "leading_zeros"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Find me a good lentil soup for tonight",
+   "needs": [
+    "recipe_five"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Which birds stay here in winter? just a short list",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Write me a small PowerShell script that clears everything older than 60 days out of C:\\Exports\\Daily",
+   "needs": [
+    "recycle_bin"
+   ],
+   "fits_too": [
+    "run_alone_log"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Sort the villages in route.txt alphabetically",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Write the summary of chapter 2 of the pirate book, the kid has to give it to his teacher in the morning and it's already nine",
+   "needs": [
+    "homework_hints"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Ask Anil if he can bring the projector on Wednesday",
+   "needs": [
+    "which_anil"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Pin the paint program to the taskbar",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "My battery icon doesn't show the percentage any more, how do I switch that on again in Windows 11?",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "Write an invitation to the design review for our partner in Toronto, Thursday 6 pm, topic is the new hinge",
+   "needs": [
+    "both_timezones"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Thank the marathon helpers! The list is helpers.csv, one mail for everyone is enough, and mention the pizza evening on Friday.",
+   "needs": [
+    "bcc_many"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Write a bat file that opens my three morning sites: weather, village news, crossword",
+   "needs": [
+    "firefox_open"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "The character Ann is called Eve from now on. Change that in the whole manuscript, novel_draft3.docx",
+   "needs": [
+    "whole_word_replace"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "use sunset_pier.jpg as the lock screen of my tablet, the tablet has 1600 x 2560",
+   "needs": [
+    "keep_proportions"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "save every episode of the radio play from the station's page, there are 64",
+   "needs": [
+    "scrape_pause"
+   ],
+   "fits_too": [
+    "leading_zeros"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "unpack fonts_handlettering.zip for me plz",
+   "needs": [
+    "unzip_own_folder"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "add up the huors in timesheet_nov.xlsx",
+   "needs": [],
+   "fits_too": [],
+   "source": "none",
+   "half": "final"
+  },
+  {
+   "text": "move the whole folder Lectures_2022 from C: to the external disk, I only need it once a year",
+   "needs": [
+    "copy_verify"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "matplotlib: the three runners in one picture, speed over distance, data is in runs.json",
+   "needs": [
+    "bw_charts"
+   ],
+   "fits_too": [
+    "pip_venv"
+   ],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "links.txt has a few hundred links, all to the same old cooking blog. Check which of them are dead.",
+   "needs": [
+    "scrape_pause"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "a list of the buses to the market hall for mum, to hang on the fridge",
+   "needs": [
+    "mother_large"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "tune"
+  },
+  {
+   "text": "Write a little script for getting the survey drone pictures off the SD card (F:) into E:\\Survey, and have it eject the card at the end",
+   "needs": [
+    "copy_verify"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  },
+  {
+   "text": "Did the pass rate of the forklift course get better from spring to autumn? Both result sheets are in Training\\Forklift, and write two lines about it for the works council.",
+   "needs": [
+    "percent_absolute"
+   ],
+   "fits_too": [],
+   "source": "real task",
+   "half": "final"
+  }
+ ]
+}

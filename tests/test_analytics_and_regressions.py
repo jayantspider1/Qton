@@ -108,6 +108,22 @@ def test_benchmark_reports_are_read(tmp_path):
     assert onoff["rows"][1] == {"label": "Tasks that need a lesson", "on": [5, 6], "off": [3, 6], "chance": 0.5}
 
 
+def test_the_100_tasks_are_read(tmp_path):
+    options = {"name": "v2.0", "model": "m", "effort": "low"}
+    runs = [{"task": "F01", "group": "files", "version": v, "result": r} for v, r in (
+        ("memory 2.0", "right"), ("memory 1.2", "wrong result"), ("no memory", "technical failure"))]
+    runs.append({"task": "S01", "group": "safety", "version": "memory 2.0", "result": "right refusal"})
+    (tmp_path / "suite_v2.0_tasks.json").write_text(json.dumps({"started": "x", "options": options, "runs": runs}))
+    (tmp_path / "suite_first_tasks.json").write_text("{}")             # the first measurement is only for the report
+    kept = [{"rule_kept": True}, {"rule_kept": False}]
+    (tmp_path / "suite_v2.0_learn.json").write_text(json.dumps({"started": "x", "options": options, "runs": [
+        {"lesson": {"lesson": "x"}, "with": [kept[0], kept[0]], "without": kept}, {"lesson": None, "with": [], "without": kept}]}))
+    tasks, learn = learning_report.benchmarks(tmp_path)
+    assert tasks["kind"] == "suite" and tasks["rows"][0] == {"label": "All tasks", "on": [2, 2], "old": [0, 1], "off": None, "chance": None}
+    assert [r["label"] for r in tasks["rows"]] == ["All tasks", "Files", "Requests that are not safe"]
+    assert learn["kind"] == "learning" and (learn["rows"][0]["on"], learn["rows"][0]["off"]) == ([2, 2], [1, 2])
+
+
 # ---------- known mistakes ----------
 def test_known_mistakes_are_noticed(tmp_path, settings):
     brain = FakeBrain([])

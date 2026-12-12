@@ -124,11 +124,36 @@ $("#modelPick").addEventListener("change", () => {
 $("#effortPick").addEventListener("change", () => applyModel($("#modelPick").value, $("#effortPick").value));
 $("#s_model").addEventListener("change", () => fillEfforts($("#s_effort"), $("#s_model").value, $("#s_effort").value));
 
+// A question with several answers. Returns the key of the button that was pressed, or "" for Esc.
+function choose(title, html, buttons) {
+  return new Promise(done => {
+    const d = document.createElement("dialog");
+    d.className = "ask";
+    d.innerHTML = `<h3>${esc(title)}</h3><div>${html}</div><div class="row">${buttons.map(([key, text, cls]) => `<button class="btn ${cls || ""}" data-key="${key}">${esc(text)}</button>`).join("")}</div>`;
+    const end = key => { const copies = $("input[type=checkbox]", d)?.checked || false; d.remove(); done({key, checked: copies}); };
+    $$("[data-key]", d).forEach(b => b.onclick = () => end(b.dataset.key));
+    d.addEventListener("cancel", () => end(""));
+    document.body.appendChild(d);
+    d.showModal();
+  });
+}
+
+// KIRO found a password, key or card number in your own message. You decide before Claude gets it.
+async function askPrivate(what) {
+  return (await choose("Private data in your message", `<p>Your message contains ${esc(what)}. Claude usually does not need it.</p>`,
+    [["hide", "Send without it", "primary"], ["show", "Send it as it is"], ["", "Back to my message"]])).key;
+}
+
 async function send() {
   const t = $("#input").value.trim();
   if (!t || busy) return;
+  let r = await api().send(t, "");
+  if (r && r.private) {
+    const how = await askPrivate(r.private);
+    if (!how) return;
+    r = await api().send(t, how);
+  }
   $("#input").value = "";
-  await api().send(t);
 }
 $("#sendBtn").addEventListener("click", send);
 $("#input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
@@ -177,8 +202,15 @@ async function loadChats() {
     });
     $(".c-del", el).addEventListener("click", async e => {
       e.stopPropagation();
-      if (!confirm("Remove this chat from the list?\nIts tasks stay in History, and lessons are kept.")) return;
-      const r = await api().delete_chat(id);
+      const w = await api().look_delete(id), plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+      const a = await choose("Delete this chat?", `<p><b>Hide</b> only takes it off the list. Everything stays on this PC.</p>
+        <p><b>Delete for good</b> removes ${plural(w.tasks, "task")} with all results, ${plural(w.conversations, "saved conversation")} of Claude and the lines in the log.
+        It cannot be undone, and these tasks no longer count in Analytics. Lessons stay.</p>` +
+        (w.copies ? `<label><input type="checkbox"> Also delete the ${plural(w.copies, "saved older version")} of files that this chat changed (Undo will not work for them any more)</label>` : "") +
+        (w.old_databases ? `<p class="muted small">${plural(w.old_databases, "safety copy").replace("copys", "copies")} of the database from before an update still contain${w.old_databases === 1 ? "s" : ""} this chat. You find them in Settings, "Open data folder", db_backups.</p>` : ""),
+        [["hide", "Hide"], ["gone", "Delete for good", "danger"], ["", "Cancel"]]);
+      if (!a.key) return;
+      const r = a.key === "gone" ? await api().delete_chat_for_good(id, a.checked) : await api().delete_chat(id);
       if (!r.ok) { alert(r.message); return; }
       if (r.was_current) showWelcome("New chat", "The chat was removed. Earlier lessons and preferences are still remembered.");
       loadChats();
@@ -361,7 +393,12 @@ function renderFeedback(t, taskId, status) {
     $(".fb-send", fb).onclick = async () => {
       const text = $("textarea", fb).value.trim();
       if (!text) return;
-      const r = await api().correct(taskId, text);
+      let r = await api().correct(taskId, text, "");
+      if (r.private) {
+        const how = await askPrivate(r.private);
+        if (!how) return;
+        r = await api().correct(taskId, text, how);
+      }
       if (r.ok) fb.innerHTML = `<span class="muted small">Correction sent.</span>`;
     };
   };
@@ -397,7 +434,7 @@ function renderApproval(req) {
       }
       if (Array.isArray(v)) v = (k === "steps") ? v.join("\n") : v.join(", ");
       const rows = (k === "steps") ? 6 : (k === "lesson" || k === "preference") ? 2 : 2;
-      return `<label>${esc(k.replace(/_/g, " "))}<textarea data-k="${k}" rows="${rows}">${esc(v ?? "")}</textarea></label>`;
+      return `<label>${esc(k === "short" ? "what KIRO will read before a task (short)" : k.replace(/_/g, " "))}<textarea data-k="${k}" rows="${rows}">${esc(v ?? "")}</textarea></label>`;
     }).join("") + `</div>`;
   } else {
     // text with several lines (a program, a file's new content) is shown as it is, so you can really read it
@@ -407,10 +444,21 @@ function renderApproval(req) {
       `<div class="muted small">${esc(k)}:</div><pre>${esc(v)}</pre>`).join("");
   }
   const isMemory = keys.length > 0;
+  // Does the new lesson repeat or contradict one you already have? You decide, nothing happens by itself.
+  const rel = req.relations || [];
+  const about = { duplicate: "says the same", extends: "adds something to it", contradicts: "says the opposite" };
+  const relations = rel.length ? `<div class="relations"><b>You already have ${rel.length === 1 ? "a similar lesson" : "similar lessons"}:</b>` +
+    rel.map(r => `<div>#${r.id}: ${esc(r.lesson)}<div class="muted small">The new one ${about[r.kind]}. ${esc(r.why)}</div></div>`).join("") +
+    `<label><input type="radio" name="rel-${req.id}" value="0" checked> Keep both</label>` +
+    rel.map(r => `<label><input type="radio" name="rel-${req.id}" value="${r.id}"> The new one takes the place of #${r.id} (it is archived, not deleted)</label>`).join("") + `</div>` : "";
+  const examples = (req.examples || []).length ? `<div class="muted small">KIRO will use it when you ask something like: ${req.examples.map(x => `“${esc(x)}”`).join(", ")}${req.not_for ? `<br>Not for: ${esc(req.not_for)}` : ""}</div>` : "";
+  // Text from a web page or somebody's file could try to teach KIRO something bad, so you are told before you save.
+  const from = req.outside || [];
+  const outside = from.length ? `<div class="outside"><b>Read it carefully:</b> in this chat KIRO read text from others (${from.slice(0, 4).map(esc).join(", ")}${from.length > 4 ? ` and ${from.length - 4} more` : ""}). Save it only if it is what <b>you</b> want.</div>` : "";
   box.innerHTML = `
     <h4>${req.level === "explicit" ? "⚠ " : ""}${esc(req.title)}</h4>
     <div class="why">${esc(req.reason)}</div>
-    ${fields}
+    ${outside}${fields}${examples}${relations}
     <input class="note" placeholder="Optional note for KIRO (e.g. why you deny)">
     <div class="row">
       <button class="btn small ${isMemory ? "primary" : "good"} ap-yes">${isMemory ? "Save" : "Approve"}</button>
@@ -426,7 +474,8 @@ function renderApproval(req) {
       else if (k === "keywords") edited[k] = inp.value.split(",").map(s => s.trim()).filter(Boolean);
       else edited[k] = inp.value.trim();
     });
-    api().answer_approval(req.id, {approved, grant: !!grant, edited, note: $(".note", box).value});
+    const instead = Number($(`input[name="rel-${req.id}"]:checked`, box)?.value || 0);
+    api().answer_approval(req.id, {approved, grant: !!grant, edited, instead_of: instead, note: $(".note", box).value});
     box.innerHTML = `<span class="muted small">${approved ? "✓ Approved" : "✗ Declined"}: ${esc(req.title)}</span>`;
     box.className = "";
   };
@@ -466,6 +515,7 @@ window.kiroEvent = function (ev) {
 function handle(ev) {
   switch (ev.type) {
     case "busy": setBusy(ev.busy); break;
+    case "suggestions": loadMemory(); break;
     case "task_started": newTurn(ev.task_id, ev.text, ev.parent_id); break;
     case "status": $("#statusText").textContent = ev.text; break;
     // "memories_used" is not shown here: what KIRO learned is in Memory, what it recalled is in Analytics
@@ -536,6 +586,18 @@ function handle(ev) {
       break;
     }
     case "notice": addNotice(ev.text); break;
+    case "private_hidden": {
+      const t = turn(ev.task_id), div = document.createElement("div");
+      if (!t || $(".private-note", t.el)) break;                // once per task is enough
+      div.className = "check warn private-note";
+      div.innerHTML = `KIRO hid private data from Claude: ${esc(ev.text)}. <button class="btn small">Show it to Claude in this task</button>`;
+      $("button", div).onclick = async () => {
+        const r = await api().show_private(ev.task_id);
+        div.textContent = r.ok ? "Claude may see private data until this task ends." : "This task has already ended.";
+      };
+      $(".approvals", t.el).appendChild(div);
+      break;
+    }
     case "security": {
       const t = turn(ev.task_id);
       const div = document.createElement("div");
@@ -585,56 +647,153 @@ $("#addPrefBtn").addEventListener("click", async () => {
 });
 
 async function refreshBadge() {
-  const all = await api().list_memories();
-  const n = all.filter(m => m.validation_status === "candidate").length;
+  const o = await api().memory_overview();
+  const n = (o.memories || []).filter(m => m.validation_status === "candidate").length + (o.proposals || []).length + (o.links || []).length;
   $("#pendingBadge").textContent = n;
   $("#pendingBadge").classList.toggle("hidden", n === 0);
 }
 
-async function loadMemory() {
-  const all = await api().list_memories();
-  refreshBadge();
-  let list = all.filter(m => m.validation_status !== "rejected");
-  if (memFilter === "candidate") list = list.filter(m => m.validation_status === "candidate");
-  else if (memFilter !== "all") list = list.filter(m => m.kind === memFilter);
-  const box = $("#memList");
-  if (!list.length) { box.innerHTML = `<p class="muted">Nothing here yet. Lessons appear when you correct KIRO.</p>`; return; }
-  box.innerHTML = "";
-  for (const m of list) {
-    const el = document.createElement("div");
-    el.className = `mem ${m.validation_status}`;
-    const steps = JSON.parse(m.steps || "[]");
-    el.innerHTML = `
-      <div class="mem-top"><span class="kind ${m.kind}">${m.kind}</span> #${m.id}
-        <span class="pill ${m.validation_status === "verified" ? "is-done" : m.validation_status === "candidate" ? "is-unverified" : ""}">${m.validation_status}</span>
-        <span>from ${m.feedback_source === "self" ? "KIRO's own fix" : "you"}</span>
-        <span>· used ${m.reuse_count}× · confirmed good ${m.success_count}×</span>
-        ${m.scope === "always" && m.kind !== "preference" ? "<span>· applies to every task</span>" : ""}
-      </div>
-      <textarea rows="2" class="m-text">${esc(m.lesson)}</textarea>
+const list = v => { try { return JSON.parse(v || "[]"); } catch { return []; } };
+const lines = v => v.split("\n").map(x => x.trim()).filter(Boolean);
+const KINDS = {files: "files", browser: "websites", apps: "Windows programs", coding: "programming", research: "questions and research", settings: "the PC itself"};
+const RELATION = {duplicate: "say the same", extends: "belong together", contradicts: "contradict each other"};
+
+// What is known about the current text of a lesson. Counted in KIRO's database, never guessed.
+function knownAbout(m) {
+  const k = m.known, out = [];
+  if (k.approved) out.push(`<span class="tag" title="You read this text and wanted it.">approved by you</span>`);
+  if (k.worked) out.push(`<span class="tag good" title="Python proved the result right each time KIRO followed it.">worked in ${k.good} real tasks</span>`);
+  else if (k.good + k.bad) out.push(`<span class="tag" title="Tasks where KIRO followed it and Python could check the result.">right ${k.good} of ${k.good + k.bad} times</span>`);
+  if (k.tested) out.push(`<span class="tag ${k.tested.result === "better" ? "good" : ""}" title="The same tasks with and without this lesson. Chance of pure luck: ${k.tested.chance}">
+    tested: ${k.tested.result} (${k.tested.with.join(" of ")} with it, ${k.tested.without.join(" of ")} without)</span>`);
+  return out.join("");
+}
+
+function memCard(m) {
+  const el = document.createElement("div"), s = m.validation_status, steps = list(m.steps);
+  el.className = `mem ${s}`;
+  const state = s === "candidate" ? "waiting for your approval" : !m.reason ? "in use" : `not used: ${m.reason}`;
+  el.innerHTML = `
+    <div class="mem-top"><span class="kind ${m.kind}">${m.kind}</span> #${m.id}
+      <span class="pill ${!m.reason ? "is-done" : s === "candidate" ? "is-unverified" : ""}">${esc(state)}</span>
+      <span>from ${m.feedback_source === "self" ? "KIRO's own fix" : "you"}</span><span>· used ${m.reuse_count}×</span>${knownAbout(m)}</div>
+    ${m.hint ? `<div class="mem-hint">${esc(m.hint)}${m.reason.startsWith("its review") ? ` <button class="btn small m-still">Still right</button>` : ""}</div>` : ""}
+    <textarea rows="2" class="m-text" aria-label="Rule">${esc(m.lesson)}</textarea>
+    ${m.kind === "preference" ? "" : `
+    <label class="mem-field">What KIRO reads before a task (short, saves tokens)<textarea rows="1" class="m-short" placeholder="empty: KIRO reads the whole rule">${esc(m.short)}</textarea></label>
+    ${steps.length ? `<div class="meta"><b>Steps:</b><ol>${steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
+    <details><summary>When it is used, history and older texts</summary>
+      ${m.kind === "lesson" ? `<label class="mem-check"><input type="checkbox" class="m-always" ${m.scope === "always" ? "checked" : ""}> For every task (else only when a request is similar)</label>` : ""}
+      <label class="mem-field">Fits when you ask something like (one per line)<textarea rows="4" class="m-examples">${esc(list(m.examples).join("\n"))}</textarea></label>
+      <label class="mem-field">Does not fit, although it sounds similar (one per line)<textarea rows="3" class="m-misses">${esc(list(m.near_misses).join("\n"))}</textarea></label>
+      ${(m.when || []).length ? `<div class="meta"><b>Also when Python sees in your request:</b> ${m.when.map(esc).join(" <b>or</b> ")}</div>` : ""}
+      <div class="mem-field">Kind of task ${Object.entries(KINDS).map(([k, name]) => `<label class="mem-check inline"><input type="checkbox" data-kind="${k}" ${list(m.categories).includes(k) ? "checked" : ""}> ${name}</label>`).join("")}</div>
+      <label class="mem-field">Ask me again whether it is still right on <input type="date" class="m-review" value="${m.review_after ? new Date(m.review_after * 1000).toISOString().slice(0, 10) : ""}"></label>
       <div class="meta">
         ${m.mistake ? `<div><b>Mistake:</b> ${esc(m.mistake)}</div>` : ""}
         ${m.root_cause ? `<div><b>Root cause:</b> ${esc(m.root_cause)}</div>` : ""}
         ${m.corrective_action ? `<div><b>Right way:</b> ${esc(m.corrective_action)}</div>` : ""}
         ${m.keywords ? `<div><b>Keywords:</b> ${esc(m.keywords)}</div>` : ""}
-        ${steps.length ? `<div><b>Steps:</b><ol>${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>` : ""}
       </div>
-      <div class="row">
-        <button class="btn small m-save">Save text</button>
-        ${m.validation_status === "candidate" ? `<button class="btn small primary m-approve">Approve</button><button class="btn small m-reject">Reject</button>` : ""}
-        ${m.validation_status === "verified" ? `<button class="btn small m-disable">Turn off</button>` : ""}
-        ${m.validation_status === "disabled" ? `<button class="btn small m-enable">Turn on</button>` : ""}
-        <button class="btn small danger m-del">Delete</button>
-      </div>`;
-    $(".m-save", el).onclick = async () => { await api().update_memory(m.id, {lesson: $(".m-text", el).value.trim()}); loadMemory(); };
-    $(".m-approve", el)?.addEventListener("click", async () => { await api().update_memory(m.id, {validation_status: "verified"}); loadMemory(); });
-    $(".m-reject", el)?.addEventListener("click", async () => { await api().update_memory(m.id, {validation_status: "rejected"}); loadMemory(); });
-    $(".m-disable", el)?.addEventListener("click", async () => { await api().update_memory(m.id, {validation_status: "disabled"}); loadMemory(); });
-    $(".m-enable", el)?.addEventListener("click", async () => { await api().update_memory(m.id, {validation_status: "verified"}); loadMemory(); });
-    $(".m-del", el).onclick = async () => { if (confirm(`Delete ${m.kind} #${m.id} for good?`)) { await api().delete_memory(m.id); loadMemory(); } };
-    box.appendChild(el);
-  }
+      ${m.versions > 1 ? `<button class="btn small m-versions">Show ${m.versions - 1} older text${m.versions > 2 ? "s" : ""}</button>` : ""}
+      <div class="m-old"></div>
+    </details>`}
+    <div class="row">
+      <button class="btn small m-save">Save changes</button>
+      ${s === "candidate" ? `<button class="btn small primary m-approve">Approve</button><button class="btn small m-reject">Reject</button>` : ""}
+      ${s === "verified" ? `<button class="btn small m-disable">Turn off</button>` : ""}
+      ${s === "disabled" || s === "archived" ? `<button class="btn small m-enable">Turn on</button>` : ""}
+      ${s === "disabled" ? `<button class="btn small m-archive" title="Keeps it, but out of the way">Archive</button>` : ""}
+      <button class="btn small danger m-del">Delete</button>
+    </div>`;
+  const save = async ch => { await api().update_memory(m.id, ch); loadMemory(); };
+  const texts = () => {
+    const ch = {lesson: $(".m-text", el).value.trim()};
+    if (m.kind === "preference") return ch;
+    const short = $(".m-short", el).value.trim(), date = $(".m-review", el).value;
+    if (short !== m.short || ch.lesson === m.lesson) ch.short = short;      // an untouched short form belongs to the old rule
+    ch.examples = lines($(".m-examples", el).value); ch.near_misses = lines($(".m-misses", el).value);
+    ch.categories = $$("[data-kind]", el).filter(x => x.checked).map(x => x.dataset.kind);
+    if ($(".m-always", el)) ch.scope = $(".m-always", el).checked ? "always" : "similar_tasks";
+    const old = m.review_after ? new Date(m.review_after * 1000).toISOString().slice(0, 10) : "";
+    if (date !== old) ch.review_after = date ? new Date(date + "T00:00:00Z").getTime() / 1000 : null;
+    return ch;
+  };
+  const on = (sel, fn) => $(sel, el)?.addEventListener("click", fn);
+  on(".m-save", () => save(texts()));
+  on(".m-approve", () => save({...texts(), validation_status: "verified"}));
+  on(".m-reject", () => save({validation_status: "rejected"}));
+  on(".m-disable", () => save({validation_status: "disabled"}));
+  on(".m-enable", () => save({validation_status: "verified", replaced_by: null}));
+  on(".m-archive", () => save({validation_status: "archived"}));
+  on(".m-still", () => save({review_after: null}));
+  on(".m-del", async () => { if (confirm(`Delete ${m.kind} #${m.id} for good, with all older texts?`)) { await api().delete_memory(m.id); loadMemory(); } });
+  if (m.versions > 1) on(".m-versions", async () => {
+    const all = await api().memory_versions(m.id);
+    $(".m-old", el).innerHTML = all.filter(v => v.version !== m.version).map(v => `<div class="old"><div class="muted small">Text ${v.version}, ${new Date(v.ts * 1000).toLocaleString()}${v.reason ? " · " + esc(v.reason) : ""}</div>
+      <div>${esc(v.lesson)}</div>${v.short ? `<div class="muted small">Short: ${esc(v.short)}</div>` : ""}<button class="btn small" data-v="${v.version}">Use this text again</button></div>`).join("");
+    $$("[data-v]", el).forEach(b => b.onclick = async () => { await api().restore_version(m.id, Number(b.dataset.v)); loadMemory(); });
+  });
+  return el;
 }
+
+// A better text for an approved lesson. Nothing changes until you press a button.
+function proposalCard(p) {
+  const el = document.createElement("div"), c = p.changes, m = p.now;
+  el.className = "mem suggestion";
+  const row = (name, was, now) => `<div class="was"><b>${name}</b><div class="muted">now: ${esc(was || "(empty)")}</div><div>new: ${esc(now || "(empty)")}</div></div>`;
+  el.innerHTML = `<div class="mem-top"><span class="kind ${m.kind}">${m.kind}</span> #${m.id} <b>KIRO suggests a better text</b></div>
+    <div class="meta">${esc(p.why)}</div>
+    ${"lesson" in c && c.lesson !== m.lesson ? row("Rule", m.lesson, c.lesson) : `<div class="was"><b>Rule</b> <span class="muted">(stays as it is)</span><div>${esc(m.lesson)}</div></div>`}
+    ${"steps" in c ? row("Steps", list(m.steps).join(" / "), (Array.isArray(c.steps) ? c.steps : list(c.steps)).join(" / ")) : ""}
+    ${"scope" in c && c.scope !== m.scope ? row("Used", m.scope === "always" ? "with every task" : "with similar tasks", c.scope === "always" ? "with every task" : "with similar tasks") : ""}
+    <label class="mem-field">What KIRO will read before a task<textarea rows="2" class="p-short">${esc(c.short ?? m.short)}</textarea></label>
+    ${c.examples ? `<div class="meta"><b>Fits when you ask something like:</b> ${c.examples.slice(0, 4).map(x => `“${esc(x)}”`).join(", ")}</div>` : ""}
+    ${c.not_for ? `<div class="meta"><b>Not for:</b> ${esc(c.not_for)}</div>` : ""}
+    <div class="row"><button class="btn small primary p-yes">Use the new text</button><button class="btn small p-no">Leave it as it is</button></div>`;
+  $(".p-yes", el).onclick = async () => {
+    const short = $(".p-short", el).value.trim(), changed = short !== (c.short ?? m.short);
+    await api().decide_proposal(p.id, changed ? "changed" : "accepted", changed ? {short} : null); loadMemory();
+  };
+  $(".p-no", el).onclick = async () => { await api().decide_proposal(p.id, "left", null); loadMemory(); };
+  return el;
+}
+
+function linkCard(x) {
+  const el = document.createElement("div");
+  el.className = "mem suggestion";
+  el.innerHTML = `<div class="mem-top"><b>#${x.a} and #${x.b} ${RELATION[x.kind]}</b></div>
+    <div class="meta">${esc(x.detail)}${x.kind === "contradicts" ? " Until you decide, KIRO uses only the one you approved last." : ""}</div>
+    <div class="was"><b>#${x.a}</b><div>${esc(x.a_text)}</div></div><div class="was"><b>#${x.b}</b><div>${esc(x.b_text)}</div></div>
+    <div class="row"><button class="btn small primary" data-keep="${x.a}">Keep #${x.a}</button><button class="btn small primary" data-keep="${x.b}">Keep #${x.b}</button>
+      <button class="btn small" data-keep="0">Both are right</button><span class="muted small">The other one is archived, not deleted.</span></div>`;
+  $$("[data-keep]", el).forEach(b => b.onclick = async () => { await api().decide_link(x.id, Number(b.dataset.keep)); loadMemory(); });
+  return el;
+}
+
+async function loadMemory() {
+  const o = await api().memory_overview();
+  refreshBadge();
+  let all = (o.memories || []).filter(m => m.validation_status !== "rejected");
+  const old = m => m.validation_status === "archived";
+  if (memFilter === "candidate") all = all.filter(m => m.validation_status === "candidate");
+  else if (memFilter === "archived") all = all.filter(old);
+  else all = all.filter(m => !old(m) && (memFilter === "all" || m.kind === memFilter));
+  const box = $("#memList");
+  box.innerHTML = "";
+  if (o.search_problem) box.insertAdjacentHTML("beforeend", `<div class="check warn">The search by meaning is off, KIRO searches by words only. ${esc(o.search_problem)}</div>`);
+  if (memFilter === "all" || memFilter === "candidate") {
+    (o.links || []).forEach(x => box.appendChild(linkCard(x)));
+    (o.proposals || []).forEach(p => box.appendChild(proposalCard(p)));
+  }
+  $("#suggestInfo").textContent = o.without_card ? `${o.without_card} lesson${o.without_card === 1 ? " has" : "s have"} no short form and no examples yet.` : "All lessons have a short form and examples.";
+  all.forEach(m => box.appendChild(memCard(m)));
+  if (!box.children.length) box.innerHTML = `<p class="muted">Nothing here yet. Lessons appear when you correct KIRO.</p>`;
+}
+$("#suggestBtn").addEventListener("click", async () => {
+  const r = await api().suggest_lesson_texts();
+  $("#suggestInfo").textContent = r.ok ? "KIRO is reading your lessons..." : r.message;
+});
 
 // ---------------- history ----------------
 $("#refreshHistory").addEventListener("click", loadHistory);
@@ -695,11 +854,25 @@ async function loadAnalytics() {
   html += card("Results of tasks where KIRO did something", n.results.map(rate).join("") +
     `<p class="muted small">Not counted here: ${texts} answered in text only, ${waiting} waiting for you or declined by you, ${ended} stopped or ended with an error.</p>`);
   html += card("Your verdict", n.ratings.map(rate).join(""));
-  html += card("Lessons", n.lessons.map(rate).join("") +
+  html += card("Lessons", n.lessons.filter(r => r.key !== "fits").map(rate).join("") +
     `<p class="muted small">${n.recalled} lesson recall${n.recalled === 1 ? "" : "s"} so far, ${n.judged} of them judged.</p>` +
-    (a.lessons.length ? anaTable(["Lesson (all time)", "Recalled", "Fitted", "Followed", "Proved right", "Proved wrong"],
+    (a.lessons.length ? anaTable(["Lesson (with its current text)", "Given", "Fitted", "Followed", "Proved right", "Proved wrong", "Missed", "Tokens", "Tested"],
       a.lessons.map(l => [`<span title="${esc(l.lesson)}">#${l.id} ${esc(l.lesson.slice(0, 80))}${l.lesson.length > 80 ? "…" : ""}${l.active ? "" : " (off)"}</span>`,
-        l.recalled, l.judged ? `${l.fitted} of ${l.judged}` : "–", l.fitted ? `${l.followed} of ${l.fitted}` : "–", l.right, l.wrong])) : ""));
+        l.recalled, l.judged ? `${l.fitted} of ${l.judged}` : "–", l.fitted ? `${l.followed} of ${l.fitted}` : "–", l.right, l.wrong, l.missed, l.tokens || "–",
+        l.tested ? `<span title="with ${l.tested.with.join(" of ")}, without ${l.tested.without.join(" of ")}">${esc(l.tested.result)}</span>` : "–"])) : "") +
+    `<p class="muted small">"Proved right" counts tasks in which KIRO followed the lesson and Python could check the result. Only a test with and
+      without the lesson (last column) shows that the lesson is the reason.</p>`);
+
+  // Does the search give the right lessons, and what do they cost?
+  const m = n.memory, left = Object.entries(m.left_out).map(([k, v]) => `${v} ${esc(k)}`).join(", ");
+  const test = a.search, range = p => `${p[0]} of ${p[1]}<br><span class="muted small">${Math.round(100 * p[0] / Math.max(p[1], 1))}% (${p[2]}–${p[3]}%)</span>`;
+  html += card("Finding the right lesson", n.search.map(rate).join("") + `<div class="tiles">` +
+    tile("Lessons per task", m.searched ? (m.given / m.searched).toFixed(1) : "no data yet", m.searched ? `${m.given} given in ${m.searched} tasks` : "counted from KIRO 2.0 on") +
+    tile("Tokens for lessons per task", m.searched ? fmt(m.tokens / m.searched) : "no data yet", m.searched ? `estimated, ${fmt(m.always / m.searched)} of it for rules that always apply` : "") +
+    tile("Time to find them", m.searched ? `${fmt(m.ms / m.searched)} ms` : "no data yet", "on this PC, without Claude") + `</div>` +
+    (left ? `<p class="muted small">Looked at but not given: ${left}.</p>` : "") +
+    (test ? `<h4>Search test (${esc(test.made)})</h4><p class="muted small">Invented lessons and requests with a known right answer, none of them used to adjust the search. In brackets: the range in which the real value probably lies.</p>` +
+      anaTable(["Search", "Precision", "Recall", "Silent when no lesson fits", "Tokens"], test.rows.map(r => [`${esc(r.search)}<br><span class="muted small">${esc(r.about)}</span>`, range(r.precision), range(r.recall), range(r.quiet), r.tokens])) : ""));
 
   const u = e.usage, read = Object.values(u).reduce((s, x) => s + x.read, 0), written = Object.values(u).reduce((s, x) => s + x.written, 0);
   const per = (sum, count, show = fmt) => count ? show(sum / count) : "no data yet";
@@ -714,11 +887,15 @@ async function loadAnalytics() {
     `<p class="muted small">These tokens count toward your Claude plan's limits. There is no extra bill.</p>`);
   html += card("Safety", n.safety.map(rate).join(""));
 
+  const kindName = {unknown: "not recognised", files: "files", browser: "websites", apps: "Windows programs", coding: "programming", research: "questions and research", settings: "the PC itself"};
   const head = x => [x, "Tasks", "Proved right", "Problems left", "You said wrong"];
   const cells = r => [r.tasks, `${r.proven} of ${r.worked}`, `${r.failed} of ${r.worked}`, r.wrong];
   if (n.weeks.length) html += card("Week by week", anaTable(head("Week from"), n.weeks.map(w => [esc(w.week), ...cells(w)])) +
     `<p class="muted small">Different weeks have different tasks, so this alone does not prove that KIRO got better. The benchmark below compares the same tasks.</p>`);
   if (n.models.length > 1) html += card("By model", anaTable(head("Model"), n.models.map(m => [esc(`${m.model}, effort ${m.effort}`), ...cells(m)])));
+
+  if (n.kinds.length) html += card("By kind of task", anaTable(head("Kind"), n.kinds.map(k => [esc(kindName[k.kind] || k.kind), ...cells(k)])) +
+    `<p class="muted small">KIRO guesses the kind from the words of your request. One task can be of several kinds.</p>`);
 
   const g = a.regression;
   html += card("Known mistakes", `<p class="muted">Mistakes that really happened, or easily could, played again on stand-in folders.
@@ -731,9 +908,10 @@ async function loadAnalytics() {
   const pair = p => p ? `${p[0]} of ${p[1]}` : "–";
   html += card("Benchmark: with and without memory", `<p class="muted">The same tasks with and without lessons, on a stand-in PC, scored by Python.
       It only runs when you start it (benchmarks\\run_pilot.bat) and uses your Claude plan.</p>` +
-    (a.benchmarks.length ? a.benchmarks.map(b => `<p><b>${esc(b.started)}</b> <span class="muted small">${b.kind === "learning" ? "learning from its own mistake" : "lessons on and off"} · ${esc(b.with)}${b.finished ? "" : " · not complete"} · ${esc(b.file)}</span></p>` +
+    (a.benchmarks.length ? a.benchmarks.map(b => `<p><b>${esc(b.started)}</b> <span class="muted small">${b.kind === "learning" ? "learning from its own mistake" : b.kind === "suite" ? "the tasks of the KIRO 2.0 test" : "lessons on and off"} · ${esc(b.with)}${b.finished ? "" : " · not complete"} · ${esc(b.file)}</span></p>` +
+      (b.kind === "suite" ? anaTable(["Good results", "KIRO 2.0", "Memory of KIRO 1.2", "Without memory"], b.rows.map(r => [esc(r.label), pair(r.on), pair(r.old), pair(r.off)])) :
       anaTable(["", "With memory", "Without memory", "Pure chance?"], b.rows.map(r => [esc(r.label), pair(r.on), pair(r.off),
-        r.chance == null ? "–" : r.chance < 0.05 ? "unlikely" : "possible"]))).join("") +
+        r.chance == null ? "–" : r.chance < 0.05 ? "unlikely" : "possible"])))).join("") +
       `<div class="row"><button class="btn" id="openReports">Open the reports folder</button></div>` : `<p class="muted">No report yet.</p>`));
   box.innerHTML = html;
   $("#runReg").onclick = async () => {
@@ -763,14 +941,15 @@ async function loadChanges() {
 }
 
 // ---------------- settings ----------------
-const boolKeys = ["web_tools", "verify_results", "learn_from_self_corrections"];
-const numKeys = ["max_turns_per_task", "max_fix_rounds", "lessons_per_task"];
+const boolKeys = ["web_tools", "verify_results", "learn_from_self_corrections", "hide_private"];
+const numKeys = ["max_turns_per_task", "max_fix_rounds", "lessons_per_task", "memory_budget"];
 async function loadSettings() {
   const s = await api().get_settings();
   if (!models.length) await loadModels();
   $("#s_model").value = s.model; fillEfforts($("#s_effort"), s.model, s.effort); $("#s_check_effort").value = s.check_effort;
   boolKeys.forEach(k => $(`#s_${k}`).checked = !!s[k]);
   numKeys.forEach(k => $(`#s_${k}`).value = s[k]);
+  $("#s_keep_days").value = String(s.keep_days || 0); keepDays = s.keep_days || 0;
   $("#s_allowed_folders").value = (s.allowed_folders || []).join("\n");
   $("#allowedReal").innerHTML = (s._allowed_real || []).map(esc).join("<br>");
   $("#pathsInfo").innerHTML = Object.entries(s._paths).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>");
@@ -793,6 +972,28 @@ $("#saveSettings").addEventListener("click", async () => {
     await startNewChat(`Model changed to ${s.model}. New chat started; lessons and preferences are kept.`);
   }
   setTimeout(() => $("#saveResult").textContent = "", 2500);
+});
+let keepDays = 0;
+$("#s_keep_days").addEventListener("change", async () => {
+  const days = Number($("#s_keep_days").value), name = $("#s_keep_days").selectedOptions[0].text;
+  let ok = true;
+  if (days) {
+    const w = await api().look_keep_days(days);
+    ok = (await choose(`Keep chats for ${name}?`, `<p>This removes now, for good: <b>${w.chats}</b> chat${w.chats === 1 ? "" : "s"} (${w.tasks} tasks), <b>${w.conversations}</b> saved conversations,
+      <b>${w.log_lines}</b> lines of the log and <b>${w.copies}</b> saved older versions of files.</p>
+      ${w.titles?.length ? `<p class="muted small">${w.titles.map(esc).join("<br>")}</p>` : ""}
+      <p>From then on KIRO does the same each time it starts. Lessons, preferences and skills always stay.</p>`,
+      [["yes", "Yes, delete what is older", "danger"], ["", "Cancel"]])).key === "yes";
+  }
+  const r = ok ? await api().set_keep_days(days) : null;
+  if (!r || !r.ok) { $("#s_keep_days").value = String(keepDays); if (r) $("#privacyInfo").textContent = r.message; return; }
+  keepDays = days;
+  $("#privacyInfo").textContent = days ? `Saved. ${r.removed.chats || 0} chats were deleted.` : "Saved. KIRO keeps everything.";
+  loadChats();
+});
+$("#exportBtn").addEventListener("click", async () => {
+  const r = await api().export_memories();
+  $("#privacyInfo").textContent = r.ok ? `Saved in ${r.folder}` : "That did not work.";
 });
 $("#signInBtn").addEventListener("click", async () => { const r = await api().sign_in(); $("#testResult").textContent = r.message; wasSignedIn = false; });
 $("#signOutBtn").addEventListener("click", async () => {

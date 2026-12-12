@@ -22,6 +22,7 @@ import concurrent.futures
 import json
 import os
 import queue
+import re
 import subprocess
 import threading
 import time
@@ -133,8 +134,10 @@ def friendly_error(kind: str | None, text: str = "") -> str:
     if kind == "authentication_failed" or "not logged in" in low or "/login" in low or "auth login" in low:
         return ("I am not signed in to Claude. Open Settings, click 'Sign in with Claude', finish the sign-in in "
                 "the browser with your Claude Pro account, then send the task again.")
-    if kind == "rate_limit" or "usage limit" in low or "rate limit" in low:
-        return ("Your Claude plan's usage limit is reached for now. It resets after a few hours; "
+    if kind == "rate_limit" or re.search(r"(usage|rate) limit|hit your .{0,20}limit", low):
+        when = re.search(r"resets (?:at )?([^()\n]{3,40})", text or "")           # "... · resets 9:20pm (Asia/Kolkata)"
+        when = f"It resets at {when.group(1).strip()}" if when else "It resets after a few hours"
+        return (f"Your Claude plan's usage limit is reached for now. {when}; "
                 "try again later, or pick a lighter model (Haiku or Sonnet) at the top of the chat.")
     if kind == "billing_error" or "credit balance" in low:
         return ("Claude reported a billing problem. KIRO should be using your Claude subscription; open Settings "
@@ -166,6 +169,7 @@ class ClaudeBrain:
         self._session_id: str | None = None
         self._calls: queue.Queue | None = None
         self.last_stderr: list[str] = []
+        self.paid_extra = False             # True when Claude reported paid "extra usage" beyond the plan
         self._used: list[dict] = []             # what Claude reported for each request, until KIRO saves it
 
     # ---------- helpers ----------
@@ -402,6 +406,11 @@ class ClaudeBrain:
                             web_done(b.tool_use_id, not b.is_error, b.content)
                 elif isinstance(msg, RateLimitEvent):
                     info = msg.rate_limit_info
+                    raw = getattr(info, "raw", None) or {}
+                    if (raw.get("isUsingOverage") or raw.get("overageInUse")) and not self.paid_extra:
+                        self.paid_extra = True          # only possible when you turned on "extra usage" at claude.ai yourself
+                        event("notice", {"text": "Your plan's limit is used up and Claude now counts PAID extra usage. Press Stop if you "
+                                                 "do not want that. You turn it off at claude.ai, Settings, Usage."})
                     if getattr(info, "status", "") in ("allowed_warning", "rejected"):
                         used = getattr(info, "utilization", None)
                         pct = f" ({round(used * 100)}% used)" if isinstance(used, (int, float)) else ""
@@ -486,6 +495,7 @@ class ClaudeBrain:
             effort=effort or self.settings.get("check_effort", "low"),
             output_format={"type": "json_schema", "schema": json_schema},
             max_turns=4, cwd=str(paths.WORKSPACE), env=cli_env(), cli_path=str(cli_path()), settings=KEEP_SESSIONS,
+            extra_args={"no-session-persistence": None},        # a check is never reopened, so it is not kept on the disk
             stderr=self._stderr)
         result = None
         async for msg in query(prompt=prompt, options=opts):

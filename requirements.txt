@@ -8,4 +8,7 @@ pillow>=11.0
 playwright>=1.50
 send2trash>=1.8
 truststore>=0.10
+onnxruntime>=1.32
+tokenizers>=0.23
+numpy>=2.5
 pytest>=8.0

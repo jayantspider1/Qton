@@ -1,6 +1,20 @@
 """Tools that let KIRO learn: save lessons, preferences and skills (each one approved by you)."""
-from ..memory.retriever import _fmt_lesson, _fmt_skill
+from ..memory.budget import full_text
+from ..memory.lifecycle import held_back_by_conflict, usable
 from .base import Tool, ToolContext, schema
+
+# "card" below: how the lesson is found again (prompts.CARD_FIELDS). KIRO adds it before you are asked (memory/similar.py), together
+# with "relations" and "instead_of". These are not in the tool descriptions, because those are sent with every task; a request of
+# Claude that names them is refused.
+
+
+def _connect(ctx: ToolContext, mem_id: int, instead_of: int, relations: list | None):
+    """Note how the new lesson belongs to older ones. instead_of: you chose that it takes the place of this one."""
+    for r in relations or []:
+        done = "replaced" if r["id"] == instead_of else "" if r["kind"] == "contradicts" else "both kept"
+        ctx.store.add_link(mem_id, r["id"], r["kind"], "claude", r.get("why", ""), done)
+    if instead_of and ctx.store.get_memory(instead_of):
+        ctx.store.update_memory(instead_of, {"validation_status": "archived", "replaced_by": mem_id})
 
 
 def _wrong_task(ctx: ToolContext, found_by: str, wrong_task: int) -> int | None:
@@ -24,7 +38,8 @@ def preview_learn(ctx: ToolContext, found_by: str = "kiro", wrong_task: int = 0,
 
 def learn_from_correction(ctx: ToolContext, task_summary: str, mistake: str, root_cause: str, lesson: str,
                           corrective_action: str, keywords: list | None = None, applies_always: bool = False,
-                          found_by: str = "kiro", wrong_task: int = 0):
+                          found_by: str = "kiro", wrong_task: int = 0, instead_of: int = 0, relations: list | None = None,
+                          **card):
     wrong = _wrong_task(ctx, found_by, wrong_task)
     if wrong:
         ctx.store.rate_task(wrong, "wrong", "chat")
@@ -33,9 +48,10 @@ def learn_from_correction(ctx: ToolContext, task_summary: str, mistake: str, roo
         "lesson", lesson, task=task_summary, mistake=mistake, root_cause=root_cause,
         corrective_action=corrective_action, keywords=keywords or [],
         scope="always" if applies_always else "similar_tasks", feedback_source="user",
-        validation_status="verified", source_task_id=ctx.task_id)
+        validation_status="verified", source_task_id=ctx.task_id, **card)
+    _connect(ctx, mem_id, instead_of, relations)
     ctx.emit("memory_saved", {"id": mem_id, "kind": "lesson", "lesson": lesson})
-    return (f"Lesson #{mem_id} saved and verified by the user. It will be given to you on similar tasks. "
+    return (f"Lesson #{mem_id} saved and approved by the user. It will be given to you on similar tasks. "
             "Now fix the current result and verify it.")
 
 
@@ -45,18 +61,29 @@ def remember_preference(ctx: ToolContext, preference: str):
     return f"Preference #{mem_id} saved; it applies to every future task."
 
 
-def save_skill(ctx: ToolContext, name: str, when_to_use: str, steps: list):
+def save_skill(ctx: ToolContext, name: str, when_to_use: str, steps: list, instead_of: int = 0, relations: list | None = None,
+               **card):
     mem_id = ctx.store.add_memory("skill", f"{name}: {when_to_use}", task=name, steps=[str(s) for s in steps],
-                                  keywords=[name], feedback_source="user", source_task_id=ctx.task_id)
+                                  keywords=[name], feedback_source="user", source_task_id=ctx.task_id, **card)
+    _connect(ctx, mem_id, instead_of, relations)
     ctx.emit("memory_saved", {"id": mem_id, "kind": "skill", "lesson": name})
     return f"Skill #{mem_id} '{name}' saved."
 
 
-def search_memory(ctx: ToolContext, query: str):
-    found = ctx.store.search(query, limit=8, kinds=("lesson", "skill", "preference"))
-    if not found:
-        return "No saved memories match."
-    return "\n\n".join(_fmt_skill(m) if m["kind"] == "skill" else _fmt_lesson(m) for m in found)
+def search_memory(ctx: ToolContext, query: str = "", number: int = 0):
+    """Same gate as the task note: only approved, switched-on lessons can come out here."""
+    if number:
+        m = ctx.store.get_memory(number)
+        why = usable(m, held_back_by_conflict(ctx.store)) if m else "there is no such memory"
+        return f"Memory #{number} cannot be used: {why}." if why else full_text(m)
+    if ctx.search is not None:
+        found = [h.memory for h in ctx.search.rank(query) if h.given][:5]
+    else:
+        found = ctx.store.search(query, limit=5)
+    ids = {m["id"] for m in found}
+    found += [m for m in ctx.store.search(query, limit=5, kinds=("preference", "lesson")) if m["id"] not in ids
+              and (m["kind"] == "preference" or m["scope"] == "always")]
+    return "\n\n".join(full_text(m) for m in found) if found else "No saved memories match."
 
 
 def set_plan(ctx: ToolContext, steps: list):
@@ -95,8 +122,8 @@ TOOLS = [
          schema({"name": {"type": "string"}, "when_to_use": {"type": "string"},
                  "steps": {"type": "array", "items": {"type": "string"}}}, ["name", "when_to_use", "steps"]),
          save_skill),
-    Tool("search_memory", "Search KIRO's saved lessons, preferences and skills.",
-         schema({"query": {"type": "string"}}, ["query"]), search_memory),
+    Tool("search_memory", "Search KIRO's saved lessons, preferences and skills, or read one of them in full by its number.",
+         schema({"query": {"type": "string"}, "number": {"type": "integer"}}, []), search_memory),
     Tool("set_plan", "Show the user your step-by-step plan for a multi-step task (call it before starting).",
          schema({"steps": {"type": "array", "items": {"type": "string"}}}, ["steps"]), set_plan),
 ]

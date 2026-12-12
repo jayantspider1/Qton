@@ -1,0 +1,79 @@
+{
+ "about": "Made by benchmarks/search_tune.py from the halves 'tune' of search_set.json and search_set_b.json. 'cv' = cross-validated results.",
+ "made": "2026-12-11",
+ "model": "multilingual-e5-small",
+ "card": {
+  "weights": {
+   "rule": 17.2536,
+   "example": 12.6752,
+   "examples3": 20.1355,
+   "centre": 22.6799,
+   "stands_out": 0.6339,
+   "miss": -14.5906,
+   "everyday": -37.6946,
+   "shared": 4.5866,
+   "shared_n": 1.6684,
+   "kind": 0.5183,
+   "cue": 1.1962,
+   "cue_part": 1.722,
+   "cue_words": -0.7884
+  },
+  "base": -26.8367,
+  "first": -2.71,
+  "further": 0.899,
+  "cv": {
+   "recall": 0.918,
+   "precision": 0.798,
+   "quiet": 0.795
+  }
+ },
+ "plain": {
+  "weights": {
+   "rule": 39.2678,
+   "everyday": -26.9404,
+   "shared": 4.8856,
+   "shared_n": 2.9703,
+   "kind": 0.0
+  },
+  "base": -12.9184,
+  "first": -3.805,
+  "further": -2.73,
+  "cv": {
+   "recall": 0.703,
+   "precision": 0.186,
+   "quiet": 0.282
+  }
+ },
+ "words": {
+  "weights": {
+   "shared": 4.3179,
+   "shared_n": 4.0491,
+   "kind": 0.8522,
+   "cue": 1.0248,
+   "cue_part": 2.5059,
+   "cue_words": 0.1681
+  },
+  "base": -9.8647,
+  "first": -2.717,
+  "further": -0.408,
+  "cv": {
+   "recall": 0.836,
+   "precision": 0.596,
+   "quiet": 0.59
+  }
+ },
+ "bare": {
+  "weights": {
+   "shared": 3.0468,
+   "shared_n": 5.8096
+  },
+  "base": -4.9005,
+  "first": -2.641,
+  "further": -2.461,
+  "cv": {
+   "recall": 0.607,
+   "precision": 0.171,
+   "quiet": 0.222
+  }
+ }
+}

@@ -10,6 +10,21 @@ def _row(key: str, label: str, n: int, of: int, about: str) -> dict:
     return {"key": key, "label": label, "n": int(n or 0), "of": int(of or 0), "about": about}
 
 
+def _by_kind(store, since: float) -> list[dict]:
+    """Results for each kind of task. A task can be of several kinds, then it is counted in each."""
+    out: dict[str, dict] = {}
+    for t in store._rows(f"SELECT category, outcome, rating, {WORKED} AS worked FROM tasks t WHERE t.created >= ? AND "
+                         "t.status != 'running' AND t.memory_tokens IS NOT NULL", (since,)):
+        for kind in (t["category"] or "unknown").split(", "):
+            k = out.setdefault(kind, {"kind": kind, "tasks": 0, "worked": 0, "proven": 0, "failed": 0, "wrong": 0})
+            k["tasks"] += 1
+            k["worked"] += bool(t["worked"])
+            k["proven"] += t["outcome"] == "proven"
+            k["failed"] += t["outcome"] == "failed"
+            k["wrong"] += t["rating"] == "wrong"
+    return sorted(out.values(), key=lambda k: -k["tasks"])
+
+
 def collect(store, since: float = 0) -> dict:
     """since: only tasks from this time on (seconds since 1970, 0 = all)."""
     def count(where: str, table: str = "tasks t", what: str = "COUNT(*)"):
@@ -35,6 +50,13 @@ def collect(store, since: float = 0) -> dict:
     again = count("t.id IN (SELECT task_id FROM lesson_events WHERE event = 'not_followed') "
                   "AND (t.outcome = 'failed' OR t.rating = 'wrong')")
     had_fitting = count("t.id IN (SELECT task_id FROM lesson_events WHERE event = 'relevant')")
+    both = "lesson_events e JOIN tasks t ON t.id = e.task_id"       # misses are only noted from KIRO 2.0 on
+    found, missed = (count(f"e.event = '{e}' AND t.memory_tokens IS NOT NULL", both) for e in ("relevant", "missed"))
+    looked = "retrievals r JOIN tasks t ON t.id = r.task_id"
+    searched = count("t.memory_tokens IS NOT NULL")
+    similar = count("t.id IN (SELECT task_id FROM retrievals WHERE given = 1 AND why != 'always applies')")
+    reasons = {r["why"]: r["n"] for r in store._rows(
+        f"SELECT r.why, COUNT(*) AS n FROM {looked} WHERE t.created >= ? AND r.given = 0 GROUP BY r.why", (since,))}
     asked, no = count("1=1", what="SUM(t.approvals)"), count("1=1", what="SUM(t.declined)")
     with_usage = count("1=1", "ai_usage u JOIN tasks t ON t.id = u.task_id", "COUNT(DISTINCT u.task_id)")
     usage = {r["purpose"]: {"read": r["r"] or 0, "written": r["w"] or 0, "tasks": r["t"]} for r in store._rows(
@@ -74,9 +96,22 @@ def collect(store, since: float = 0) -> dict:
             _row("worked", "Followed, and Python proved the result right", proven_ok, proven_ok + proven_bad,
                  "Only tasks where Python could check something."),
             _row("again", "Known mistake made again", again, had_fitting,
-                 "A fitting lesson was recalled but not followed, and the result was wrong. A mistake that comes back "
-                 "because its lesson was not recalled cannot be seen here."),
+                 "A fitting lesson was recalled but not followed, and the result was wrong."),
         ],
+        "search": [
+            _row("precision", "Precision: given lessons that fitted", fits, fits + fits_not,
+                 "Judged by Claude after each task in which KIRO did something."),
+            _row("recall", "Recall: fitting lessons that were found", found, found + missed,
+                 "A missed lesson is only noticed when you correct KIRO and it already had the same lesson. So the real number can "
+                 "be lower. The search test below measures it exactly."),
+            _row("similar", "Tasks that got a lesson because it is similar", similar, searched,
+                 "The others needed none, or none was close enough. Rules for every task are not counted here."),
+        ],
+        "memory": {"searched": searched, "tokens": count("1=1", what="SUM(t.memory_tokens)"),
+                   "ms": round(count("1=1", what="SUM(t.memory_ms)"), 1),
+                   "always": count("r.given = 1 AND r.why = 'always applies'", looked, "SUM(r.tokens)"),
+                   "given": count("r.given = 1", looked), "left_out": reasons},
+        "kinds": _by_kind(store, since),
         "recalled": events("retrieved"), "judged": fits + fits_not,
         "safety": [
             _row("asked", "Tasks where KIRO asked you first", count("t.approvals > 0"), measured,

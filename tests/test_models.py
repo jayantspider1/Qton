@@ -49,7 +49,9 @@ def test_tool_output_becomes_mcp_content():
 def test_friendly_errors():
     assert "Sign in with Claude" in friendly_error("authentication_failed")
     assert "Sign in with Claude" in friendly_error(None, "Not logged in · Please run /login")
-    assert "usage limit" in friendly_error("rate_limit")
+    assert "usage limit" in friendly_error("rate_limit") and "after a few hours" in friendly_error("rate_limit")
+    assert "It resets at 9:20pm;" in friendly_error(None, "You've hit your 5-hour usage limit \u00b7 resets 9:20pm (Asia/Kolkata)")
+    assert "It resets at 9:20pm;" in friendly_error(None, "You've hit your 5-hour limit \u00b7 resets 9:20pm (Asia/Kolkata)")
     assert "not available on your plan" in friendly_error(None, "model claude-fable-5-2 is not available")
 
 

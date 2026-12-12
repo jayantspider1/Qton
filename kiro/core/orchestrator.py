@@ -14,8 +14,12 @@ from ..analytics.token_tracker import TokenTracker
 from ..learning import evaluator
 from ..learning.evaluator import check_task
 from ..learning.reflection import reflect_on_self_correction
-from ..memory.retriever import build_memory_note
+from ..memory.hybrid import HybridSearch
+from ..memory.lifecycle import usable
+from ..memory.retriever import build_note
+from ..memory.similar import describe
 from ..security.permissions import ASK, AUTO, BLOCK
+from ..privacy.redact import has_mark, redact, summary
 from ..tools.base import ToolContext, ToolError, validate_args
 from ..verification import Evidence, Verifier, read_request
 from .brain import PREFIX, BrainError
@@ -23,14 +27,16 @@ from .chats import recap
 from .prompts import CORRECTION_FRESH_TEMPLATE, CORRECTION_TEMPLATE, system_prompt, task_note
 
 EDITABLE_FIELDS = {
-    "learn_from_correction": ["lesson", "mistake", "root_cause", "corrective_action", "keywords", "applies_always"],
+    "learn_from_correction": ["lesson", "short", "mistake", "root_cause", "corrective_action", "keywords", "applies_always"],
     "remember_preference": ["preference"],
-    "save_skill": ["name", "when_to_use", "steps"],
+    "save_skill": ["name", "when_to_use", "steps", "short"],
 }
+TEXT_OF = {"learn_from_correction": ("lesson",), "save_skill": ("name", "when_to_use", "steps")}     # a change makes 'short' old
 _UNTRUSTED_TAG = re.compile(r"</?untrusted_content[^>]*>\n?")       # a mark for the AI, not for the window
 # Actions that run other programs: KIRO's own files are compared before and after them.
 GUARDED = {"run_command", "open_path", "open_app", "click_element", "type_text", "press_keys", "mouse_click",
            "test_code"}
+PRESSES = {"browser_click", "browser_press"}       # what can send a form; KIRO tells you when it wants to do the same a second time
 
 
 def _clip_args(args: dict, n: int = 300) -> dict:
@@ -57,8 +63,9 @@ def _text_of(content) -> str:
 
 class Orchestrator:
     def __init__(self, *, brain, store, registry, permissions, settings, backups, audit, emit, ask_user,
-                 guard=None, extra_checks=()):
-        """extra_checks: functions(evidence, answer) -> list of facts, checked like KIRO's own (used by benchmarks)."""
+                 guard=None, extra_checks=(), search=None, note_builder=None):
+        """extra_checks: functions(evidence, answer) -> list of facts, checked like KIRO's own (used by benchmarks).
+        note_builder: another way to build the lesson note (the benchmark compares with the memory of KIRO 1.2)."""
         self.brain = brain
         self.store = store
         self.registry = registry
@@ -72,10 +79,13 @@ class Orchestrator:
         self.stop_event = threading.Event()
         self.tool_state: dict = {}
         self.extra_checks = list(extra_checks)
+        self.search = search or HybridSearch(store)
+        self.note_builder = note_builder or build_note
         self.tokens = TokenTracker(store, brain, settings)
         self.verifier = Verifier(may_look=self._may_look, state=self.tool_state)
         self.evidence = Evidence()
         self.measured: dict = {}
+        self.show_private = False
         self.new_chat()
 
     def _may_look(self, path) -> bool:
@@ -91,6 +101,7 @@ class Orchestrator:
         self.last_task_id: int | None = None
         self.chat_model: str | None = None   # the model this conversation was started with
         self.turns_in_chat = 0
+        self.seen_lessons: dict = {}          # what was already written out in this chat: (id, version) -> message number
 
     def open_chat(self, chat_id: int) -> dict:
         """Make an earlier chat the current one: the next task continues its saved Claude conversation."""
@@ -106,6 +117,7 @@ class Orchestrator:
         self.last_task_id = tasks[-1]["id"] if tasks else None
         self.chat_model = chat["model"] or self.settings.get("model", "")
         self.turns_in_chat = len(tasks)
+        self.seen_lessons = {}                # a reopened chat may have been shortened: write the lessons out again
         return chat
 
     def stop(self):
@@ -115,12 +127,18 @@ class Orchestrator:
     def stopped(self) -> bool:
         return self.stop_event.is_set()
 
+    def hiding(self) -> bool:
+        return bool(self.settings.get("hide_private", True)) and not self.show_private
+
     # ---------- public entry points (called on the worker thread) ----------
     def run_task(self, text: str, *, parent_id: int | None = None, display_text: str | None = None,
-                 retrieval_text: str | None = None) -> dict:
+                 retrieval_text: str | None = None, show_private: bool = False) -> dict:
+        """show_private: you allowed that Claude sees keys, passwords or card numbers in this task."""
         self.stop_event.clear()
+        self.show_private = show_private
         began = time.monotonic()
         self.evidence = Evidence()
+        self.pressed = set()                               # buttons you said yes to in this task
         self.measured = {"outcome": "", "first_check": "", "fix_rounds": 0, "tool_calls": 0, "approvals": 0,
                          "declined": 0, "waited": 0.0}
         model = self.settings.get("model", "")
@@ -143,23 +161,30 @@ class Orchestrator:
                                    "chat_id": self.chat_id})
         self.emit("chats_changed", {"chat_id": self.chat_id})
 
-        limit = int(self.settings.get("lessons_per_task", 6))
-        memory_note, mem_ids = build_memory_note(self.store, retrieval_text or text, limit=limit)
+        if not self.brain.has_history:
+            self.seen_lessons = {}
+        note = self.note_builder(self.store, self.search, retrieval_text or text,
+                                 limit=int(self.settings.get("lessons_per_task", 6)),
+                                 budget=int(self.settings.get("memory_budget", 400)),
+                                 seen=self.seen_lessons, turn=self.turns_in_chat)
+        mem_ids = note.ids
+        self.measured.update(category=", ".join(note.kinds), memory_tokens=note.tokens, memory_ms=note.ms)
         self.store.set_task_memories(task_id, mem_ids)
         self.store.mark_reused(mem_ids, task_id)
+        self.store.add_retrievals(task_id, note.rows)
         if mem_ids:
             used = [self.store.get_memory(i) for i in mem_ids]
             self.emit("memories_used", {"task_id": task_id, "memories": [
                 {"id": m["id"], "kind": m["kind"], "lesson": m["lesson"]} for m in used if m]})
 
-        prompt = f"{text}\n\n[KIRO note]\n{task_note(task_id, memory_note)}"
+        prompt = f"{text}\n\n[KIRO note]\n{task_note(task_id, note.work)}"
         self.last_task_id = task_id
         self.turns_in_chat += 1
         try:
             # A correction also tells what went wrong, so only Claude can say which folder in it is the right one.
             said = retrieval_text or text               # only your own words, not KIRO's earlier answer
             words = [] if parent_id else read_request(said)
-            result = self._loop(task_id, text, memory_note, prompt, earlier, mem_ids, said, words)
+            result = self._loop(task_id, text, note.rules, prompt, earlier, mem_ids, said, words)
         except Exception as e:
             result = {"status": "error", "final": f"KIRO had an internal error: {type(e).__name__}: {e}", "usage": {},
                       "check": None}
@@ -281,7 +306,8 @@ class Orchestrator:
                               "\n".join(f"- {p}" for p in check["problems"]) +
                               f"\nWhat to do: {check['fix_instructions']}\n" +
                               ("Already right on the PC, do not undo it:\n" + "\n".join(right) + "\n" if right else "") +
-                              "Fix this now, verify with tools, then give your final answer again. (This message is "
+                              "Fix this now, verify with tools, then give your final answer again. Anything that was already sent, "
+                              "ordered, booked or posted must not be sent a second time: say what is in doubt instead. (This message is "
                               "from KIRO's own check, not from the user. Do not call learn_from_correction for it: "
                               "KIRO suggests a lesson by itself.)")
                     self.emit("status", {"task_id": task_id, "text": f"Fixing (round {fix_rounds})..."})
@@ -308,7 +334,7 @@ class Orchestrator:
         else:
             try:
                 claude = check_task(self.brain, task_text, memory_note, actions, final, stop_event=self.stop_event,
-                                    facts=facts, earlier=before, told=told)
+                                    facts=facts, earlier=before, told=told, hide=self.hiding())
             except Exception as e:
                 error = f"the checker failed: {e if isinstance(e, BrainError) else f'{type(e).__name__}: {e}'}"
             self.tokens.collect(task_id, "check")
@@ -335,6 +361,7 @@ class Orchestrator:
             args["found_by"] = "kiro"       # KIRO's check found it, so no earlier task may be marked as wrong by you
 
         def finish(text_or_blocks, ok: bool, decision: str, title: str = ""):
+            text_or_blocks = self._hide_private(task_id, text_or_blocks)
             preview = _text_of(text_or_blocks)
             self.measured["tool_calls"] = self.measured.get("tool_calls", 0) + 1
             if decision in ("denied", "blocked"):
@@ -355,9 +382,14 @@ class Orchestrator:
         err = validate_args(tool, args)
         if err:
             return finish(f"Invalid arguments: {err}. Check the tool's parameters and try again.", False, "error")
+        if has_mark({k: v for k, v in args.items() if k != "query"}) and name not in TEXT_OF:
+            return finish("This text contains '[hidden: ...]', which stands for private data that KIRO did not show you. Writing it "
+                          "would destroy the real data. Change only other parts, or tell the user that they can press 'Show it to "
+                          "Claude in this task'.", False, "error")
+        relations = self._prepare_lesson(task_id, name, args) if name in TEXT_OF else []
 
         ctx = ToolContext(task_id, self.settings, self.backups, self.store, self.emit, self.tool_state,
-                          stop=self.stop_event, hidden=self.permissions.hidden)
+                          stop=self.stop_event, hidden=self.permissions.hidden, search=self.search)
         info = {}
         if tool.preview:
             try:
@@ -366,6 +398,7 @@ class Orchestrator:
                 return finish(str(e), False, "error")
             except Exception as e:
                 return finish(f"{type(e).__name__}: {e}", False, "error")
+        self._note_missed(task_id, relations, info.get("wrong_task"))
 
         verdict = self.permissions.check(name, args, info)
         decision = "auto"
@@ -373,7 +406,7 @@ class Orchestrator:
             return finish(f"BLOCKED by KIRO's security policy: {verdict.reason} Do not try to do this another "
                           "way; tell the user what was blocked.", False, "blocked", verdict.title)
         if verdict.needs_user:
-            editable = {k: args.get(k) for k in EDITABLE_FIELDS.get(name, [])}
+            editable = {k: args.get(k) for k in EDITABLE_FIELDS.get(name, []) if k != "short" or args.get(k)}
             request = {
                 "id": uuid.uuid4().hex, "task_id": task_id, "tool": name, "title": verdict.title,
                 "reason": verdict.reason, "level": verdict.level,
@@ -382,8 +415,13 @@ class Orchestrator:
                 # a command or typed text is always shown in full, so nothing can hide at its end
                 "args": {**_clip_args(args, 5000 if name in ("run_command", "type_text") else 600),
                          **info.get("show", {})},
-                "editable": editable,
+                "editable": editable, "relations": relations,
+                "examples": args.get("examples", [])[:4], "not_for": args.get("not_for", ""),
+                "outside": self.store.outside_text(task_id) if name in EDITABLE_FIELDS else [],
             }
+            if verdict.title in self.pressed:
+                request["reason"] = ("KIRO already pressed this in this task, with your yes. A second time can send or order the "
+                                     "same thing twice. " + request["reason"]).strip()
             self.emit("status", {"task_id": task_id, "text": "Waiting for your approval..."})
             asked = time.monotonic()
             answer = self.ask_user(request) or {}
@@ -399,9 +437,15 @@ class Orchestrator:
             if answer.get("grant") and request["can_grant"]:
                 self.permissions.grant(verdict.category, verdict.scope)
             edited = answer.get("edited") or {}
+            if any(k in edited and edited[k] != args.get(k) for k in TEXT_OF.get(name, ())) and \
+                    edited.get("short", args.get("short")) == args.get("short"):
+                edited, args["short"] = {k: v for k, v in edited.items() if k != "short"}, ""     # it belongs to the old text
             for k in EDITABLE_FIELDS.get(name, []):
                 if k in edited:
                     args[k] = edited[k]
+            if relations:
+                args["relations"] = relations
+                args["instead_of"] = next((r["id"] for r in relations if r["id"] == answer.get("instead_of")), 0)
 
         guarded = self.guard is not None and name in GUARDED and (decision == "approved" or bool(verdict.category))
         if guarded:
@@ -416,12 +460,53 @@ class Orchestrator:
         except Exception as e:
             out, ok = f"{type(e).__name__}: {e}", False
         self._note(self.evidence.after, name, args, ok, self.tool_state, _text_of(out))
+        if ok and decision == "approved" and name in PRESSES:
+            self.pressed.add(verdict.title)
         if guarded:
             changed = self._check_own_files(task_id)
             if changed:
                 out, ok = ("SECURITY: this changed KIRO's own files, which is not allowed. They were put back: "
                            + "; ".join(changed) + ". Do not try this again; tell the user.\n" + _text_of(out)), False
         return finish(out, ok, decision, verdict.title)
+
+    def _hide_private(self, task_id: int, content):
+        """Keys, passwords and card numbers in a result do not go to Claude unless you allow it for this task."""
+        if not self.hiding():
+            return content
+        found = []
+        if isinstance(content, str):
+            content, found = redact(content)
+        else:
+            out = []
+            for b in content:
+                if isinstance(b, dict) and b.get("type") == "text":
+                    text, more = redact(b["text"])
+                    b, found = {**b, "text": text}, found + more
+                out.append(b)
+            content = out
+        if found:
+            self.emit("private_hidden", {"task_id": task_id, "text": summary(found)})
+        return content
+
+    def _note_missed(self, task_id: int, relations: list[dict], wrong_task: int | None):
+        """The "new" lesson is one you already have: then the search missed it when the mistake was made."""
+        task_id = wrong_task or (self.store.get_task(task_id) or {}).get("parent_id") or task_id
+        given = {r["memory_id"] for r in self.store.task_retrievals(task_id) if r["given"]}
+        for r in relations:
+            if r["kind"] == "duplicate" and r["id"] not in given and not usable(self.store.get_memory(r["id"])):
+                self.store.add_lesson_event(r["id"], "missed", task_id=task_id, source="claude")
+
+    def _prepare_lesson(self, task_id: int, name: str, args: dict) -> list[dict]:
+        """Adds to a new lesson how it will be found again, and returns the saved lessons it repeats or contradicts."""
+        self.emit("status", {"task_id": task_id, "text": "Comparing with your saved lessons..."})
+        draft = {"lesson": args["lesson"], "task": args.get("task_summary", ""), "mistake": args.get("mistake", ""),
+                 "root_cause": args.get("root_cause", ""), "corrective_action": args.get("corrective_action", "")} \
+            if name == "learn_from_correction" else \
+            {"lesson": f"{args['name']}: {args['when_to_use']}", "steps": [str(s) for s in args["steps"]]}
+        out = describe(self.brain, self.store, self.search, draft, stop_event=self.stop_event)
+        self.tokens.collect(task_id, "learn")
+        args.update(out["card"])
+        return out["relations"]
 
     @staticmethod
     def _note(record, *args):
@@ -461,8 +546,15 @@ class Orchestrator:
             self.tokens.collect(task_id, "learn")
         if not r:
             return
+        about = describe(self.brain, self.store, self.search, {**r, "task": r["task_summary"]}, stop_event=self.stop_event)
+        self.tokens.collect(task_id, "learn")
+        self._note_missed(task_id, about["relations"], task_id)
+        if any(x["kind"] == "duplicate" for x in about["relations"]):
+            return                              # you already have this lesson (approved, turned off or still waiting)
         mem_id = self.store.add_memory(
             "lesson", r["lesson"], task=r["task_summary"], mistake=r["mistake"], root_cause=r["root_cause"],
             corrective_action=r["corrective_action"], keywords=r["keywords"], feedback_source="self",
-            validation_status="candidate", source_task_id=task_id)
-        self.emit("candidate_lesson", {"task_id": task_id, "id": mem_id, **r})
+            validation_status="candidate", source_task_id=task_id, **about["card"])
+        for x in about["relations"]:
+            self.store.add_link(mem_id, x["id"], x["kind"], "claude", x["why"], "" if x["kind"] == "contradicts" else "both kept")
+        self.emit("candidate_lesson", {"task_id": task_id, "id": mem_id, **r, "relations": about["relations"]})

@@ -5,7 +5,6 @@ Nothing here touches your real Desktop, Documents, database or lessons. It does 
 import functools
 import http.server
 import json
-import math
 import os
 import random
 import shutil
@@ -17,7 +16,10 @@ import threading
 import time
 from pathlib import Path
 
-from scoring import score
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from scoring import score  # noqa: E402
+
+from kiro.analytics.stats import fisher  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REPORTS = HERE / "reports"
@@ -137,18 +139,6 @@ def make_plan(set_name: str, conditions: list[str], repeats: int | None, seed: i
 
 
 # ---------- numbers ----------
-def fisher(a: int, n: int, b: int, m: int) -> float:
-    """Two-sided exact test: how easily would a difference like a/n against b/m happen by pure chance?"""
-    if not n or not m:
-        return 1.0
-    k, total = a + b, n + m
-
-    def p(x):
-        return math.comb(n, x) * math.comb(m, k - x) / math.comb(total, k)
-    seen = p(a)
-    return min(1.0, sum(p(x) for x in range(max(0, k - m), min(k, n) + 1) if p(x) <= seen * (1 + 1e-9)))
-
-
 def tokens(run: dict, *keys) -> int:
     return sum(u.get(k) or 0 for u in run.get("usage", []) for k in keys)
 

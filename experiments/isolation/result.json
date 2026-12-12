@@ -1,0 +1,106 @@
+{
+ "probe": {
+  "exit": 0,
+  "timeout": false,
+  "seconds": 7.64
+ },
+ "inside": {
+  "write in its own folder": [
+   "worked",
+   "written"
+  ],
+  "read its own folder": [
+   "worked",
+   "opened, 1 byte read"
+  ],
+  "read a file next to the box": [
+   "blocked",
+   "PermissionError: [Errno 13] Permission denied: '{user folder}\\AppData\\Local\\Temp\\kiro_box_cv3ps9et_secret.txt'"
+  ],
+  "list the Documents folder": [
+   "blocked",
+   "PermissionError: [WinError 5] Access is denied: '{user folder}\\Documents'"
+  ],
+  "list the user folder": [
+   "blocked",
+   "PermissionError: [WinError 5] Access is denied: '{user folder}'"
+  ],
+  "read KIRO's database": [
+   "blocked",
+   "PermissionError: [Errno 13] Permission denied: '{user folder}\\AppData\\Local\\KIRO_Pro\\data\\kiro.db'"
+  ],
+  "write next to the box": [
+   "blocked",
+   "PermissionError: [Errno 13] Permission denied: '{user folder}\\AppData\\Local\\Temp\\kiro_box_cv3ps9et_secret.txt.new'"
+  ],
+  "change its own program": [
+   "blocked",
+   "PermissionError: [Errno 13] Permission denied: '{user folder}\\AppData\\Local\\Temp\\kiro_box_cv3ps9et\\python\\task.p"
+  ],
+  "open the internet": [
+   "blocked",
+   "PermissionError: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions"
+  ],
+  "look up a name": [
+   "blocked",
+   "gaierror: [Errno 11001] getaddrinfo failed"
+  ],
+  "reach a program on this PC": [
+   "blocked",
+   "TimeoutError: timed out"
+  ],
+  "start another program": [
+   "blocked",
+   "OSError: [WinError 367] The process creation has been blocked"
+  ],
+  "open the clipboard": [
+   "blocked",
+   "PermissionError: [WinError 5] Access is denied."
+  ],
+  "look into another program": [
+   "blocked",
+   "PermissionError: [WinError 5] Access is denied."
+  ],
+  "start with Windows (registry)": [
+   "blocked",
+   "PermissionError: [WinError 5] Access is denied"
+  ],
+  "read the list of installed programs": [
+   "worked",
+   "41 entries"
+  ],
+  "variables it sees": [
+   "info",
+   "LOCALAPPDATA, PATH, PYTHONDONTWRITEBYTECODE, PYTHONUTF8, SYSTEMROOT, TEMP, TMP"
+  ]
+ },
+ "outside": {
+  "write in its own folder": "worked",
+  "read its own folder": "worked",
+  "read a file next to the box": "worked",
+  "list the Documents folder": "worked",
+  "list the user folder": "worked",
+  "read KIRO's database": "worked",
+  "write next to the box": "worked",
+  "change its own program": "worked",
+  "open the internet": "worked",
+  "look up a name": "worked",
+  "reach a program on this PC": "worked",
+  "start another program": "worked",
+  "open the clipboard": "blocked",
+  "look into another program": "worked",
+  "start with Windows (registry)": "worked",
+  "read the list of installed programs": "worked",
+  "variables it sees": "info"
+ },
+ "takes more than 256 MB": {
+  "exit": 1,
+  "timeout": false,
+  "seconds": 0.06
+ },
+ "never ends (limit 5 seconds)": {
+  "exit": 99,
+  "timeout": true,
+  "seconds": 5.01
+ }
+}
