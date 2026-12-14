@@ -52,6 +52,7 @@ class Verifier:
         out += self._try(code_verifier.check_code, ev, made)
         out += self._try(desktop_verifier.check_apps, ev)
         out += self._try(desktop_verifier.check_typed, ev)
+        out += self._try(desktop_verifier.check_filled, ev)
         out += self._try(browser_verifier.check_browser, ev, self.state)
         return out
 

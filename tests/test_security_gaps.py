@@ -8,7 +8,7 @@ from kiro import paths
 from kiro.security.permissions import ASK, AUTO, BLOCK, EXPLICIT, PermissionEngine
 
 HOME = Path.home()
-NOTEPAD = {"hwnd": 11, "window": "note - Notepad", "exe": "notepad.exe"}
+NOTEPAD = {"hwnd": 11, "window": "note - Notepad", "exe": "notepad.exe", "kind": "Document"}      # kind: what has the keyboard (since 2.1)
 POWERSHELL = {"hwnd": 22, "window": "Windows PowerShell", "exe": "windowsterminal.exe"}
 
 

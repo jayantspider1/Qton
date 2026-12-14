@@ -95,6 +95,8 @@ def test_misc(settings, policy):
     assert e.check("press_keys", {"keys": "win+r"}).level == ASK
     assert e.check("press_keys", {"keys": "win+r"}).category == ""
     notepad = {"hwnd": 11, "window": "note - Notepad", "exe": "notepad.exe"}
+    assert e.check("type_text", {"text": "hi"}, notepad).category == ""      # since 2.1: where the keyboard is must be known
+    notepad["kind"] = "Document"
     assert e.check("type_text", {"text": "hi"}, notepad).category == "desktop_input"
     assert e.check("type_text", {"text": "hi"}).level == ASK
     assert e.check("type_text", {"text": "hi"}).category == ""      # unknown window: no shortcut

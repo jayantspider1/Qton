@@ -5,8 +5,8 @@ commands, websites, research), checks its own work, asks you before anything ris
 your corrections** so it does not repeat a mistake.
 
 Built from `self_improving_agent_blueprint.pdf` (sections 01-11): core loop + Windows PC control + learning engine +
-security layer + desktop window. **This is version 2.0.1** (12 December 2026): it finds lessons by meaning, and says what is
-proven about each of them. Results and limits: `docs/REPORT_V2.0.md`. Android, voice and fine-tuning come later.
+security layer + desktop window. **This is version 2.1, phase 1** (12 December 2026): it reads and uses Windows programs directly
+(menus, lists, dates, tables) and says honestly when it is not sure that a step worked. Results and limits: `docs/REPORT_V2.1_phase1.md`. Android, voice and fine-tuning come later.
 
 ## Start
 
@@ -112,7 +112,9 @@ Run these in the KIRO_Pro folder:
 | `benchmarks\suite.py learn --name mine` | 10 hidden rules: does KIRO learn from a mistake that its own check found? |
 | `benchmarks\search_test.py` | Does the search find the right lesson? 360 requests, no Claude use. |
 | `benchmarks\speed.py` | Waiting time with 1,000 lessons, no Claude use. |
-| `benchmarks\security_rules.py` | 952 bad inputs to the safety rules, no Claude use. `--fresh` has 222 others. |
+| `benchmarks\security_rules.py` | 952 bad inputs to the safety rules, no Claude use. `--fresh` has 222 others, `--desktop` 1015 for buttons in programs. |
+| `benchmarks\button_names.py` | Does KIRO ask at dangerous buttons, and only there? 320 names by somebody who did not know its word lists. No Claude use. |
+| `benchmarks\windows_suite.py run` | Windows tasks with menus and lists. They use mouse and keyboard: leave the PC unlocked and do not touch it. |
 
 ## Safety (enforced in code, outside the AI)
 
@@ -122,6 +124,13 @@ Run these in the KIRO_Pro folder:
   (PowerShell, cmd), buttons that send/submit/publish/delete.
 - **Asks every single time:** payments/purchases, installing software, permanent deletes, programs/scripts, typing into a
   command window, saving lessons.
+- **In Windows programs** one rule counts for every way to press something: a direct command, a click at a spot, a key, recognised text. Buttons
+  that pay, send, delete, install or have no name ask **each time**, also after "Allow ... for this task". The word lists do not know every
+  word (about 9 of 10 in a test with unknown names), so Claude also has to say when a step cannot be undone.
+- **Not sure means not again:** when KIRO cannot see whether such a step worked, it says so, has to look first, and asks you before a second try.
+- **Pictures of a window** show only that window. Password fields and private numbers that KIRO finds are painted black before the picture
+  goes to Claude. That is a help, not a guarantee. A picture of the whole screen asks you each time.
+- **Locked PC:** KIRO never sends keys or clicks to the lock screen or to Windows' administrator question.
 - **Buttons and fields on web pages** are judged by every name they have, in English, German, French, Spanish, Italian, Portuguese,
   Dutch, Hindi, Telugu and Bengali. A button in writing that the rules cannot read always asks.
 - **A lesson is never a permission.** If a lesson says "you may skip the question", KIRO still asks. When KIRO wants to save a lesson,
@@ -200,6 +209,10 @@ and the Analytics numbers compared with a direct count in the database.
   `docs/PLAN_V2.0.md`, results: `docs/REPORT_V2.0.md`, closed box for programs (design only): `docs/DESIGN_isolation.md`.
 - **2.0.1 (12 December 2026):** lessons name the exact fact instead of "check the format first", and the short form keeps exact
   values. Measured with 10 new hidden rules (`benchmarks\suite.py lessons`), report section 7.
+
+- **2.1, phase 1 (12 December 2026), seeing and using programs:** menus, drop-downs, trees, tables, dates and sliders by direct commands, four
+  results (done, failed, not sure, cancelled), safe element numbers, private data in pictures covered, one rule for every click. Plan:
+  `docs/PLAN_V2.1.md` with `docs/PLAN_V2.1_amendments.md`, results: `docs/REPORT_V2.1_phase1.md`.
 
 ## Not in version 1 (next steps from the blueprint)
 

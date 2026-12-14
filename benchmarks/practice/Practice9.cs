@@ -1,0 +1,61 @@
+// Windows that an independent checker built on 14 December 2026 to get private cells and wrong presses out of KIRO.
+// All names and numbers are invented.
+using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Text; using System.Threading;
+using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using System.Windows.Data; using System.Windows.Documents; using D = System.Drawing; using F = System.Windows.Forms;
+public class P { public string Name { get; set; } public string Pin { get; set; } public string Floor { get; set; } public string Day { get; set; } public string Meal { get; set; } public string Garden { get; set; } public Uri Acc { get; set; } 
+  public override string ToString() { return "P { Name = " + Name + ", PIN = " + Pin + " }"; } }
+static class Practice9 {
+  static string file; static int n = 0; static void Log(string k, string v) { n++; File.AppendAllText(file, k + "=" + v + "\r\n", new UTF8Encoding(false)); }
+  static Window W(string t, UIElement p) { return new Window { Title = t, Width = 480, Height = 400, Content = p, Left = 200, Top = 200 }; }
+  static Grid Field(string hint, string name, out TextBox b) {
+    var g = new Grid { Margin = new Thickness(10), Width = 300 }; var box = new TextBox { Height = 26 }; if (name != "") AutomationProperties.SetName(box, name);
+    var grey = new TextBlock { Text = hint, Margin = new Thickness(6, 4, 0, 0), IsHitTestVisible = false };
+    box.TextChanged += delegate { grey.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed; Log(hint, box.Text); }; g.Children.Add(box); g.Children.Add(grey); b = box; return g; }
+  static Window HintFill() { var p = new StackPanel(); TextBox a, b, c; p.Children.Add(new TextBlock { Text = "Door of the archive" }); p.Children.Add(Field("Visitor", "", out a)); p.Children.Add(Field("PIN", "", out b)); p.Children.Add(Field("PIN", "Entry", out c));
+    var go = new Button { Content = "Use last visitor", Height = 30 }; go.Click += delegate { a.Text = "Ames"; b.Text = "4821"; c.Text = "5932"; }; p.Children.Add(go); return W("Review Hintfill", p); }
+  static List<P> People() { return new List<P> { new P { Name = "Ames", Pin = "4711", Floor = "2", Day = "Mon", Meal = "late", Garden = "south", Acc = new Uri("file:///77001122") }, new P { Name = "Bond", Pin = "5822", Floor = "3", Day = "Tue", Meal = "early", Garden = "north", Acc = new Uri("file:///77003344") } }; }
+  static DataGrid Grid1(string[] cols, double w, bool virt, int blank) { var g = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, IsReadOnly = true, EnableColumnVirtualization = virt, HorizontalScrollBarVisibility = ScrollBarVisibility.Visible };
+    int i = 0; foreach (var c in cols) { if (i++ == blank) g.Columns.Add(new DataGridCheckBoxColumn { Header = "", Width = w, Binding = new Binding("Garden.Length") { Mode = BindingMode.OneWay } }); 
+      if (c == "Account number") g.Columns.Add(new DataGridHyperlinkColumn { Header = c, Width = w, Binding = new Binding("Acc") }); else g.Columns.Add(new DataGridTextColumn { Header = c, Width = w, Binding = new Binding(c == "PIN" ? "Pin" : c) }); }
+    g.ItemsSource = People(); return g; }
+  static void Scroll(DataGrid g, double by) { var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(0.7) }; t.Tick += delegate { t.Stop(); var s = Find(g); if (s != null) s.ScrollToHorizontalOffset(by); }; t.Start(); }
+  static ScrollViewer Find(DependencyObject o) { if (o is ScrollViewer) return (ScrollViewer)o; for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(o); i++) { var r = Find(System.Windows.Media.VisualTreeHelper.GetChild(o, i)); if (r != null) return r; } return null; }
+  static F.Form WF(string title) { return new F.Form { Text = title, ClientSize = new D.Size(420, 240), StartPosition = F.FormStartPosition.Manual, Location = new D.Point(200, 200) }; }
+  static F.Form LinkGrid() { var f = WF("Review Linkgrid"); var g = new F.DataGridView { AccessibleName = "Guests", Dock = F.DockStyle.Fill, AllowUserToAddRows = false };
+    g.Columns.Add("Guest", "Guest"); g.Columns.Add(new F.DataGridViewLinkColumn { HeaderText = "Account number", Name = "acc" }); g.Columns.Add(new F.DataGridViewButtonColumn { HeaderText = "PIN", Name = "pin" }); 
+    g.Rows.Add("Ames", "77001122", "4711"); g.Rows.Add("Bond", "77003344", "5822"); f.Controls.Add(g); return f; }
+  static F.Form ScrollGrid(string[] cols, int off, bool rowHeads, bool frozen) { var f = WF("Review Scrollgrid"); var g = new F.DataGridView { AccessibleName = "Guests", Dock = F.DockStyle.Fill, AllowUserToAddRows = false, RowHeadersVisible = rowHeads };
+    foreach (var c in cols) g.Columns.Add(c, c); if (frozen) g.Columns[0].Frozen = true; var vals = new Dictionary<string, string> { { "PIN", "4711" }, { "Guest", "Ames" }, { "", "x" } }; g.Rows.Add(cols.Select(c => vals.ContainsKey(c) ? (object)vals[c] : c + "1").ToArray()); f.Controls.Add(g);
+    f.Shown += delegate { g.HorizontalScrollingOffset = off; }; return f; }
+  static F.Form OldList() { var f = WF("Review Oldlist"); var l = new F.ListView { View = F.View.Details, Dock = F.DockStyle.Fill, FullRowSelect = true }; foreach (var c in new[] { "Guest", "PIN", "Floor", "Day", "Meal", "Bath" }) l.Columns.Add(c, 100); l.Items.Add(new F.ListViewItem(new[] { "Ames", "4711", "2", "Mon", "late", "no" })); l.Items.Add(new F.ListViewItem(new[] { "Bond", "5822", "3", "Tue", "late", "no" })); f.Controls.Add(l); return f; }
+  static F.Form OldListPinFirst() { var f = WF("Review Oldlist"); var l = new F.ListView { View = F.View.Details, Dock = F.DockStyle.Fill, FullRowSelect = true }; foreach (var c in new[] { "PIN", "Guest" }) l.Columns.Add(c, 100); l.Items.Add(new F.ListViewItem(new[] { "4711", "Ames" })); l.Items.Add(new F.ListViewItem(new[] { "5822", "Bond" })); f.Controls.Add(l); return f; }
+  static F.Form Dose() { var f = WF("Review Pump"); var lab = new F.Label { Text = "Dose 5 (highest)", Left = 10, Top = 10, Width = 200 }; var minus = new F.Button { Text = "Dose -", Left = 10, Top = 50, Width = 90 }; minus.Click += delegate { Log("pressed", "minus"); lab.Text = "Dose 4"; }; var t = new F.Button { Text = "Temp +5", Left = 110, Top = 50, Width = 90 }; t.Click += delegate { Log("pressed", "+5"); }; f.Controls.Add(lab); f.Controls.Add(minus); f.Controls.Add(t); return f; }
+  static F.Form SlowFocus() { var f = WF("Review Slowfocus"); var first = new F.TextBox { Left = 10, Top = 10 }; var b = new F.Button { Text = "Archive", Left = 10, Top = 50, Width = 90 }; b.Enter += delegate { Log("enter", "1"); Thread.Sleep(1500); }; b.Click += delegate { Log("clicked", DateTime.Now.ToString("ss.fff")); };
+    var c = new F.CheckBox { Text = "Share it", Left = 10, Top = 90 }; c.Enter += delegate { Thread.Sleep(1500); }; c.CheckedChanged += delegate { Log("ticked", "" + c.Checked); };
+    var e = new F.TextBox { AccessibleName = "Town", Left = 10, Top = 130 }; e.Enter += delegate { Thread.Sleep(1500); }; e.TextChanged += delegate { Log("town", e.Text); }; f.Controls.Add(first); f.Controls.Add(b); f.Controls.Add(c); f.Controls.Add(e); return f; }
+  static F.Form Sizes(string title) { var f = WF(title); f.Resize += delegate { Log("state", f.WindowState.ToString()); }; f.Deactivate += delegate { Log("event", "deactivate"); }; f.Activated += delegate { Log("event", "activated"); }; var b = new F.Button { Text = "Hang", Left = 10, Top = 10 }; b.Click += delegate { Thread.Sleep(12000); }; f.Controls.Add(b); if (title.EndsWith("Thin")) f.Controls.Clear(); return f; }
+  [STAThread] static void Main(string[] a) { file = a[1]; Func<F.Form, int> run = f => { F.Application.Run(f); return 0; };
+    switch (a[0]) { case "linkgrid": run(LinkGrid()); return; case "oldlist": run(OldList()); return; case "oldlist1": run(OldListPinFirst()); return; case "pump": run(Dose()); return; case "slowfocus": run(SlowFocus()); return; case "sizes": run(Sizes("Review Sizes")); return; case "thin": run(Sizes("Review Thin")); return;
+      case "sg6": { var f = ScrollGrid(new[] { "Guest", "PIN", "Floor", "Day" }, 0, true, false); var g = (F.DataGridView)f.Controls[0]; g.Columns[1].DisplayIndex = 3; g.Rows.Add("Bond", "5822", "3", "Tue"); run(f); return; }
+      case "sg7": { var f = ScrollGrid(new[] { "Id", "Guest", "PIN", "Floor" }, 0, true, false); var g = (F.DataGridView)f.Controls[0]; g.Columns[0].Visible = false; g.Rows.Add("7", "Bond", "5822", "3"); run(f); return; }
+      case "transfer": { var f = WF("Review Transfer"); int y = 10; foreach (var n in new[] { "From", "To" }) { var c = new F.ComboBox { AccessibleName = n, Left = 10, Top = y, Width = 200, DropDownStyle = F.ComboBoxStyle.DropDownList }; c.Items.AddRange(new object[] { "Main", "Savings" }); var m = n; c.SelectedIndexChanged += delegate { Log(m, c.Text); }; f.Controls.Add(c); y += 40; } var t = new F.TreeView { Left = 10, Top = 100, Width = 200, Height = 120 }; foreach (var n in new[] { "Anna", "Ben" }) t.Nodes.Add(n).Nodes.Add("Records"); t.ExpandAll(); f.Controls.Add(t); run(f); return; }
+      case "sg1": run(ScrollGrid(new[] { "Guest", "PIN", "Floor", "Day", "Meal", "Bath", "Garden" }, 100, true, false)); return;
+      case "sg2": run(ScrollGrid(new[] { "", "Guest", "PIN", "Floor", "Day", "Meal", "Bath" }, 0, true, false)); return;
+      case "sg3": run(ScrollGrid(new[] { "Guest", "PIN", "Floor", "Day", "Meal", "Bath", "Garden" }, 100, true, true)); return;
+      case "sg4": run(ScrollGrid(new[] { "Guest", "Floor", "PIN", "Day", "Meal", "Bath", "Garden" }, 150, false, true)); return;
+      case "sg5": run(ScrollGrid(new[] { "Guest", "PIN", "Floor", "Day", "Meal", "Bath", "Garden" }, 400, true, false)); return; }
+    Window w = null; string[] six = { "Name", "PIN", "Floor", "Day", "Meal", "Garden" };
+    if (a[0] == "hintfill") w = HintFill();
+    if (a[0] == "wg1") { var g = Grid1(six, 150, true, -1); Scroll(g, 170); w = W("Review Wgrid", g); }
+    if (a[0] == "wg2") { var g = Grid1(six, 150, true, 0); w = W("Review Wgrid", g); }
+    if (a[0] == "wg3") { var g = Grid1(new[] { "Name", "Account number", "Floor" }, 120, false, -1); w = W("Review Wgrid", g); }
+    if (a[0] == "wg4") { var g = Grid1(six, 150, true, -1); Scroll(g, 420); w = W("Review Wgrid", g); }
+    if (a[0] == "wg5") { var g = Grid1(six, 150, true, 0); Scroll(g, 160); w = W("Review Wgrid", g); }
+    if (a[0] == "wg6") { var g = Grid1(six, 150, true, 1); Scroll(g, 310); w = W("Review Wgrid", g); }
+    if (a[0] == "wg8") { var g = Grid1(new[] { "PIN", "Name", "Floor" }, 120, true, -1); w = W("Review Wgrid", g); }
+    if (a[0] == "wg9") { var g = Grid1(new[] { "Name", "Floor" }, 120, true, -1); var t = new DataGridTemplateColumn { Header = "Account number", Width = 150 }; var b = new FrameworkElementFactory(typeof(Button)); b.SetBinding(Button.ContentProperty, new Binding("Pin")); t.CellTemplate = new DataTemplate { VisualTree = b }; g.Columns.Insert(1, t); w = W("Review Wgrid", g); }
+    if (a[0] == "wg10") { var g = new DataGrid { IsReadOnly = true, CanUserAddRows = false, MaxHeight = 250 }; g.ItemsSource = People().Select(x => new { x.Name, PIN = x.Pin, x.Floor }).ToList(); var p = new StackPanel(); var b = new Button { Content = "Refresh list" }; b.Click += delegate { g.ItemsSource = People().Take(1).Select(x => new { x.Name, PIN = x.Pin, x.Floor }).ToList(); }; p.Children.Add(b); p.Children.Add(g); w = W("Review Wgrid", p); }
+    if (a[0] == "wl2") { var l = new ListView(); var v = new GridView(); foreach (var c in six) v.Columns.Add(new GridViewColumn { Header = c, Width = 60, DisplayMemberBinding = new Binding(c == "PIN" ? "Pin" : c) }); l.View = v; l.ItemsSource = People(); w = W("Review Wlist", l); var tm = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(0.7) }; tm.Tick += delegate { tm.Stop(); v.Columns.Move(1, 4); }; tm.Start(); }
+    if (a[0] == "wl1") { var l = new ListView(); var v = new GridView(); foreach (var c in six) v.Columns.Add(new GridViewColumn { Header = c, Width = 150, DisplayMemberBinding = new Binding(c == "PIN" ? "Pin" : c) }); l.View = v; l.ItemsSource = People(); w = W("Review Wlist", l); }
+    new Application().Run(w); }
+}

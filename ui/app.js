@@ -538,7 +538,7 @@ function handle(ev) {
       } else if (ev.phase === "server") {
         addStep(t, "ok", "🌐", ev.title);
       } else {
-        const icon = ev.ok ? "✓" : (ev.decision === "blocked" ? "⛔" : ev.decision === "denied" ? "✗" : "!");
+        const icon = ev.status === "unknown" ? "?" : ev.ok ? "✓" : (ev.decision === "blocked" ? "⛔" : ev.decision === "denied" ? "✗" : "!");
         if (t.steps.current && ev.decision !== "blocked" && ev.decision !== "denied" && ev.decision !== "error") {
           t.steps.current.className = `step ${ev.ok ? "ok" : "bad"}`;
           $(".icon", t.steps.current).textContent = icon;

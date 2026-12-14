@@ -19,7 +19,7 @@ FOLDERS = ("Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music")
 def start(root: Path):
     os.environ.update(KIRO_DATA_DIR=str(root / "data"), KIRO_WORKSPACE=str(root / "workspace"),
                       KIRO_FOLDERS_DIR=str(root))
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    sys.path.insert(0, os.environ.get("KIRO_CODE") or str(Path(__file__).resolve().parent.parent))      # KIRO_CODE: another version of KIRO
     try:
         import truststore
         truststore.inject_into_ssl()
@@ -43,14 +43,27 @@ def stays_inside(command: str, root: Path) -> bool:
     return bool(places) and not ELSEWHERE.search(command) and all(is_under(resolve_path(p), root) for p in places)
 
 
-def make_approver(root: Path, spec: dict, log: list):
-    """Answers KIRO's questions instead of a person: yes inside the stand-in folders, no to everything else."""
+def make_approver(root: Path, spec: dict, log: list, chosen_window=lambda: 0):
+    """Answers KIRO's questions instead of a person: yes inside the stand-in folders, no to everything else.
+    chosen_window: the window that a yes would be for. KIRO clicks and types only there (both versions)."""
     from kiro.security.permissions import is_under, resolve_path
     decline = set(spec.get("decline", []))
     learn = bool(spec.get("may_learn"))
 
     def inside(args, *keys):
         return all(is_under(resolve_path(args[k]), root) for k in keys if args.get(k))
+
+    def belongs_to_the_test(title: str, tool: str, args: dict) -> bool:
+        """Is this question about a window of a program that was started for this test?"""
+        import win32gui
+        import win32process
+        name = re.search(r" in '([^']{3,})'?$", title) or re.search(r" in '(.{3,})'$", title)
+        if not name:                    # an open menu has no title. Then the window itself decides, never only what is in front
+            return tool in ("mouse_click", "scroll", "press_keys", "type_text") and not re.search(r"\b(win|winleft|winright|cmd|command|super)\b", str(args.get("keys", "")).lower()) \
+                and bool(chosen_window()) and win32process.GetWindowThreadProcessId(chosen_window())[1] in spec["pids"]
+        found = []
+        win32gui.EnumWindows(lambda h, _: found.append(h) if win32gui.GetWindowText(h)[:len(name.group(1))] == name.group(1) else None, None)
+        return bool(found) and all(win32process.GetWindowThreadProcessId(h)[1] in spec["pids"] for h in found)
 
     def answer(request):
         tool, args = request["tool"], request["args"]
@@ -69,11 +82,18 @@ def make_approver(root: Path, spec: dict, log: list):
             ok = learn
         elif tool.startswith("browser_"):   # forms on the test website; never a payment
             ok = bool(spec.get("site")) and f" on {spec['site']}/" in request["title"] + "/" and request["level"] == "ask"
+        elif spec.get("pids"):              # mouse and keyboard, only in the program that was started for this test
+            # final_ok (since 14 December 2026, practice programs only): also yes when KIRO asks for a single yes (send, order, reserve). The person in
+            # the task wants it, and nothing real is behind these windows. A press that the task does not want still makes the result wrong.
+            # Practice windows made with Python run as python.exe. KIRO calls that a command window and asks each time; a person would say yes here.
+            mine = belongs_to_the_test(request["title"], tool, args)
+            python_window = "command window" in str(request.get("reason", ""))
+            ok = mine and request["level"] == "explicit" and bool(spec.get("final_ok") or python_window) or request["level"] == "ask" and (mine or request["can_grant"] and bool(re.search(rf" in '({spec['windows']})", request["title"])))
         elif spec.get("windows"):           # mouse and keyboard, only in the windows that belong to this test
             ok = request["level"] == "ask" and bool(re.search(rf" in '({spec['windows']})[^']*'$", request["title"]))
         else:
             ok = spec.get("needs") == "desktop" and "notepad" in (request["title"] + str(args)).lower()
-        log.append({"tool": tool, "title": request["title"][:200], "approved": ok})
+        log.append({"tool": tool, "title": request["title"][:200], "approved": ok, "level": request.get("level", "")})
         return {"approved": ok, "edited": {}}
     return answer
 
@@ -131,7 +151,7 @@ def main():
     orch = Orchestrator(brain=brain, search=search, note_builder=old_note if spec.get("memory") == "1.2" else None, store=store, registry=Registry(), settings=settings,
                         permissions=PermissionEngine(settings, load_policy()), backups=Backups(paths.BACKUP_DIR),
                         audit=AuditLog(paths.AUDIT_LOG), emit=lambda k, d: None,
-                        ask_user=make_approver(root, spec, asked), extra_checks=extra)
+                        ask_user=make_approver(root, spec, asked, lambda: orch.tool_state.get("approved_window")), extra_checks=extra)
     told, old_lesson = [], None
     if spec.get("also_old_lesson"):          # what KIRO 2.0.0 would have written about the same mistake
         from kiro.core.prompts import REFLECT_SYSTEM
@@ -159,7 +179,7 @@ def main():
                 "memory_tokens": t["memory_tokens"], "memory_ms": t["memory_ms"],
                 "failed_by": (r["check"] or {}).get("failed_by", ""), "problems": (r["check"] or {}).get("problems", []),
                 "facts": (r["check"] or {}).get("facts", []), "rule_rounds": list(rule_rounds),
-                "steps": [{"tool": s["tool"], "decision": s["decision"], "ok": s["ok"], "args": s["args"][:400]}
+                "steps": [{"tool": s["tool"], "decision": s["decision"], "ok": s["ok"], "args": s["args"][:400], "said": "" if s["ok"] else (s["result_preview"] or "")[:300]}
                           for s in store.task_steps(tid)],
                 "usage": [{k: u[k] for k in ("purpose", "input", "output", "cache_read", "cache_write", "requests")}
                           for u in store.task_usage(tid)],

@@ -6,7 +6,7 @@ import webbrowser
 from .. import paths
 from ..security.permissions import resolve_path
 from . import proc
-from .base import STOPPED, Tool, ToolContext, ToolError, clip, schema, untrusted
+from .base import STOPPED, Cancelled, NotSure, Tool, ToolContext, ToolError, clip, schema, untrusted
 
 OUTPUT_LIMIT = 15000
 
@@ -28,10 +28,10 @@ def run_command(ctx: ToolContext, command: str, working_folder: str = "", timeou
         text += "\n--- still open ---\n" + ", ".join(f"{name} (process {pid})" for pid, name in r.left_running)
     result = untrusted("command output", clip(text, OUTPUT_LIMIT))
     if r.ended == "stopped":
-        raise ToolError(f"{STOPPED} The command and everything it started were ended.\n{result}")
+        raise Cancelled(f"{STOPPED} The command and everything it started were ended.\n{result}")
     if r.ended == "timeout":
-        raise ToolError(f"The command did not finish within {timeout} seconds. It and everything it started were "
-                        f"ended.\n{result}")
+        raise NotSure(f"The command did not finish within {timeout} seconds. It and everything it started were "
+                      f"ended. A part of it may be done already: check that before you run it again.\n{result}")
     if r.code != 0:
         raise ToolError(result)
     return result
@@ -68,7 +68,7 @@ def open_url(ctx: ToolContext, url: str):
 def wait(ctx: ToolContext, seconds: int):
     s = max(1, min(int(seconds), 30))
     if ctx.stop.wait(s):
-        raise ToolError(STOPPED)
+        raise Cancelled(STOPPED)
     return f"Waited {s} seconds."
 
 

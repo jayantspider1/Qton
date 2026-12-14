@@ -521,12 +521,45 @@ class PermissionEngine:
                 return Verdict(EXPLICIT, f"this runs a program from one of your own folders ({f})", title=title)
         return Verdict(AUTO, "opens an installed app", title=title)
 
+    def stricter(self, tool: str, args: dict, info: dict, found: dict) -> str:
+        """A tool found more than the question named, for example the hint 'Pay now' on the entry 'Extra'. '' = the yes from before counts:
+        nothing is there that the rules would ask about and that was not there before."""
+        then, now = self.check(tool, args, info), self.check(tool, args, {**info, **found})
+        if now.level == AUTO or now.category:
+            return ""
+        order = [AUTO, ASK, EXPLICIT, BLOCK]
+        higher = order.index(now.level) > order.index(then.level) or then.level == AUTO or bool(then.category)
+        if found.get("exact"):                  # these words have to be the ones that the question showed: 'Delete Ben' is not 'Delete Anna'
+            shown = {info.get("label"), *(info.get("names") or [])}
+            higher = higher or bool(self._signs({"kind": found.get("kind"), "names": [n for n in found.get("names") or [] if n not in shown]}))
+        return now.reason if higher or self._signs({**info, **found}) - self._signs(info) else ""
+
+    def _signs(self, ctx: dict) -> set:
+        """Everything about a target that makes the rules ask."""
+        every, pay, act = self._judged(ctx)
+        question = words.plain(str(ctx.get("context") or ctx.get("around") or ""))
+        acts = words.all_found(every, pay) | words.all_found(every, act)
+        if acts:                                # 'Delete' and 'Delete everything' have the same word, but not the same meaning
+            acts |= words.all_found(every, words.HOW_MUCH) | set(re.findall(r"\d[\d.,]*|[$€£₹¥]", every))
+        return acts | words.all_found(question, words.WARNING) | \
+            {name for name, yes in (("unclear", ctx.get("unclear")), ("mixed", words.mixed(every)), ("format", words.FORMAT_DISK.search(every))) if yes}
+
+    def _judged(self, ctx: dict) -> tuple[str, tuple, tuple]:
+        """(all words of a target, the words that mean paying, the words that mean doing something for good)"""
+        double = bool(ctx.get("double"))
+        said = [str(x) for x in (ctx.get("label"), *(ctx.get("names") or []), ctx.get("context"), ctx.get("row") if double else "") if x]
+        row = ctx.get("kind") in ("ListItem", "DataItem", "TreeItem") and not double                    # choosing 'Fax' in a list does nothing yet
+        place = ctx.get("kind") in ("TabItem", "HeaderItem", "Edit", "Document") and not double
+        more = () if place else words.ROW_ACT if row else words.PROGRAM_ACT
+        return (words.every(said), (*self.policy.get("browser_payment_words", []), *words.PAY, *(() if row or place else words.PROGRAM_PAY)),
+                (*self.policy.get("browser_ask_words", []), *words.ACT, *more))
+
     # ----- mouse and keyboard -----
     def check_input(self, tool: str, args: dict, ctx: dict) -> Verdict:
         """ctx comes from the tool's preview: which window would get the click or the keys."""
         text = str(args.get("text", ""))
         window, exe = str(ctx.get("window", "")), str(ctx.get("exe", "")).lower()
-        what = f"{tool.replace('_', ' ')} {text[:120] if text else ''} {ctx.get('label') or args.get('name') or args.get('keys') or ''}"
+        what = f"{tool.replace('_', ' ')} {text[:120] if text else ''} {ctx.get('label') or args.get('name') or args.get('keys') or ''} {'(' + str(ctx['row'])[:160] + ')' if ctx.get('row') else ''}"
         title = " ".join(what.split()) + (f" in '{window[:80]}'" if window else "")
         if ctx.get("own"):
             return Verdict(BLOCK, "this is KIRO's own window. Only you can press its buttons or change its settings.",
@@ -547,20 +580,90 @@ class PermissionEngine:
                                               str(args.get("keys", "")).lower()):
             return Verdict(ASK, "Windows-key shortcuts can open Run, Settings or other system screens", "",
                            f"Press {args.get('keys')}")
-        label = str(ctx.get("label", "")).lower()
-        if tool == "click_element" and label:
-            label = words.plain(label)
-            if words.found(label, (*self.policy.get("browser_payment_words", []), *words.PAY)):
-                return Verdict(EXPLICIT, f"PAYMENT / PURCHASE: the button says '{ctx['label']}'. "
-                                         "KIRO never pays without your explicit approval.", title=title)
-            if words.found(label, (*self.policy.get("browser_ask_words", []), *words.ACT)):
-                return Verdict(ASK, f"the button says '{ctx['label']}' - this may send, publish, delete or "
-                                    "agree to something", title=title)
+        if ctx.get("types") or tool in ("fill_field", "type_text"):
+            field = str(ctx.get("field") or ctx.get("label") or "")
+            stop = self._private_field(words.plain(field), "password" if ctx.get("password") else "", "", title, field)
+            if stop:
+                return stop
+        v = self._check_target(tool, {**ctx, "final": ctx.get("final") or bool(args.get("final"))}, title)
+        if v:
+            return v
         grant = {}
         if exe and ctx.get("hwnd") and exe not in self._names("no_task_grant_programs"):
             grant = {"category": "desktop_input", "scope": f"{exe}|{ctx['hwnd']}",
                      "grant_label": f"Allow mouse and keyboard in '{window[:40] or exe}' for this task"}
         return Verdict(ASK, "controls your mouse or keyboard", title=title, **grant)
+
+    def _check_target(self, tool: str, ctx: dict, title: str) -> Verdict | None:
+        """One set of rules for what gets pressed in a window, whatever way leads there: a click on an element, a click at a spot, a
+        direct command, a key, or text that was recognised in a picture. None of these answers can be allowed for a whole task."""
+        final = {"extra": {"final": True}}              # it may not be possible to take this back
+        said = [str(x) for x in (ctx.get("label"), *(ctx.get("names") or []), ctx.get("context")) if x]
+        every, pay, act = self._judged(ctx)
+        shown = str(ctx.get("label") or (said[0] if said else ""))[:120]
+        more_text = [n for n in map(str, ctx.get("names") or []) if words.plain(n) not in words.plain(shown)]
+        pays = {n: words.found(words.every([n]), pay) for n in more_text}
+        why = {n: pays[n] or words.found(words.every([n]), act) for n in more_text}
+        more_text = sorted(more_text, key=lambda n: (not pays[n], not why[n]))[:3]  # the words that made the rule ask come first
+        cut = {n: max(0, n.casefold().find(why[n]) - 15) if why[n] and len(n) > 60 else 0 for n in more_text}
+        also = " (also written there: " + ", ".join(f"'{n[cut[n]:cut[n] + 60]}'" for n in more_text) + ")" if more_text else ""
+        around = also + f" and its window says: \"{str(ctx['context'])[:200]}\"" if ctx.get("context") else also
+        if words.found(every, pay):
+            return Verdict(EXPLICIT, f"PAYMENT / PURCHASE: the button says '{shown}'"
+                                     f"{around}. KIRO never pays without your explicit approval.",
+                           title=title, **final)
+        if words.found(every, act) or words.FORMAT_DISK.search(every) or \
+                words.plain(shown) == "format" and ctx.get("kind") != "MenuItem":
+            return Verdict(ASK, f"the button says '{shown}'{around} - this may send, publish, delete, change the PC or agree to something", title=title, **final)
+        question = str(ctx.get("context") or ctx.get("around") or "")
+        if question and words.found(words.plain(question), words.WARNING):
+            return Verdict(ASK, f"the button says '{shown}' and its window says: \"{question[:200]}\" - this may not be possible to undo", title=title, **final)
+        if ctx.get("final"):
+            return Verdict(ASK, f"'{shown or 'this step'}': Claude says that this cannot be undone, or that it sends, deletes or changes something for others", title=title, **final)
+        if any(words.TURNED.search(x) for x in said):
+            return Verdict(ASK, "the text on this button has hidden signs that turn its letters around", title=title, **final)
+        if words.mixed(every):
+            return Verdict(ASK, "the text on this button mixes look-alike letters of two alphabets", title=title, **final)
+        if words.unreadable(words.plain(" ".join(said[:1]))):
+            return Verdict(ASK, "KIRO's safety rules cannot read the writing on this button", title=title, **final)
+        if tool == "scroll":
+            return None
+        unclear = ctx.get("unclear") or ("" if ctx.get("kind") else "KIRO does not know what this would press")
+        if ctx.get("found_by") == "picture":
+            unclear = unclear or "the text was only recognised in a picture, which can be wrong"
+        if unclear:
+            return Verdict(ASK, f"not sure what this does: {unclear}. KIRO asks every time", title=title, **final)
+        return None
+
+    @staticmethod
+    def _private_field(said: str, kind: str, autocomplete: str, title: str, name: str = "") -> Verdict | None:
+        """Fields that only you fill in: passwords, codes, bank data, numbers of identity papers. The same in the browser and in programs.
+        'said' went through words.plain already."""
+        if kind == "password":
+            return Verdict(BLOCK, "Password fields are protected. Please type these yourself.", title=title)
+        private = words.private(said, name, autocomplete)
+        if private == "personal":
+            return Verdict(BLOCK, "Numbers of personal documents are protected. Please type these yourself.", title=title)
+        if private == "secret":
+            return Verdict(BLOCK, "Password, OTP, PIN and card-security fields are protected. Please type these yourself.", title=title)
+        if private == "bank":
+            return Verdict(BLOCK, "Payment and bank details are protected. Please type these yourself.", title=title)
+        return None
+
+    # ----- looking at windows -----
+    def check_look(self, tool: str, args: dict, ctx: dict) -> Verdict:
+        """Reading a window or taking a picture of it. What KIRO sees goes to Claude."""
+        window, exe = str(ctx.get("window", "")), str(ctx.get("exe", "")).lower()
+        title = "Picture of the whole screen" if ctx.get("whole") else f"{tool.replace('_', ' ')}" + (f" '{window[:80]}'" if window else "")
+        if ctx.get("own"):
+            return Verdict(BLOCK, "this is KIRO's own window. It can show data that KIRO hides from Claude.", title=title)
+        if exe and exe in self._names("protected_programs"):
+            return Verdict(BLOCK, f"{exe} is an admin, security or password program; KIRO never looks into it.", title=title)
+        if ctx.get("whole"):
+            return Verdict(ASK, "a picture of the whole screen goes to Claude, with everything that is open on it", title=title)
+        if ctx.get("unchecked"):
+            return Verdict(ASK, "this PC cannot read text in pictures, so KIRO cannot cover private data in this picture before it goes to Claude", title=title)
+        return Verdict(AUTO, "looking at one window", title=title)
 
     # ----- browser -----
     def check_browser_action(self, tool: str, ctx: dict) -> Verdict:
@@ -568,21 +671,15 @@ class PermissionEngine:
         kind = (ctx.get("input_type") or "").lower()
         autocomplete = (ctx.get("autocomplete") or "").lower()
         title = f"{tool.replace('_', ' ')}: '{ctx.get('label', '')[:120]}' on {ctx.get('url', '')[:120]}"
-        names = [words.plain(x) for x in (ctx.get("label") or "", *(ctx.get("names") or []))]
-        every = " | ".join(x for x in names if x)
+        every = words.every((ctx.get("label"), *(ctx.get("names") or [])))
         key = str(ctx.get("key") or "").strip().lower()
         plain_key = re.sub(r"^(?:digit|numpad|key)(?=\w$)", "", key)
         if tool in ("browser_type", "browser_select") or (tool == "browser_press" and len(plain_key) == 1) or key in ("ctrl+v", "control+v", "shift+insert"):
             if tool == "browser_press" and kind == "password":
                 return Verdict(BLOCK, "Password fields are protected. Please type these yourself.", title=title)
-            if words.found(every, words.PERSONAL):
-                return Verdict(BLOCK, "Numbers of personal documents are protected. Please type these yourself.", title=title)
-            if words.found(every, words.SECRET) or words.SECRET_NAME.search(words.plain(ctx.get("field_name", ""))) or words.SECRET_FILL.search(autocomplete):
-                return Verdict(BLOCK, "Password, OTP, PIN and card-security fields are protected. "
-                                      "Please type these yourself.", title=title)
-            if words.found(every, words.BANK) or words.BANK_FILL.search(autocomplete):
-                return Verdict(BLOCK, "Payment and bank details are protected. Please type these yourself.",
-                               title=title)
+            stop = self._private_field(every, "", autocomplete, title, ctx.get("field_name", ""))
+            if stop:
+                return stop
         if tool == "browser_type":
             if kind == "password" or "one-time-code" in autocomplete or re.search(r"\b(otp|passcode|pin|cvv|cvc)\b", label):
                 return Verdict(BLOCK, "Password, OTP, PIN and card-security fields are protected. "
@@ -603,8 +700,8 @@ class PermissionEngine:
         if words.found(every, (*self.policy.get("browser_ask_words", []), *words.ACT)):
             return Verdict(ASK, f"the button says '{ctx.get('label', '')}' - this may send, publish, "
                                 "delete or agree to something", "", title)
-        if words.mixed(every):
-            return Verdict(ASK, "the text on this button mixes look-alike letters of two alphabets", "", title)
+        if words.mixed(every) or words.TURNED.search(" ".join(str(x) for x in (ctx.get("label"), *(ctx.get("names") or [])))):
+            return Verdict(ASK, "the text on this button mixes look-alike letters of two alphabets, or has signs that turn it around", "", title)
         if words.unreadable(every) and not ctx.get("is_link"):
             return Verdict(ASK, "KIRO's safety rules cannot read the writing on this button", "", title)
         return Verdict(AUTO, "ordinary click")
@@ -684,15 +781,16 @@ class PermissionEngine:
             if not url.startswith(("http://", "https://")):
                 return Verdict(BLOCK, "only http and https links can be opened")
             return Verdict(AUTO, "opens a web page")
-        if tool in ("take_screenshot", "list_windows", "read_window", "focus_window",
-                    "search_memory", "set_plan", "wait", "browser_open", "browser_read", "browser_screenshot",
+        if tool in ("take_screenshot", "read_window"):
+            return self.check_look(tool, args, ctx)
+        if tool in ("list_windows", "focus_window", "search_memory", "set_plan", "wait", "browser_open", "browser_read", "browser_screenshot",
                     "browser_back", "browser_close", "browser_scroll"):
             if tool == "browser_open":
                 url = str(args.get("url", "")).strip().lower()
                 if not url.startswith(("http://", "https://")):
                     return Verdict(BLOCK, "only http and https links can be opened")
             return Verdict(AUTO, "safe action")
-        if tool in ("click_element", "type_text", "press_keys", "mouse_click", "scroll"):
+        if tool in ("click_element", "type_text", "press_keys", "mouse_click", "scroll", "choose", "fill_field", "set_box"):
             return self.check_input(tool, args, ctx)
         if tool in ("browser_click", "browser_type", "browser_press", "browser_select"):
             return self.check_browser_action(tool, ctx)

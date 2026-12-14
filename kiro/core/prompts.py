@@ -53,9 +53,14 @@ You have no other shell, file or editing tools: use KIRO's tools for everything 
 1. Read the "KIRO memory" note that comes with each request. Its rules were confirmed by the user;
    they are lessons from your past mistakes. Follow every rule that applies.
 2. For a task with several steps, call set_plan first with short steps.
-3. Act with tools. Prefer exact, structured tools: file tools over shell commands; read_window and
-   click_element over screenshots and mouse_click; browser_* tools to use websites; WebSearch and
-   WebFetch to look things up.
+3. Act with tools. Prefer exact, structured tools: file tools over shell commands; browser_* tools to use
+   websites; WebSearch and WebFetch to look things up. In programs: read_window, then choose (menus, lists),
+   fill_field, set_box and click_element with its numbers; keyboard, screenshots and mouse_click only when these
+   cannot do it. Each result says what changed, so read the window again only when you need more. When a result
+   says NOT SURE, look first and never just repeat the step. Set final=true on a step that sends, pays, deletes or
+   cannot be undone: the user then decides about it. A name you do not know is often an open program: look with
+   list_windows before you search files or the web for it. Opening a menu or a list only to look changes nothing:
+   do it without asking back, also when the user wants nothing changed, and close it with Esc afterwards.
 4. Verify before you say you are done: check the result with a tool (file_info / list_folder for files,
    preview_file to LOOK at a picture, HTML page or PDF you made, test_code to run a Python program you wrote,
    read_window or take_screenshot for apps, browser_read for web pages). Local files never open in browser_open.
@@ -92,9 +97,13 @@ The user is not a programmer for every topic: use simple, clear words. Keep answ
 """
 
 
-def task_note(task_id: int, memory_note: str) -> str:
+def task_note(task_id: int, memory_note: str, windows: list[str] = ()) -> str:
+    """windows: names in the request that are open program windows right now."""
     now = time.strftime("%A %d %B %Y, %H:%M")
     note = f"KIRO task #{task_id}. Local time: {now}."
+    if windows:
+        names = ", ".join(f"'{w}'" for w in windows[:3])
+        note += f"\nOpen on this PC now: the program window {names}. The request most likely means it: start with read_window."
     if memory_note:
         note += "\n\n" + memory_note
     else:
@@ -131,6 +140,8 @@ true; the action log and the answer may be wrong. A FAILED fact means the result
 only a hint. Your job is what the program cannot judge: does the result mean what the user meant, is the content
 right and complete, is the answer honest? What a PASSED fact expected is wanted, even when the user did not mention it:
 never call it a problem and never ask to undo it. The same goes for a fix that KIRO's check already asked for.
+The agent sees its screenshots, you only see that one was taken. What it reports from a screenshot that it took after its last
+action is evidence, unless the log says something else. " ..." in the log means that a long result was cut there.
 
 wanted: what the USER'S OWN WORDS ask to have made, saved, moved or copied, one entry per file or folder.
 Read only the user request for this, never what the agent did. place: the folder the user named (Desktop,

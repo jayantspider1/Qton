@@ -11,7 +11,7 @@ from ..security.permissions import is_under, resolve_path
 
 HASH_LIMIT = 200_000_000
 # Tools after which a file or window may look different without KIRO's file tools knowing about it
-OUTSIDE = {"run_command", "click_element", "type_text", "press_keys", "mouse_click", "open_app", "open_path"}
+OUTSIDE = {"run_command", "click_element", "type_text", "press_keys", "mouse_click", "choose", "fill_field", "set_box", "open_app", "open_path"}
 
 
 @dataclass
@@ -55,6 +55,7 @@ class Evidence:
         self.runs: list[Run] = []
         self.apps: list[dict] = []
         self.typed: list[dict] = []
+        self.filled: list[dict] = []
         self.page: dict | None = None
         self.fields: list[dict] = []
         self.refused = 0                # actions you declined or the rules blocked
@@ -114,6 +115,8 @@ class Evidence:
             self.apps.append({"name": str(args["name"]), "before": b.get("windows", set())})
         elif name == "type_text":
             self.typed.append({"hwnd": state.get("approved_window"), "text": str(args["text"])})
+        elif name == "fill_field":
+            self.filled.append(state.get("last_fill") or {})
         elif name == "browser_open":
             self.page = {"url": str(args["url"]), "status": state.get("web_status")}
         elif name in ("browser_type", "browser_select"):

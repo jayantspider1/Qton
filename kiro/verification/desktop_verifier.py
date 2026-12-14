@@ -103,3 +103,20 @@ def check_typed(ev: Evidence) -> list[Fact]:
                 answer = "nearly the same text (the app may have corrected it)"
         out.append(Fact("text", f"Text in '{windows.describe(hwnd)['window'][:60]}'", "the text KIRO typed", answer, passed))
     return out
+
+
+def check_filled(ev: Evidence) -> list[Fact]:
+    """The fields KIRO filled in: do they still show that text? A closed window or a text that was changed later proves nothing."""
+    from ..tools import ui_actions, uia
+    last = {f["node"].runtime_id: f for f in ev.filled if f.get("node") is not None and f["node"].runtime_id}
+    out = []
+    for f in last.values():
+        try:
+            uia.refresh(f["node"])
+        except uia.Gone:
+            continue
+        now, want = " ".join(ui_actions.current(f["node"]).split()), " ".join(str(f["text"]).split())
+        near = now == want or difflib.SequenceMatcher(None, want[:500], now[:500], autojunk=False).ratio() > 0.8
+        found = "this text" if now == want else f"'{now[:120]}'" if near else "another text"        # perhaps the program uses the field for something private now
+        out.append(Fact("text", f"Field '{f['name'][:60]}'", f"'{want[:120]}'", found, True if now == want else None))
+    return out
