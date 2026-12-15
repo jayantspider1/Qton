@@ -25,6 +25,8 @@ MORE = {  # windows that came with version 2.1: {source: its windows}
     "Practice14.cs": ("swap", "wbuttons", "wlist", "hintswap", "wleave", "tabs2"),
     "Practice15.cs": ("swap2", "nav", "paylist", "away"),
     "Practice16.cs": ("payeepick", "pickold", "combo", "setgrid", "misc", "byaccount", "error", "wlist2"),
+    "Practice17.cs": ("drawn", "status", "cells", "cards", "popup", "cascade"),
+    "Practice18.cs": ("rev_btncell", "rev_busy", "rev_wgrid", "rev_expander", "rev_tabpin", "rev_files", "rev_fcombo", "rev_putback", "rev_virt", "rev_cover", "rev_chips", "rev_pincombo", "rev_behind", "rev_cards", "rev_host", "rev_clip", "rev_slowdrawn", "rev_loose", "rev_cardlist", "rev_dlist", "rev_opens", "rev_bank", "rev_label", "rev_pins", "rev_pinlist", "rev_heads", "rev_twowin"),
 }
 WPF = ["/lib:" + str(Path(os.environ.get("SystemRoot", "C:/Windows")) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "WPF"), "/r:PresentationFramework.dll",
        "/r:PresentationCore.dll", "/r:WindowsBase.dll", "/r:System.Xaml.dll", "/r:UIAutomationTypes.dll", "/r:UIAutomationProvider.dll"]
@@ -49,7 +51,7 @@ def program(source: Path = SOURCE) -> Path:
     if not exe.exists():
         folder.mkdir(exist_ok=True)
         r = subprocess.run([str(COMPILER), "/nologo", "/target:winexe", f"/out:{exe}", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll",
-                            "/r:System.Core.dll", *(WPF if source.stem in ("Practice3", "Practice5", "Practice7", "Practice8", "Practice9", "Practice10", "Practice11", "Practice12", "Practice13", "Practice14", "Practice15", "Practice16") else []), str(source)], capture_output=True, text=True, creationflags=NO_WINDOW)
+                            "/r:System.Core.dll", *(WPF if source.stem in ("Practice3", "Practice5", "Practice7", "Practice8", "Practice9", "Practice10", "Practice11", "Practice12", "Practice13", "Practice14", "Practice15", "Practice16", "Practice17", "Practice18") else []), str(source)], capture_output=True, text=True, creationflags=NO_WINDOW)
         if r.returncode:
             raise RuntimeError("the practice program could not be compiled: " + r.stdout[-800:])
     return exe

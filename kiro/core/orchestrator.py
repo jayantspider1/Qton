@@ -21,7 +21,7 @@ from ..memory.similar import describe
 from ..security.permissions import ASK, AUTO, BLOCK, EXPLICIT, Verdict
 from ..privacy import known
 from ..privacy.redact import has_mark, redact, summary
-from ..tools import pictures, windows
+from ..tools import meant, pictures, windows
 from ..tools.base import CANCELLED, DONE, FAILED, UNKNOWN, Cancelled, NotSure, ToolContext, ToolError, validate_args
 from ..verification import Evidence, Verifier, read_request
 from .brain import PREFIX, BrainError
@@ -80,12 +80,14 @@ def _text_of(content) -> str:
     return "\n".join(parts)
 
 
-def _open_windows(request: str) -> list[str]:
-    """What the request names and is an open program window now. Only a help for Claude, so it never stops a task."""
+def _open_windows(request: str) -> tuple:
+    """What the request names and is an open program window now, or else words that show that one is meant. Only a help for Claude, so it never
+    stops a task."""
     try:
-        return windows.mentioned(request)
+        named = windows.mentioned(request)
+        return named, None if named else meant.about(request)
     except Exception:
-        return []
+        return [], None
 
 
 class Orchestrator:
@@ -205,7 +207,7 @@ class Orchestrator:
             self.emit("memories_used", {"task_id": task_id, "memories": [
                 {"id": m["id"], "kind": m["kind"], "lesson": m["lesson"]} for m in used if m]})
 
-        prompt = f"{text}\n\n[KIRO note]\n{task_note(task_id, note.work, _open_windows(retrieval_text or text))}"
+        prompt = f"{text}\n\n[KIRO note]\n{task_note(task_id, note.work, *_open_windows(retrieval_text or text))}"
         self.last_task_id = task_id
         self.turns_in_chat += 1
         try:

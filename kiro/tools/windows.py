@@ -10,13 +10,13 @@ from ctypes import wintypes
 GA_ROOT = 2
 
 
-_thread = threading.local()
+_pixels = threading.local()          # which threads have asked for real positions already
 
 
 def real_pixels():
     """With a scaled screen (150 %) Windows tells a program made-up positions unless it asks for the real ones. Set for every thread that
     works with windows, so it does not matter which part of KIRO came first."""
-    if not getattr(_thread, "done", False):
+    if not getattr(_pixels, "done", False):
         user = ctypes.windll.user32
         try:
             user.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
@@ -24,7 +24,7 @@ def real_pixels():
             user.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))          # per monitor, version 2
         except (AttributeError, OSError):
             pass
-        _thread.done = True
+        _pixels.done = True
 
 
 def _gui():
@@ -249,9 +249,70 @@ def belongs(hwnd: int, main: int) -> bool:
     if owner_of(hwnd) == owner_of(main):
         return True
     if cls_of(hwnd) not in POPUPS:
-        return False
+        return _hangs_on(hwnd, owner_of(main))
+    if cls_of(hwnd).upper() == "COMBOLBOX":                 # the open list of a drop-down: only of one in this window, not in another window of the program
+        return _list_here(hwnd, main)
+    return _thread(hwnd) == _thread(main)
+
+
+def _list_here(list_: int, main: int) -> bool:
+    from . import old_controls
+    gui, found = _gui(), []
+    for top in [h for h in visible() if h != list_ and _thread(h) == _thread(list_) and owner_of(h) == owner_of(main)] or [main]:
+        try:
+            gui.EnumChildWindows(top, lambda h, _: found.append(h) or True, None)
+        except Exception:
+            pass
+    return any("COMBOBOX" in cls_of(h).upper() and old_controls.list_of(h) == list_ for h in found)
+
+
+def _thread(hwnd: int) -> tuple[int, int]:
     import win32process
-    return win32process.GetWindowThreadProcessId(hwnd) == win32process.GetWindowThreadProcessId(main)
+    return win32process.GetWindowThreadProcessId(hwnd)
+
+
+def loose(hwnd: int) -> bool:
+    """A window without a frame that does not stand on the taskbar and belongs to nobody."""
+    gui = _gui()
+    return bool(gui.GetWindowLong(hwnd, -20) & 0x80) and gui.GetWindowLong(hwnd, -16) & 0xC00000 != 0xC00000 and not gui.GetWindow(hwnd, 4)
+
+
+def _hangs_on(hwnd: int, main: int) -> bool:
+    """The open list or the small pop-up of a program that did not tell Windows whose it is. It lies on its window or right next to it. With
+    several windows of the program, it belongs to the one that is right behind it."""
+    hwnd = root_of(hwnd)
+    try:
+        if not loose(hwnd) or not _gui().IsWindowVisible(hwnd) or _thread(hwnd) != _thread(main):
+            return False
+        a = frame(hwnd)
+        for h in visible():
+            b = frame(h)
+            if h != hwnd and _thread(h) == _thread(hwnd) and not loose(h) and a[0] < b[2] + 8 and b[0] < a[2] + 8 and a[1] < b[3] + 8 and b[1] < a[3] + 8:
+                return owner_of(h) == main
+    except Exception:
+        pass
+    return False
+
+
+def under_another(hwnd: int, box: tuple) -> bool:
+    """Does another control of the same window lie over this place of this one? A frame that stands around it does not count."""
+    gui = _gui()
+    try:
+        a = gui.GetWindowRect(hwnd)
+        while hwnd and root_of(hwnd) != hwnd:
+            h = gui.GetWindow(hwnd, 3)                      # the next one in front of it
+            while h:
+                b = gui.GetWindowRect(h)
+                if gui.IsWindowVisible(h) and min(b[2], box[2]) - max(b[0], box[0]) > 2 and min(b[3], box[3]) - max(b[1], box[1]) > 2:
+                    cls = cls_of(h).upper()
+                    frame_ = cls == "SYSTABCONTROL32" or "BUTTON" in cls and gui.GetWindowLong(h, -16) & 0xF == 7 or cls == "STATIC" and not gui.GetWindowText(h)
+                    if not frame_ or not (b[0] <= a[0] and b[1] <= a[1] and b[2] >= a[2] and b[3] >= a[3]):
+                        return True
+                h = gui.GetWindow(h, 3)
+            hwnd = gui.GetParent(hwnd)
+    except Exception:
+        return True                                         # it is gone
+    return False
 
 
 def family(main: int) -> list[int]:

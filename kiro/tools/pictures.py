@@ -119,9 +119,23 @@ def _composed(family: list[int]):
     return out, left, top
 
 
-def texts_at(hwnd: int, boxes: list[tuple]) -> list[str]:
+def _alone(hwnd: int, boxes: list[tuple]):
+    """The picture of only this window: a note or a dialog that lies over it must not lend its words to what is under it."""
+    img = printed(hwnd)
+    if img is not None:
+        return img, *windows.frame(hwnd)[:2]
+    for h in windows.family(hwnd):                              # this window cannot draw itself, so the screen is used: only where nothing lies over it
+        if h == hwnd:
+            break
+        a = windows.frame(h)
+        if any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for b in boxes):
+            raise ValueError("another window lies over it")
+    return of_window(hwnd)
+
+
+def texts_at(hwnd: int, boxes: list[tuple], alone: bool = False) -> list[str]:
     """The text that the picture of a window shows in each of these rectangles (without a shortcut like Ctrl+S behind it)."""
-    img, left, top = of_window(hwnd)
+    img, left, top = _alone(hwnd, boxes) if alone else of_window(hwnd)
     words = [w for line in ocr.read(img) for w in line.words]
     out = []
     for b in boxes:

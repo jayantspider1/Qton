@@ -61,6 +61,9 @@ You have no other shell, file or editing tools: use KIRO's tools for everything 
    cannot be undone: the user then decides about it. A name you do not know is often an open program: look with
    list_windows before you search files or the web for it. Opening a menu or a list only to look changes nothing:
    do it without asking back, also when the user wants nothing changed, and close it with Esc afterwards.
+   In most programs a choice counts only after a button such as Save, Apply, Use, Set, Book or Add. The user wants the result, so press
+   it as the last step, unless the user said no to that. A task is not done while such a button still waits. When a switch in the same
+   program blocks the way and can be switched back later, switch it and say so in your answer, instead of asking back.
 4. Verify before you say you are done: check the result with a tool (file_info / list_folder for files,
    preview_file to LOOK at a picture, HTML page or PDF you made, test_code to run a Python program you wrote,
    read_window or take_screenshot for apps, browser_read for web pages). Local files never open in browser_open.
@@ -97,13 +100,18 @@ The user is not a programmer for every topic: use simple, clear words. Keep answ
 """
 
 
-def task_note(task_id: int, memory_note: str, windows: list[str] = ()) -> str:
-    """windows: names in the request that are open program windows right now."""
+def task_note(task_id: int, memory_note: str, windows: list[str] = (), meant=None) -> str:
+    """windows: names in the request that are open program windows right now. meant: words of the request that an open window has too."""
     now = time.strftime("%A %d %B %Y, %H:%M")
     note = f"KIRO task #{task_id}. Local time: {now}."
     if windows:
         names = ", ".join(f"'{w}'" for w in windows[:3])
         note += f"\nOpen on this PC now: the program window {names}. The request most likely means it: start with read_window."
+    elif meant:
+        words = ", ".join(f"'{w}'" for w in meant.words[:6])
+        note += f"\nAn open program window on this PC has these words of the request: {words}. " + (
+            "The request most likely means that program: start with list_windows and read_window, not with files or the web." if meant.sure else
+            "Perhaps the request means that program. If that makes sense, look at it with list_windows and read_window before files or the web, and before you ask back.")
     if memory_note:
         note += "\n\n" + memory_note
     else:

@@ -51,7 +51,7 @@ def test_one_word_has_to_be_written_like_the_title(monkeypatch):
 
 def test_the_hint_never_stops_a_task(monkeypatch):
     monkeypatch.setattr(windows, "titled", lambda: 1 / 0)
-    assert orchestrator._open_windows("Parcel Desk") == []
+    assert orchestrator._open_windows("Parcel Desk") == ([], None)
 
 
 # ---------- the front of the screen ----------

@@ -5,7 +5,7 @@ When Windows does not say what the target is, the facts say so ("unclear"), and 
 """
 import re
 
-from . import uia, windows
+from . import shown, uia, windows
 
 PRESSABLE = {"Button", "SplitButton", "MenuItem", "Hyperlink", "ListItem", "TabItem", "CheckBox", "RadioButton", "ComboBox", "TreeItem",
              "DataItem", "HeaderItem", "Header", "Spinner", "Slider", "Thumb"}
@@ -45,7 +45,7 @@ def says_something(name: str) -> bool:
 
 def names_of(node: uia.Node, *more) -> list[str]:
     """Every text that belongs to the element: its name, its hint, and what is written on it."""
-    return _texts([node.name, node.help, node.written, *(getattr(m, "name", "") for m in more), *written_on(node)])
+    return _texts([node.name, node.kind_name, node.help, node.written, *(getattr(m, "name", "") for m in more), *written_on(node)])
 
 
 def _texts(texts) -> list[str]:
@@ -89,7 +89,7 @@ def facts(node: uia.Node, *inside) -> dict:
     out = {"label": label, "kind": node.kind, "names": names_of(node, *inside), "password": node.password}
     cells = written_on(node) if is_row(node) else []
     if len(cells) > 1:                          # what stands in a table is not what a click on the row does. The question shows it, a double click counts it
-        out["row"], out["names"] = " | ".join(cells), _texts([node.name, node.help, *(getattr(m, "name", "") for m in inside)])
+        out["row"], out["names"] = " | ".join(cells), _texts([node.name, node.kind_name, node.help, *(getattr(m, "name", "") for m in inside)])
         if not says_something(label):
             out["label"] = label = "a row without a name"
     if not says_something(label):
@@ -98,12 +98,16 @@ def facts(node: uia.Node, *inside) -> dict:
             out["label"] = said                 # the text on a button without a name
         else:
             out["unclear"] = f"this {node.kind.lower()} has no name"
+    if node.drawn and node.kind not in FIELDS:
+        out["found_by"] = "picture"
+    if node.kind in ("ListItem", "TreeItem") and shown.mute(node):
+        out["unclear"] = "the program draws this entry itself, and KIRO could not read its words"
     if node.kind in FIELDS:
         out.pop("unclear", None)                # a click only puts the keyboard there; typing into it is checked on its own
     plain = bare(out["label"])
     if plain not in GENERAL and plain not in WAY_OUT and node.kind in ("Button", "SplitButton", "Hyperlink"):
         hwnd = windows.root_of(uia.window_of(node))
-        if hwnd and windows.owner_of(hwnd) != hwnd:             # a question window: its warning counts for 'Save' or 'Replace' too
+        if hwnd and (windows.owner_of(hwnd) != hwnd or windows.loose(hwnd)):        # a question window: its warning counts for 'Save' or 'Replace' too
             out["around"] = texts_of(hwnd)
     if plain in GENERAL:
         hwnd = uia.window_of(node)
@@ -187,7 +191,7 @@ def field_of(node: uia.Node) -> str:
     """What the field is for, in the words of the program."""
     near = node.near or ("" if node.looked else uia.words_near(node))
     name = node.name or near
-    return " | ".join(x for x in (name, node.hint, node.over, node.help, node.auto_id) if x)
+    return " | ".join(x for x in (name, node.hint, node.over, node.help, node.auto_id, node.beside) if x)
 
 
 def _many_lines(node: uia.Node) -> bool:

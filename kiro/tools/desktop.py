@@ -10,7 +10,7 @@ import io
 import re
 import time
 
-from . import ocr, old_controls, pictures, targets, ui_actions, ui_state, ui_tree, uia, windows
+from . import ocr, old_controls, pictures, shown, targets, ui_actions, ui_state, ui_tree, uia, windows
 from .base import Answer, Cancelled, NotSure, Tool, ToolContext, ToolError, clip, schema, untrusted
 from .ui_actions import NoCommand
 
@@ -158,7 +158,7 @@ def _add_picture_text(ctx: ToolContext, r: ui_tree.Reading):
     fresh = [x for x in lines if targets.says_something(x.text) and x.text.casefold() not in known]
     if not fresh:
         return
-    r.lines.append(("--- text that was only read from the picture (it can have mistakes; a click on it asks the user) ---", -1))
+    r.lines.append(("--- text that was only read from the picture (it can have mistakes; a click on it asks the user). For a drop-down here use 'choose' with the number of the text that it shows ---", -1))
     for x in fresh[:PICTURE_TEXT]:
         box = (x.rect[0] + left, x.rect[1] + top, x.rect[2] + left, x.rect[3] + top)
         if x.rect in private:
@@ -306,13 +306,27 @@ def _item(ctx: ToolContext, ref: str, name: str, window_title: str, kinds=None) 
 
 def _window_for(item: ui_tree.Item, main: int) -> int:
     """A dialog speaks for itself; an open list or menu belongs to its window."""
-    return main if not windows.is_open(item.hwnd) or windows.cls_of(item.hwnd) in windows.POPUPS else item.hwnd
+    loose = item.hwnd != main and windows.is_open(item.hwnd) and windows.loose(item.hwnd)           # a pop-up without a title and without an owner
+    return main if not windows.is_open(item.hwnd) or loose or windows.cls_of(item.hwnd) in windows.POPUPS else item.hwnd
 
 
-def _usable(node: uia.Node, name: str):
+def _ready(ctx: ToolContext, item: ui_tree.Item) -> uia.Node:
+    """The element as it is now, when it can be used."""
+    node, name = ui_tree.again(item), item.name
     ui_actions.awake(uia.window_of(node), name)
+    if not node.enabled and time.monotonic() - ctx.state.get("acted_at", -99) < 20:
+        ui_actions.wait_for(ctx, lambda: _enabled_now(node), 4.0)           # the step before can need a moment: a second list that is filled after the first
+        node = ui_tree.again(item)                                          # 'Continue' can have become 'Delete all' while it was grey
     if not node.enabled:
         raise ToolError(f"{repr(name) if name else 'This element'} is grey (switched off) now, so nothing was pressed. Something else must be done first.")
+    return node
+
+
+def _enabled_now(node: uia.Node) -> bool:
+    try:
+        return uia.refresh(node).enabled
+    except uia.Gone:
+        return True                                         # the next look says what happened
 
 
 def _approved(ctx: ToolContext) -> tuple[ui_tree.Item, int]:
@@ -431,8 +445,7 @@ def _preview_click_element(ctx: ToolContext, ref: str = "", name: str = "", wind
     if item.node is None:
         facts, node = {"label": item.name, "kind": "Text", "found_by": "picture"}, None
     else:
-        node = ui_tree.again(item)
-        _usable(node, item.name)
+        node = _ready(ctx, item)
         facts = targets.facts(node)
     out = {**_remember(ctx, _allowed(_window_for(item, main))), **_approve(ctx, {**facts, "double": double}, node)}
     if node is not None and (double or button != "left" or not (node.can_invoke or node.can_select or node.can_toggle or node.can_expand)):
@@ -447,8 +460,7 @@ def click_element(ctx: ToolContext, ref: str = "", name: str = "", window_title:
     if item.node is None:
         return _click_picture_text(ctx, item, main, button, double)
     before = ui_state.start(ctx, main)
-    node = ui_tree.again(item)
-    _usable(node, item.name)
+    node = _ready(ctx, item)
     _still(ctx, {**targets.facts(node), "double": double}, node)
     ctx.check_stop()
     what, answer = ui_tree.describe(node).split(" = ")[0], ""
@@ -523,26 +535,23 @@ def _click_picture_text(ctx: ToolContext, item: ui_tree.Item, main: int, button:
     seen = _picture_of(main)
     _still(ctx, {"label": item.name, "kind": "Text", "found_by": "picture", "double": double}, None)
     b = item.rect
-    grown = (b[0] - 20, b[1] - 12, b[2] + 20, b[3] + 12)
-    try:
-        now = [x.text for x in ocr.read(pictures.grab(grown))]
-    except RuntimeError as e:
-        raise ToolError(f"Nothing was clicked: {e}.") from None
-    if _letters(item.name) not in [_letters(t) for t in now]:
-        raise ToolError(f"'{item.name}' is not at this place any more, so nothing was clicked. Call read_window again.")
+    _still_there(item)
     _click_at(ctx, (b[0] + b[2]) // 2, (b[1] + b[3]) // 2, button, double)
     answer = ui_state.report(ctx, main, before, f"clicked on the text '{item.name}'")
     return _by_picture(ctx, main, seen, answer)
 
 
-ALIKE = str.maketrans("0158", "oisb")
+def _still_there(item: ui_tree.Item):
+    b = item.rect
+    try:
+        now = [x.text for x in ocr.read(pictures.grab((b[0] - 20, b[1] - 12, b[2] + 20, b[3] + 12)))]
+    except RuntimeError as e:
+        raise ToolError(f"Nothing was clicked: {e}.") from None
+    if _letters(item.name) not in [_letters(t) for t in now]:
+        raise ToolError(f"'{item.name}' is not at this place any more, so nothing was clicked. Call read_window again.")
 
 
-def _letters(text: str) -> str:
-    """Letters that a picture can mix up count as the same, but every letter has to be there: 'Unmute' is not 'Mute', and 'Pay 1.50' is not
-    'Pay 150'."""
-    parts = re.findall(r"[^\W_]|[.,:](?=\d)|[-+−](?= ?\d)|[%€$£¥]", text.casefold().replace("|", "i"))
-    return "".join(parts).translate(ALIKE).replace("l", "i")
+_letters = shown.letters
 
 
 def _picture_of(main: int):
@@ -568,8 +577,24 @@ def _by_picture(ctx: ToolContext, main: int, seen, answer: Answer) -> Answer:
         changed = bool(box) and (box[2] - box[0]) * (box[3] - box[1]) > 400
     if not changed:
         return answer
-    return Answer(answer.split(", but nothing")[0].replace("NOT SURE whether it worked", "Clicked, but not certain") + ". The picture of the window changed, but Windows does "
-                  "not say what happened. Look at it with take_screenshot or read_window before you go on.", "unknown")
+    said = answer.split(", but nothing")[0].replace("NOT SURE whether it worked", "Clicked, but not certain") + ". The picture of the window changed, but Windows does not say what happened."
+    if new := _new_in_picture(ctx, main):
+        return Answer(said + " Decide with the new text whether it worked.\n" + untrusted(f"window '{windows.describe(main)['window']}'", "New text in the picture:\n" + new), "unknown")
+    return Answer(said + " Look at it with take_screenshot or read_window before you go on.", "unknown")
+
+
+def _new_in_picture(ctx: ToolContext, main: int) -> str:
+    """The text that was not in the picture when it was read the last time, with its numbers."""
+    old = next((r for _, r in sorted(ctx.state.get("readings", {}).items(), reverse=True) if r.hwnd == main and any(i.node is None for i in r.items)), None)
+    if old is None or not ocr.available():
+        return ""
+    try:
+        r = ui_tree.read(ctx, main)
+    except ToolError:
+        return ""
+    _add_picture_text(ctx, r)
+    had = {_letters(i.name) for i in old.items if i.node is None}
+    return "\n".join(f"{r.ref(n)} {i.text}" for n, i in enumerate(r.items) if i.node is None and _letters(i.name) not in had)[:3000]
 
 
 @_guarded
@@ -619,6 +644,9 @@ def _choose_facts(ctx: ToolContext, path: list[str], entry: str, node: uia.Node 
         facts = {"label": str(entry), "kind": "ListItem", "names": path}
         if node.kind in ("ComboBox", "Spinner", "List"):                       # a drop-down for an account number is a private field too
             facts |= {"types": True, "field": targets.field_of(node)}
+        older = ui_actions.is_older(node)
+        if older is not None and shown.by_the_program(old_controls.entries(node.hwnd, older) or []):
+            facts["found_by"] = "picture"                                       # the names of the entries are only in the picture
     if targets.bare(path[-1]) in targets.GENERAL:
         facts["context"] = targets.texts_of(windows.root_of(hwnd))
     for found in ctx.state.get("entry_says", {}).get(_entry_key(path, node, hwnd), {}).values():
@@ -631,7 +659,7 @@ def _entry_key(path: list[str], node: uia.Node | None, hwnd: int) -> tuple:
 
 
 def _with_entry(facts: dict, found: dict) -> dict:
-    more = {k: found[k] for k in ("unclear", "context", "around") if found.get(k) and not facts.get(k)}
+    more = {k: found[k] for k in ("unclear", "context", "around", "found_by") if found.get(k) and not facts.get(k)}
     return {**facts, **more, "names": list(dict.fromkeys([*facts["names"], *found["names"]]))}
 
 
@@ -709,7 +737,9 @@ def _no_menu_here(hwnd: int):
 
 
 @_guarded
-def _preview_choose(ctx: ToolContext, entry: str, ref: str = "", name: str = "", window_title: str = "", also: bool = False, final: bool = False) -> dict:
+def _preview_choose(ctx: ToolContext, entry: str, ref: str = "", name: str = "", window_title: str = "", also: bool = False, final: bool = False, column: str = "") -> dict:
+    if column:                                              # a drop-down inside a table
+        return _preview_fill(ctx, text=entry, ref=ref, name=name, window_title=window_title, final=final, column=column, chosen=True)
     path = [p.strip() for p in str(entry).split(">")]
     if not str(entry).strip() or not all(path):
         raise ToolError("Give the entry, for a menu the full way: 'Tools > Count words'.")
@@ -719,9 +749,9 @@ def _preview_choose(ctx: ToolContext, entry: str, ref: str = "", name: str = "",
     if ref or name:
         item, main = _item(ctx, ref, name, window_title, set(HOLDERS))
         if item.node is None:
-            raise ToolError("This is only text from a picture. Use click_element.")
-        node = ui_tree.again(item)
-        _usable(node, item.name)
+            ctx.state["approved_item"] = item, main
+            return {**_remember(ctx, _allowed(main)), **_approve(ctx, _picture_facts(item, entry), None), "show": {"in": f"the drop-down that shows '{item.name}'"}}
+        node = _ready(ctx, item)
         if node.kind not in HOLDERS and not (node.kind == "CheckBox" and node.can_expand):
             raise ToolError(f"{ui_tree.describe(node)} is no list, menu or drop-down. Use click_element or set_box for it.")
         ctx.state["approved_item"], hwnd = (item, main), _allowed(_window_for(item, main))
@@ -736,15 +766,18 @@ def _preview_choose(ctx: ToolContext, entry: str, ref: str = "", name: str = "",
     return {**_remember(ctx, hwnd), **_approve(ctx, _choose_facts(ctx, path, entry, node, hwnd), node), **where}
 
 
-def choose(ctx: ToolContext, entry: str, ref: str = "", name: str = "", window_title: str = "", also: bool = False, final: bool = False):
+def choose(ctx: ToolContext, entry: str, ref: str = "", name: str = "", window_title: str = "", also: bool = False, final: bool = False, column: str = ""):
+    if column:
+        return fill_field(ctx, entry, ref, name, window_title, final=final, column=column, chosen=True)
     item, main = _approved(ctx)
+    if item is not None and item.node is None:
+        return _choose_in_picture(ctx, item, main, str(entry).strip())
     path = [p.strip() for p in str(entry).split(">")]
     title = windows.describe(main)["window"]
     before = ui_state.start(ctx, main)
     node = None
     if item is not None:
-        node = ui_tree.again(item)
-        _usable(node, item.name)
+        node = _ready(ctx, item)
     hwnd = ctx.state.get("approved_window")
     facts = _choose_facts(ctx, path, entry, node, hwnd)
     _still(ctx, facts, node)
@@ -757,7 +790,7 @@ def choose(ctx: ToolContext, entry: str, ref: str = "", name: str = "", window_t
     if node.kind in MENUS:
         proved, _, answer = ui_actions.menu_path(ctx, main, path, title, under=None if node.kind in ("Menu", "MenuBar") else node, judge=judge)
         return ui_state.report(ctx, main, before, f"chose '{entry}' under '{node.name}'", proved and proved + SEE, answer=answer, command=True)
-    ctx.state.pop("chosen_entry", None)
+    ctx.state.pop("chosen_entry", None), ctx.state.pop("other_entries", None)
     steps = _from_here(node, path) if node.kind in ("Tree", "TreeItem") else [str(entry).strip()]
     try:
         if node.kind != "TreeItem":
@@ -769,49 +802,196 @@ def choose(ctx: ToolContext, entry: str, ref: str = "", name: str = "", window_t
         raise NotSure(f"'{chosen}' was chosen, but the list does not show it as chosen now. The program may have put the old choice back. Look at the window before you go on.")
     proved = "The entry is chosen now." if stays and not answer else ""
     if node.kind == "ComboBox":
-        want = ui_tree.plain_name(chosen)
-        if not ui_actions.wait_for(ctx, lambda: ui_tree.plain_name(ui_actions.current(node)) == want, 1.0, after=True):
-            raise NotSure(f"'{chosen}' was chosen, but the drop-down shows '{clip(ui_actions.current(node), 80)}'. Look at the window before you go on.")
-        proved = f"It shows '{chosen}' now."
-    said = ui_state.report(ctx, main, before, f"chose '{chosen}' in '{node.name or node.near}'", proved, answer=answer)
+        # reading the picture takes a second, so a look that came too early needs time for another one
+        others, chosen_ = ctx.state.pop("other_entries", []), ui_tree.may_be_said(chosen)
+        if not ui_actions.wait_for(ctx, lambda: ui_actions.shows(node, chosen, path[-1], others), 3.0 if uia.TECHNICAL.fullmatch(ui_actions.told(node)) else 1.0, after=True):
+            raise NotSure(f"'{chosen_}' was chosen, but the drop-down shows '{clip(ui_actions.current(node, True), 80)}'. Look at the window before you go on.")
+        proved = f"It shows '{chosen_}' now."
+    said = ui_state.report(ctx, main, before, f"chose '{ui_tree.may_be_said(chosen)}' in '{node.name or node.near}'", proved, answer=answer)
     last = ctx.state.pop("chosen_entry", None)            # older lists were asked already
     if stays and last is not None and ui_actions.is_on(last) is False:
         raise NotSure(f"'{chosen}' was chosen, but the program chose something else again after that. Look at the window before you go on.")
     return said
 
 
+# ---------- drop-downs that only the picture shows ----------
+def _picture_facts(item: ui_tree.Item, entry: str) -> dict:
+    return {"label": str(entry).strip(), "kind": "Text", "found_by": "picture", "names": [str(entry).strip(), item.name]}
+
+
+def _open_list(main: int, had: list[int]) -> int:
+    """The list that a click has opened. A new window with a frame is no list."""
+    return next((h for h in windows.family(main) if h not in had and (windows.cls_of(h) in windows.POPUPS or windows.loose(h))), 0)
+
+
+PRIVATE_LINE = "(private)"
+
+
+def _find_in_picture(ctx: ToolContext, main: int, list_: int, entry: str) -> tuple[list[str], tuple, tuple | None]:
+    """(all entries of an open list, where the list is, the place of this one in it). Every page is looked at, because a second one of the same name can be
+    further down. No place = it is not there, or there more than once."""
+    import pyautogui
+
+    def page() -> tuple[tuple, list]:
+        ctx.check_stop()
+        if not windows.is_open(list_):
+            raise NotSure("The list closed while KIRO looked through it. Look at the window before you go on.")
+        at = windows.frame(list_)
+        lines = ocr.read(pictures.grab(at))
+        private = {b for b, _ in pictures.private_lines(lines)} if ctx.hiding() else set()
+        return at, [(PRIVATE_LINE if x.rect in private else x.text, x.rect) for x in lines if targets.says_something(x.text)]
+
+    def turn(wheel: int):
+        x, y = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
+        if not windows.belongs(windows.at_point(x, y), main):
+            raise ToolError("Another window lies over the open list now, so nothing was chosen. Look at the windows again.")
+        ctx.check_stop()
+        pyautogui.moveTo(x, y)
+        pyautogui.scroll(wheel)
+        time.sleep(0.25)
+
+    def texts(lines) -> list[str]:
+        return [t for t, _ in lines]
+    box, lines = page()
+    for _ in range(5):                                      # to the top
+        last = texts(lines)
+        turn(3600)
+        box, lines = page()
+        if texts(lines) == last:
+            break
+    every, down = texts(lines), 0
+    for down in range(120):
+        last = texts(lines)
+        turn(-120)
+        box, lines = page()
+        if texts(lines) == last:
+            break
+        every = _joined(every, texts(lines))
+    else:
+        raise ToolError("This list is too long to look through, so nothing was chosen. Use the search of the program, or type the first letters.")
+    want = _letters(entry)
+    if [shown.digits(t) for t in every if _letters(t) == want] != [shown.digits(entry)]:
+        return every, box, None                             # not there, there twice, or 'Ward S' in the place of 'Ward 5'
+    for _ in range(down + 2):                               # and back to the place where it was
+        hits = [r for t, r in lines if _letters(t) == want]
+        if len(hits) == 1:
+            return every, box, hits[0]
+        turn(120)
+        box, lines = page()
+    raise ToolError(f"'{entry}' is in this list, but KIRO did not find the place again, so nothing was chosen.")
+
+
+def _joined(every: list[str], more: list[str]) -> list[str]:
+    """The entries so far and those of the next page, which starts with some of the same. One of them can be read differently the second time."""
+    for k in range(min(len(every), len(more)), 0, -1):
+        right = sum(_letters(a) == _letters(b) for a, b in zip(every[-k:], more[:k]))
+        if right == k or k > 2 and right == k - 1:
+            return every + more[k:]
+    return every + more
+
+
+def _in_the_place_of(item: ui_tree.Item, wide: int, bigger: int = 1) -> str:
+    """What the drop-down shows now. Its new text can be longer, and some drop-downs have it in the middle. The label in front of it does not count.
+    bigger: small writing is read once more at this size."""
+    left, top, right, bottom = item.rect
+    start = min(left, (left + right - wide) // 2) - 8
+    place = (start - 12, top - 12, max(right, left + int(wide * 1.3)) + 20, bottom + 12)
+    img, out = pictures.grab(place), []
+    bigger = bigger if hasattr(img, "resize") else 1
+    if bigger > 1:
+        img = img.resize((img.width * bigger, img.height * bigger), 1)
+    for x in ocr.read(img):
+        middle = place[1] + (x.rect[1] + x.rect[3]) // (2 * bigger)
+        if top - 4 <= middle <= bottom + 4:
+            out += [t for t, r in x.words if place[0] + r[0] // bigger >= start]
+    return " ".join(out)
+
+
+def _choose_in_picture(ctx: ToolContext, item: ui_tree.Item, main: int, entry: str):
+    """Some programs draw everything themselves, and Windows knows no field, no list and no entry. Then KIRO does what a person does: click on the
+    drop-down, read the list that opens, scroll it, click on the entry, and look what the drop-down shows then."""
+    import pyautogui
+    _to_front(ctx)
+    before, want = ui_state.start(ctx, main), _letters(entry)
+    _still_there(item)
+    _still(ctx, _picture_facts(item, entry), None)
+    ctx.check_stop()
+    had = windows.family(main)
+    _click_at(ctx, (item.rect[0] + item.rect[2]) // 2, (item.rect[1] + item.rect[3]) // 2)
+    list_ = ui_actions.wait_for(ctx, lambda: _open_list(main, had), 1.5)
+    if not list_:
+        raise NotSure(f"'{item.name}' was clicked, but no list opened, so '{entry}' was not chosen. Look at the window with read_window.")
+    time.sleep(0.2)                                         # some lists grow or fade in
+    every, box, hit = _find_in_picture(ctx, main, list_, entry)
+    if hit is None:
+        if windows.is_open(list_) and windows.belongs(windows.foreground(), main):
+            pyautogui.press("escape")                       # closes the list without choosing
+        same = [t for t in every if _letters(t) == want]
+        times = len(same)
+        if times == 1:
+            raise ToolError(f"KIRO reads '{same[0]}' in this list, not '{entry}', so nothing was chosen. A picture can be misread. When this is the right one, use exactly '{same[0]}' as the "
+                            "entry: then the user is asked about this text.")
+        raise ToolError((f"'{entry}' is there {times} times" if times else f"There is no '{entry}' in this list") + ", so nothing was chosen. It shows: " +
+                        (", ".join(f"'{clip(t, 60)}'" for t in list(dict.fromkeys(every))[:60]) or "nothing that KIRO can read") + ".")
+    x0, y0, x1, y1 = hit
+    _click_at(ctx, box[0] + (x0 + x1) // 2, box[1] + (y0 + y1) // 2)
+    ui_actions.wait_for(ctx, lambda: list_ not in windows.family(main), 1.5, after=True)
+    time.sleep(0.15)
+    if windows.is_open(list_) and list_ in windows.family(main):
+        raise NotSure(f"'{entry}' was clicked, but the list is still open. Look at the window before you go on.")
+    others = {_letters(t) for t in every} - {want}
+
+    def wrong(said_: str) -> bool:
+        return _letters(said_) != want and (_letters(said_) in others or _letters(re.sub(r"\s+[vV<>»⌄˅]$", "", said_)) != want)       # the arrow can be read as a 'v'
+    said = _in_the_place_of(item, x1 - x0)
+    if wrong(said) and not wrong(again := _in_the_place_of(item, x1 - x0, 3)):
+        said = again
+    if wrong(said):
+        raise NotSure(f"'{entry}' was clicked, but the drop-down shows '{clip(said, 80)}'. Look at the window before you go on.")
+    return ui_state.report(ctx, main, before, f"chose '{entry}' in the drop-down that showed '{item.name}'", f"It shows '{entry}' now (read in the picture).")
+
+
 # ---------- fields and boxes ----------
 FIELDS = ("Edit", "Document", "ComboBox", "Spinner", "Slider", "DataItem", "Date")
 
 
-def _field_facts(node: uia.Node) -> dict:
-    return {"label": "", "kind": node.kind, "types": True, "field": targets.field_of(node), "password": node.password or node.secret == "secret"}
+def _field_facts(node: uia.Node, column: str = "", text: str = "", chosen: bool = False) -> dict:
+    more = {"label": str(text) if chosen else column, "names": [str(text), column]} if column else {"label": ""}       # an entry of a drop-down in a table is judged like every entry
+    return {**more, "kind": node.kind, "types": True, "field": targets.field_of(node), "password": node.password or node.secret == "secret"}
 
 
 @_guarded
-def _preview_fill(ctx: ToolContext, text: str, ref: str = "", name: str = "", window_title: str = "", add_to_end: bool = False, final: bool = False) -> dict:
-    item, main = _item(ctx, ref, name, window_title, set(FIELDS))
+def _preview_fill(ctx: ToolContext, text: str, ref: str = "", name: str = "", window_title: str = "", add_to_end: bool = False, final: bool = False, column: str = "",
+                  chosen: bool = False) -> dict:
+    item, main = _item(ctx, ref, name, window_title, None if column else set(FIELDS))
+    row = ""
+    if column:
+        ui_tree.again(item)                                 # the row is still the same one
+        row, item = item.text, ui_tree.cell_of(item, column)
     if item.node is None:
         raise ToolError("This is only text from a picture. Click on the field and use type_text.")
-    node = ui_tree.again(item)
-    _usable(node, item.name)
+    node = _ready(ctx, item)
     if node.kind not in FIELDS:
         raise ToolError(f"{ui_tree.describe(node)} is no field. Use click_element, choose or set_box for it.")
     ctx.state["approved_item"] = item, main
-    return {**_remember(ctx, _allowed(_window_for(item, main))), **_approve(ctx, _field_facts(node), node), "show": {"field": node.name or node.near or ui_tree.describe(node)}}
+    return {**_remember(ctx, _allowed(_window_for(item, main))), **_approve(ctx, _field_facts(node, column, text, chosen), node),
+            "show": {"field": f"{column} in {clip(row, 160)}" if column else node.name or node.near or ui_tree.describe(node)}}
 
 
-def fill_field(ctx: ToolContext, text: str, ref: str = "", name: str = "", window_title: str = "", add_to_end: bool = False, final: bool = False):
+def fill_field(ctx: ToolContext, text: str, ref: str = "", name: str = "", window_title: str = "", add_to_end: bool = False, final: bool = False, column: str = "",
+               chosen: bool = False):
     item, main = _approved(ctx)
     before = ui_state.start(ctx, main)
-    node = ui_tree.again(item)
-    _usable(node, item.name)
+    node = _ready(ctx, item)
     if node.password:
         raise ToolError("This is a password field. KIRO never fills it in: ask the user to do it.")
     old = ui_actions.current(node)
     new = old + text if add_to_end and ui_actions.day_for(node, text) is None else text
-    _still(ctx, _field_facts(node), node)
+    _still(ctx, _field_facts(node, column, text, chosen), node)
     ctx.check_stop()
+    called, row = node.name or node.near, f" in the row {ref}" if column and ref else ""
+    if column:
+        called, new = column, ui_actions.cell_entry(node, new)
     try:
         ui_actions.fill(node, new, ctx)
     except NoCommand:
@@ -820,11 +1000,11 @@ def fill_field(ctx: ToolContext, text: str, ref: str = "", name: str = "", windo
     ok = ui_actions.wait_for(ctx, lambda: ui_actions.same_day(ui_actions.current(node), day) if day else _same_text(ui_actions.current(node)) == want, 1.0, after=True)
     now = ui_actions.current(node)
     was = f" Before, it was '{clip(old, 300)}'." if old and not add_to_end else ""
-    ctx.state["last_fill"] = {"node": node, "text": new, "name": node.name or node.near}
+    ctx.state["last_fill"] = {"node": node, "text": new, "name": called}
     if not ok:
-        raise NotSure(f"The text was sent to '{node.name or node.near}', but the field shows '{clip(now, 200)}' now. Look at the window before you go on.{was}")
+        raise NotSure(f"The text was sent to '{called}'{row}, but the field shows '{clip(now, 200)}' now. Look at the window before you go on.{was}")
     shown = f"shows '{now}'" if len(now) < 300 else f"has {len(now)} characters now"
-    return ui_state.report(ctx, main, before, f"filled in '{node.name or node.near}'", f"The field {shown}.{was}", longest=0.7)
+    return ui_state.report(ctx, main, before, f"filled in '{called}'{row}", f"The field {shown}.{was}", longest=0.7)
 
 
 def _same_text(text: str) -> str:
@@ -859,8 +1039,7 @@ def _preview_box(ctx: ToolContext, on: bool, ref: str = "", name: str = "", wind
     item, main = _item(ctx, ref, name, window_title, {"CheckBox", "RadioButton", "ListItem", "TreeItem", "MenuItem", "Button", "DataItem"})
     if item.node is None:
         raise ToolError("This is only text from a picture. Use click_element.")
-    node = ui_tree.again(item)
-    _usable(node, item.name)
+    node = _ready(ctx, item)
     ctx.state["approved_item"] = item, main
     return {**_remember(ctx, _allowed(_window_for(item, main))), **_approve(ctx, targets.facts(node), node)}
 
@@ -868,8 +1047,7 @@ def _preview_box(ctx: ToolContext, on: bool, ref: str = "", name: str = "", wind
 def set_box(ctx: ToolContext, on: bool, ref: str = "", name: str = "", window_title: str = "", final: bool = False):
     item, main = _approved(ctx)
     before = ui_state.start(ctx, main)
-    node = ui_tree.again(item)
-    _usable(node, item.name)
+    node = _ready(ctx, item)
     _still(ctx, targets.facts(node), node)
     ctx.check_stop()
     word = "ticked" if on else "not ticked"
@@ -989,6 +1167,7 @@ REF = {"type": "string", "description": "Number from read_window, like w3-12"}
 NAME = {"type": "string", "description": "Exact name, instead of ref"}
 WINDOW = {"type": "string", "description": "Part of the window's title"}
 FINAL = {"type": "boolean", "description": "true when this sends, pays, deletes, installs, stops or shares something, or cannot be undone"}
+COLUMN = {"type": "string", "description": "Only for a table: ref is the row, this is the heading of the column"}
 
 TOOLS = [
     Tool("take_screenshot", "Picture of one window (default: the window you worked in last). Private data is painted black. whole_screen shows "
@@ -1008,10 +1187,10 @@ TOOLS = [
     Tool("choose", "Choose an entry by its text. Menu of a window: entry 'Tools > Count words'. Drop-down, list, tree, tabs or a button with a menu: "
          "give its ref (or name) too (tree: 'Fruit > Apple'). It opens the list, waits for it and scrolls by itself.",
          schema({"entry": {"type": "string"}, "ref": REF, "name": NAME, "window_title": WINDOW,
-                 "also": {"type": "boolean", "description": "Keep the other chosen entries (lists with several choices)"}, "final": FINAL}, ["entry"]),
+                 "also": {"type": "boolean", "description": "Keep the other chosen entries (lists with several choices)"}, "final": FINAL, "column": COLUMN}, ["entry"]),
          choose, _preview_choose),
     Tool("fill_field", "Put text into a field, number field or slider. It replaces the old text; add_to_end keeps it. Never passwords.",
-         schema({"text": {"type": "string"}, "ref": REF, "name": NAME, "window_title": WINDOW, "add_to_end": {"type": "boolean"}, "final": FINAL}, ["text"]),
+         schema({"text": {"type": "string"}, "ref": REF, "name": NAME, "window_title": WINDOW, "add_to_end": {"type": "boolean"}, "final": FINAL, "column": COLUMN}, ["text"]),
          fill_field, _preview_fill),
     Tool("set_box", "Tick or untick a checkbox or choose an option. Does nothing when it is already right.",
          schema({"on": {"type": "boolean"}, "ref": REF, "name": NAME, "window_title": WINDOW, "final": FINAL}, ["on"]), set_box, _preview_box),

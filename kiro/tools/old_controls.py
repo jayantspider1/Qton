@@ -86,18 +86,19 @@ def get_date(hwnd: int) -> str:
 
 
 # ---------- drop-downs and lists: choose, and tell the program ----------
-def choose_at(hwnd: int, x: int, y: int, name: str) -> bool:
-    """The entry of a list at this spot of the screen, if it really has this name."""
+def choose_at(hwnd: int, x: int, y: int, name: str, drawn: bool = False) -> bool:
+    """The entry of a list at this spot of the screen, if it really has this name. drawn: the name is only in the picture, and the place was read
+    again right before this."""
     import win32gui
     texts, want = entries(hwnd, False), " ".join(name.split())
-    if texts is None or want not in texts:
+    if texts is None or not drawn and want not in texts:
         return False
-    i = texts.index(want)
-    if texts.count(want) > 1:
+    i = -1 if drawn else texts.index(want)
+    if drawn or texts.count(want) > 1:
         size = _own_size(hwnd)
         cx, cy = (round(v * size) for v in win32gui.ScreenToClient(hwnd, (x, y)))
         i = ask(hwnd, 0x1A9, 0, (cy & 0xFFFF) << 16 | cx & 0xFFFF)  # LB_ITEMFROMPOINT
-        if i is None or not 0 <= i < len(texts) or texts[i] != want:
+        if i is None or not 0 <= i < len(texts) or texts[i] != want and not drawn:
             return False
     return choose_in_list(hwnd, i, False)
 
@@ -138,6 +139,16 @@ def entries(hwnd: int, drop: bool, most: int = 2000) -> list[str] | None:
             return None
         out.append(" ".join(buf.value.split()))
     return out
+
+
+class _DropDown(ctypes.Structure):
+    _fields_ = [("size", wintypes.DWORD), ("item", wintypes.RECT), ("button", wintypes.RECT), ("state", wintypes.DWORD), ("combo", wintypes.HWND), ("field", wintypes.HWND), ("list", wintypes.HWND)]
+
+
+def list_of(hwnd: int) -> int:
+    """The window with the list of this drop-down. 0 = Windows does not know one."""
+    info = _DropDown(size=ctypes.sizeof(_DropDown))
+    return int(info.list or 0) if ctypes.windll.user32.GetComboBoxInfo(wintypes.HWND(hwnd), ctypes.byref(info)) else 0
 
 
 def choose_in_drop_down(hwnd: int, i: int) -> bool:

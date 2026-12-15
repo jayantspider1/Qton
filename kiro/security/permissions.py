@@ -613,7 +613,8 @@ class PermissionEngine:
                                      f"{around}. KIRO never pays without your explicit approval.",
                            title=title, **final)
         if words.found(every, act) or words.FORMAT_DISK.search(every) or \
-                words.plain(shown) == "format" and ctx.get("kind") != "MenuItem":
+                words.plain(shown) == "format" and ctx.get("kind") != "MenuItem" or \
+                any(words.BOOK.match(words.plain(x)) for x in (shown, *map(str, ctx.get("names") or []))) and ctx.get("kind") in ("Button", "SplitButton", "Hyperlink", "Text"):
             return Verdict(ASK, f"the button says '{shown}'{around} - this may send, publish, delete, change the PC or agree to something", title=title, **final)
         question = str(ctx.get("context") or ctx.get("around") or "")
         if question and words.found(words.plain(question), words.WARNING):

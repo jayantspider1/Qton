@@ -11,7 +11,7 @@ from . import old_controls, uia, windows
 from .base import ToolContext, ToolError, clip
 from ..privacy import known
 from ..security import words
-from . import targets
+from . import shown, targets
 from .targets import says_something
 
 KEEP = 8                        # readings
@@ -218,13 +218,15 @@ class _Writer:
         self.item(n, self.hwnd, describe(n), indent)
         if n.secret:
             return
-        shown = [c for c in entries if self.there(c)]
-        for c in shown[:MOST_ENTRIES]:
+        seen = [c for c in entries if self.there(c)]
+        for c in seen[:MOST_ENTRIES]:
             self.item(c, self.hwnd, describe(c), indent + "  ")
-        if len(entries) > len(shown) and shown:
-            self.line(f"{indent}  ... {len(entries) - len(shown)} more entries in this list; 'choose' finds them by name")
-        texts = [] if shown or not n.hwnd or "COMBOBOX" not in n.cls.upper() else old_controls.entries(n.hwnd, True, 200) or []
-        if texts:
+        if len(entries) > len(seen) and seen:
+            self.line(f"{indent}  ... {len(entries) - len(seen)} more entries in this list; 'choose' finds them by name")
+        texts = [] if seen or not n.hwnd or "COMBOBOX" not in n.cls.upper() else old_controls.entries(n.hwnd, True, 200) or []
+        if shown.by_the_program(texts):
+            self.line(f"{indent}  in it: {len(texts)} entries that the program draws itself. Open it to see their names; 'choose' finds them by the name on the screen")
+        elif texts:
             self.line(f"{indent}  in it: " + ", ".join(f"'{clip(t, 60)}'" for t in texts[:25]) + (f" and {len(texts) - 25} more" if len(texts) > 25 else ""))
 
     def entries(self, n: uia.Node, indent: str, depth: int = 0):
@@ -232,7 +234,7 @@ class _Writer:
         every = [c for c in n.children if c.kind in kinds]
         there = [c for c in every if self.there(c)]
         if depth == 0:
-            self.item(n, self.hwnd, f"{n.kind.lower()} '{clip(n.name, 80)}'" + 
+            self.item(n, self.hwnd, f"{n.kind.lower()} '{clip(n.name or n.near, 80)}'" + 
                       (f" with {len(every)} entries" if every else " (empty)") + (" loaded, more when you scroll ('choose' finds them by name)" if n.can_look_up and n.scrolls else ""), indent)
             indent += "  "
         for c in there[:MOST_ENTRIES]:
@@ -262,6 +264,14 @@ class _Writer:
                 for k in c.walk():
                     if k.kind in ("CheckBox", "ComboBox", "Button", "Hyperlink") and not k.secret and self.there(k):
                         self.item(k, self.hwnd, describe(k), indent + "    ")
+        for c in n.children:
+            if _editor(c) and self.there(c):
+                self.line(f"{indent}  being changed now:")
+                for k in c.children:
+                    self.node(k, indent + "    ")
+        free = [name for r in body[:1] for name, c in zip(names, parts_of(r)) if name and can_change(c) and not c.secret]
+        if free:
+            self.line(f"{indent}  (to change a cell: fill_field or choose with the number of its row and column, for example column='{clip(free[-1], 60)}')")
         if len(body) > MOST_ROWS:
             self.line(f"{indent}  ... {len(body) - MOST_ROWS} more rows; scroll, or use 'find'")
 
@@ -286,11 +296,14 @@ def hide_private(n: uia.Node, hiding: bool = True) -> uia.Node:
     if (text or n.kind in ("Edit", "ComboBox", "Spinner")) and not n.password:
         around = "" if n.parent or n.looked else uia.words_near(n)           # also finds its hint
         near = n.name or n.near or around
-        name = " | ".join(x for x in (near, n.hint, n.over, n.help, n.auto_id) if x)
+        name = " | ".join(x for x in (near, n.hint, n.over, n.help, n.auto_id, n.beside) if x)
         kind = words.private(words.plain(name), name)
         if kind == "secret" or kind and hiding:
             for c in n.walk():
                 known.remember(c.value, kind)
+                for e in _parents(n) if c.value else ():                    # a list entry with this field in it can be called after what stands in the field
+                    if e.kind in ("ListItem", "TreeItem", "DataItem") and c.value in e.name:
+                        e.quiet = f"{WORDS.get(e.kind, 'entry')} ({PRIVATE})"
                 c.secret, c.value = kind, ""
     return n
 
@@ -309,10 +322,16 @@ def rows_of(table: uia.Node) -> list[uia.Node]:
     rows = [c for c in table.walk() if c is not table and c.kind in ("DataItem", "Custom", "ListItem", "Pane", "Group") and
             any(k.kind in ("DataItem", "Edit", "Text", "CheckBox", "ComboBox", "Button", "Hyperlink", "Custom") for k in c.children)]
     ids = {id(r) for r in rows}
-    rows = [r for r in rows if not (r.kind in ("Group", "Pane") and _holds_rows(r, ids))]
+    rows = [r for r in rows if not (r.kind in ("Group", "Pane") and _holds_rows(r, ids)) and not _editor(r)]
     ids = {id(r) for r in rows}
     rows = [r for r in rows if not any(id(p) in ids for p in _parents(r))]
     return [r for r in rows if not all(k.kind in HEADS for k in r.children)]
+
+
+def _editor(n: uia.Node) -> bool:
+    """The field that lies over a cell while it is being changed. Windows Forms lists it next to the rows."""
+    return n.kind == "Pane" and bool(n.hwnd) and n.parent is not None and any(c.kind in ("DataItem", "Custom") for c in n.parent.children) and \
+        any(c.hwnd and c.kind in ("ComboBox", "Edit") for c in n.children)
 
 
 def _holds_rows(group: uia.Node, ids: set) -> bool:
@@ -368,6 +387,11 @@ def clean(root: uia.Node, hiding: bool = True) -> list[uia.Node]:
     """Takes everything private out of a window that was read, before anything can show it. Returns places that only a picture shows."""
     for n in root.walk():
         hide_private(n, hiding)
+        if n.risky and hiding:                                  # a long number that was read in the picture
+            if n.kind == "ComboBox":
+                n.secret, n.value = n.risky, ""
+            else:
+                n.quiet = f"{WORDS.get(n.kind, 'entry')} ({PRIVATE})"
     more = hide_columns(root)
     hide_texts(root, hiding)
     return more
@@ -395,10 +419,12 @@ def hide_texts(root: uia.Node, hiding: bool = True):
         kind = words.private(words.plain(n.name), n.name)
         if not kind or kind != "secret" and not hiding:
             continue
-        if any(c.isdigit() for c in n.name):
-            if kind == "secret" or n.kind == "Text" and not any(p.kind in CONTROLS for p in _parents(n)):     # 'Account number 1001234' as an entry: without the number nobody could choose it
-                _hide_digits(n, kind)
-        elif not (label := _label(n.name)):
+        inside = next((p for p in _parents(n) if p.kind in ("ListItem", "TreeItem", "DataItem")), None) if n.kind == "Text" else n
+        how = "text" if inside is None else "all" if inside.kind_name else "entry"
+        if kind == "secret" or n.kind_name or n.kind == "Text" and not any(p.kind in CONTROLS for p in _parents(n)):     # 'Account number 1001234' as an entry: without the number nobody could choose it
+            if _hide_part(n, kind, how):
+                continue
+        if any(c.isdigit() for c in n.name) or not (label := _label(n.name)):
             continue
         elif n.kind == "Text" and n.size[0] > 0 and not n.offscreen:
             for way in (_right, _below):
@@ -417,18 +443,103 @@ def hide_texts(root: uia.Node, hiding: bool = True):
             f.quiet = f"{WORDS.get(f.kind, 'field')} (no name)"
 
 
-def _hide_digits(n: uia.Node, kind: str):
+def _hide_part(n: uia.Node, kind: str, how: str) -> bool:
     """'Your PIN is 4711'"""
-    dates = [m.span() for m in DATE.finditer(n.name)]
+    new = _masked(n.name, kind, how)
+    if new == n.name:
+        return False
+    n.secret, n.quiet = kind if n.kind == "Text" else "", f"{WORDS[n.kind]} '{clip(new, 300)}'"
+    if n.kind != "Text" and how == "all":                   # its name was put together from the texts inside, so these are private too
+        for c in n.walk():
+            if c.kind == "Text" and c.name and c.name not in new and not c.secret:
+                c.secret, c.quiet = kind, f"text ({PRIVATE})"
+    return True
+
+
+A_WORD = re.compile(r"[\w\u0300-\u036f\u0900-\u0dff]+")                     # with the vowel signs of Indian alphabets
+SAYS = re.compile(r"\s*(?:[:=\u2013-]|(?:is|ist|lautet|est|es)(?!\w))?\s*")
+UNIT = re.compile(r"\d{1,3}[a-zA-Z]{1,5}")                                    # '10min'
+MAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+HIDDEN = "(private)"
+PHRASE = re.compile(r"(?i)(?:phrase|answer|passphrase)\W*$")           # its words are ordinary words
+TOLD = re.compile(r"\s*(?::|=|(?:is|ist|lautet|est|es)(?!\w))")
+# what a sentence says about a password, not the password itself: 'Your password is wrong', 'Password: required'
+STATUS = {"wrong", "incorrect", "invalid", "required", "too", "not", "no", "expired", "expiring", "expires", "missing", "weak", "strong", "empty", "set", "saved", "changed",
+          "updated", "reset", "needed", "mandatory", "optional", "due", "valid", "locked", "blocked", "case", "must", "will", "has", "was", "been", "shown", "hidden", "sent",
+          "ok", "okay", "falsch", "ungültig", "erforderlich", "abgelaufen", "leer", "incorrecto", "obligatoire", "requis", "invalide", "obligatorio", "errato", "richiesto"}
+
+
+def _after(text: str) -> int:
+    """Where the words for something private end: 'Your PIN| is 4711'. -1 = there are none."""
+    ends = [m.end() for m in A_WORD.finditer(text)]
+    low, high = 0, len(ends)
+    while low < high:
+        half = (low + high) // 2
+        low, high = (low, half) if words.private(words.plain(text[:ends[half]]), text[:ends[half]]) else (half + 1, high)
+    return ends[low] if low < len(ends) else -1
+
+
+def _odd(text: str, word: str, how: str, first: bool) -> bool:
+    """Does this word look like a password or a code? In an entry of a list also without a digit: 'Su!mer', and right behind the word 'Password' also 'Summer!'"""
+    word = word.strip(".,;:()[]\"'")
+    if UNIT.fullmatch(word) or MAIL.fullmatch(word) or word == HIDDEN:
+        return False
+    if how != "text" and first and re.fullmatch(r"[A-Z]?[a-z]+(?:[A-Z][a-z]+)+", word):              # 'SommerWind'
+        return True
+    return _fits(text, word) or how != "text" and len(word) > 3 and bool(re.search(r"\w[!#$%&*^~@=<>\\|+]+\w" + (r"|\w[!#$%&*^~@=<>\\|+]|[!#$%&*^~@=<>\\|+]\w" if first else ""), word))
+
+
+def _masked(text: str, kind: str, how: str = "text") -> str:
+    """The text without what is private in it. how: 'all' = KIRO put the text together or read it in a picture, so everything after a word like 'Password' goes.
+    'entry' = an entry that the program wrote itself, 'text' = a sentence on the screen. There only what looks like a code goes: 'Password and security' stays."""
+    text = _without_numbers(text, kind)
+    at = _after(text)
+    if at < 0 or not any(c.isalnum() for c in text[at:].replace(HIDDEN, "")):
+        return text
+    start = at + SAYS.match(text, at).end() - at
+    if how == "all" and kind == "secret":
+        known.remember(text[start:], kind)
+        return text[:max(start, at)].rstrip() + " " + HIDDEN
+    said_so = ":" in text[at:start] or "=" in text[at:start]
+    phrase = PHRASE.search(text[:at])
+    if TOLD.match(text, at) or how != "text" and (re.match(r"\t| {2,}", text[at:]) or phrase):          # 'Password: correct horse battery staple', 'Your PIN is 4711', 'Seed phrase legal winner'
+        stop = re.search(r"[,;\n]|$", text[start:]).start() + start
+        part = text[start:stop].strip()
+        first = re.match(r"[^\W\d_]+", part.casefold())
+        if any(c.isalnum() for c in part.replace(HIDDEN, "")) and not (first and first[0] in STATUS) and not part.startswith(HIDDEN):
+            known.remember(part, kind)
+            return re.sub(r"\(private\)(?:\s+\(private\))+", HIDDEN, text[:start] + HIDDEN + text[stop:])
+    parts = re.split(r"(\s+)", text[start:])
+    for i in range(0, len(parts), 2):
+        if parts[i] and (i == 0 or how != "text") and (_odd(text, parts[i], how, i == 0) or how == "entry" and said_so and len(parts) == 1 and parts[i].casefold().strip(".!") not in STATUS):
+            known.remember(parts[i], kind)
+            parts[i] = HIDDEN
+    return re.sub(r"\(private\)(?:\s+\(private\))+", HIDDEN, text[:start] + "".join(parts))
+
+
+def _without_numbers(text: str, kind: str) -> str:
+    dates = [m.span() for m in DATE.finditer(text)]
 
     def take(m):
-        if any(a <= m.start() < b for a, b in dates) or not _fits(n.name, m[0]):
+        if any(a <= m.start() < b for a, b in dates) or not _fits(text, m[0]):
             return m[0]
         known.remember(m[0], kind)
         return "(private)"
-    new = re.sub(r"(?<!\w)\d(?:[ -]?\d){2,}(?!\w)", take, n.name)
-    if new != n.name:
-        n.secret, n.quiet = kind if n.kind == "Text" else "", f"{WORDS[n.kind]} '{clip(new, 300)}'"
+    return re.sub(r"(?<!\w)\d(?:[ -]?\d){2,}(?!\w)", take, text)
+
+
+def may_be_said(text: str, how: str = "all") -> str:
+    """The text of an entry without what is private in it: 'Eva Lind, Account number (private)'. An entry that the program wrote itself keeps an account
+    number, because nobody could choose it without."""
+    kind = words.private(words.plain(text), text)
+    return _masked(text, kind, how) if kind and (how == "all" or kind == "secret") else text
+
+
+def _entry_text(e: uia.Node) -> str:
+    """What a closed drop-down says about the entry that is chosen in it."""
+    if e.risky:
+        return "(private)"
+    return may_be_said(e.name, "all" if e.kind_name else "entry")
 
 
 def _right(n: uia.Node, placed: list[uia.Node]) -> uia.Node | None:
@@ -456,7 +567,7 @@ def hide_columns(root: uia.Node) -> list[uia.Node]:
         lines += [every] if len(lines) != 1 else []
         first = parts_of(rows[0]) if rows and not any(h.name for h in every) else []
         first = first if len(first) > 1 else []                     # in a simple list the first entry is no heading
-        if any(_label(_cell(c)) for c in first):                    # the headings are normal cells here
+        if any((kind := _label(_cell(c))) and _masked(_cell(c), kind, "entry") == _cell(c) for c in first):     # the headings are normal cells here. 'Password Summer!' is no heading
             every, lines = first, [first]
         said = {id(h): _cell(h) if h in first else h.name for h in every}
         kinds = {i: words.private(words.plain(t), t) for i, t in said.items()}
@@ -545,7 +656,7 @@ def _cell(c: uia.Node) -> str:
 
 def describe(n: uia.Node) -> str:
     """One line about an element: what it is, its name and its state."""
-    out = n.quiet or WORDS.get(n.kind, n.kind.lower()) + (f" '{clip(n.name, 120)}'" if n.name else f" '{clip(n.near, 120)}'" if n.near else " (no name)")
+    out = n.quiet or WORDS.get(n.kind, n.kind.lower()) + (f" '{clip(n.name, 120)}'" if n.name else f" (no name, next to '{clip(n.near, 120)}')" if n.near and n.kind == "Button" else f" '{clip(n.near, 120)}'" if n.near else " (no name)")
     if n.written and not n.quiet:
         out += f" (on it is written: '{clip(n.written, 120)}')"
     if n.password:
@@ -588,14 +699,15 @@ def takes_text(n: uia.Node) -> bool:
     return n.kind == "ComboBox" and n.enabled and any(c.kind == "Edit" and c.can_value and not c.readonly for c in n.children)
 
 
-def value_of(n: uia.Node) -> str:
+def value_of(n: uia.Node, picture: bool = True) -> str:
+    """picture: a technical value may be replaced by the words that the picture shows. Never when something is written with it afterwards."""
     if n.password or n.secret:
         return ""
     if n.value:
-        return n.value
+        return may_be_said(n.value, "entry") if picture and n.kind == "ComboBox" and not takes_text(n) else n.value
     if n.kind == "ComboBox":
         inner = next((c for c in n.walk() if c.kind == "Edit" and c.value), None) or next((c for c in n.walk() if c.kind == "ListItem" and c.selected), None)
-        return (inner.value or inner.name) if inner else _chosen(n)
+        return (inner.value or _entry_text(inner)) if inner else _chosen(n, picture)
     if n.kind in ("Slider", "ProgressBar", "Spinner") and (n.highest or n.number):
         return f"{n.number:g}"
     if n.kind == "Spinner":
@@ -611,14 +723,14 @@ def value_of(n: uia.Node) -> str:
     return ""
 
 
-def _chosen(n: uia.Node) -> str:
+def _chosen(n: uia.Node, picture: bool = True) -> str:
     """The entry that a closed drop-down shows."""
-    p = uia.pattern(n, "selection")
-    try:
-        found = p.GetCurrentSelection()
-        return ", ".join(uia.refresh(found.GetElement(i)).name for i in range(min(found.Length, 5)))
-    except Exception:
-        return ""
+    said = ", ".join(map(_entry_text, uia.chosen_in(n)))
+    if picture and said and (uia.TECHNICAL.fullmatch(said) or said.casefold() in (n.name or n.near).casefold()):      # a drop-down 'Sitter' that shows 'Sitter'? That can be the
+        n.value = said                                                          # kind of thing that is in it. The picture shows the real words
+        shown.give_names([n], called=True)
+        said, n.value = "(private)" if n.risky else may_be_said(n.value), ""
+    return said
 
 
 # ---------- reading ----------
@@ -640,6 +752,10 @@ def read(ctx: ToolContext, hwnd: int, keep: bool = True) -> Reading:
         r.windows[h] = gui.GetWindowText(h) if windows.is_open(h) else ""
         try:
             trees[h] = uia.tree(h)
+            shown.give_names(list(trees[h].walk()), h)
+            open_ = [n for t in trees.values() for n in t.walk() if n.kind == "ComboBox" and n.drawn and n.expand == 1 or n.hwnd and n.drawn and old_controls.ask(n.hwnd, 0x157) == 1]
+            if h not in main and len(open_) == 1:
+                shown.name_the_chosen([n for n in trees[h].walk() if n.kind == "ListItem"], open_[0])
             clean(trees[h], ctx.hiding())
         except uia.Gone:
             before_ = ""
@@ -695,6 +811,42 @@ def lookup(ctx: ToolContext, ref: str) -> Item:
     if r is None or not 0 <= i < len(r.items):
         raise ToolError(f"'{ref}' is from an old reading or does not exist. Call read_window again.")
     return r.items[i]
+
+
+TO_EDIT = ("edit", "bearbeiten", "modifier", "modifica", "editar", "modificar", "bewerken", "redigera", "rediger", "muokkaa", "edytuj", "düzenle")
+
+
+def can_change(cell: uia.Node) -> bool:
+    """Windows Forms says about every cell that its value can be set, also when the user cannot change it, and about a button or a link in a cell.
+    What a press on the cell does tells them apart: 'Edit' for a text or a drop-down, 'Press' for a button."""
+    if not cell.can_value or cell.readonly:
+        return False
+    if not windows.cls_of(uia.window_of(cell)).startswith("WindowsForms10"):
+        return True
+    try:
+        return cell.can_invoke and str(uia.pattern(cell, "older").CurrentDefaultAction).strip().casefold() in TO_EDIT
+    except Exception:
+        return False
+
+
+def cell_of(item: Item, column: str) -> Item:
+    """One cell of a row: the row has a number, and the column is called by its heading."""
+    row, table = item.node, next((p for p in _parents(item.node) if is_table(p)), None) if item.node is not None else None
+    parts = parts_of(row) if table is not None else []
+    if not parts:
+        raise ToolError(f"{item.text or 'This'} is no row of a table, so it has no column. Use the number of a row.")
+    names = column_names(table, len(parts))
+    if len(names) != len(parts):
+        raise ToolError("KIRO cannot tell which heading belongs to which column here, so nothing was changed.")
+    hits = [c for c, name in zip(parts, names) if plain_name(name) == plain_name(column)]
+    if len(hits) != 1:
+        raise ToolError(f"{'No column is' if not hits else f'{len(hits)} columns are'} called '{column}'. The columns are: {', '.join(map(repr, names)) or 'without names'}.")
+    cell = hits[0]
+    if cell.secret or cell.password:
+        raise ToolError(f"The column '{column}' is private, so only the user fills it in.")
+    if cell.kind in ("DataItem", "Custom", "Edit") and not can_change(cell):
+        raise ToolError(f"The column '{column}' cannot be changed here (it is read only, or a button, a link or a tick box), so nothing was changed.")
+    return Item(item.hwnd, describe(cell), cell.name, cell.kind, cell, cell.rect)
 
 
 def by_name(ctx: ToolContext, hwnd: int, name: str, kinds=None) -> Item:
@@ -754,6 +906,10 @@ def again(item: Item) -> uia.Node:
     old = item.node
     if old.kind == "Spinner" and now.kind == "ComboBox":
         now.kind = "Spinner"
+    if old.drawn:
+        shown.give_names([now], windows.root_of(item.hwnd))
+    if old.kind == "ComboBox" and now.name != old.name and uia.words_near(now) == (old.name or old.near):
+        now.name, now.real = old.name, old.real                     # only a message of the program got in the place of its label
     if now.runtime_id != old.runtime_id or now.pid != old.pid or now.kind != old.kind or now.name != old.name or now.real != old.real or \
             old.kind == "DataItem" and now.value != old.value:
         raise ToolError(f"{what} has changed" + (f" (it is '{now.name}' now)" if now.name != old.name and not old.quiet and now.kind in CAN_TELL else "") + " since it was read. Call read_window again.")
@@ -768,7 +924,7 @@ def again(item: Item) -> uia.Node:
             raise ToolError(f"There were {item.twins} things called {what}, and the number has changed since they were read. Call read_window again.")
     now.hint, now.quiet, now.over = old.hint or now.hint, old.quiet, old.over       # the hint is gone when something is in the field, but still says what the field is for
     now.near = "" if now.name else uia.words_near(now)
-    now.looked = True
+    now.looked, now.beside = True, "" if now.name else now.beside or old.beside
     if old.near and now.near and now.near != old.near:
         raise ToolError(f"The words next to {what} have changed since it was read ('{clip(now.near, 120)}' now). Call read_window again.")
     now.children = uia.children(now) if now.kind in (*targets.WRITTEN_ON, "ComboBox", "Spinner") else []

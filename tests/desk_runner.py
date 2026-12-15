@@ -72,6 +72,17 @@ def prepare(ctx, what: str, policy: dict):
     elif what == "covered while asking":                    # another window lies over it when KIRO asks, but not any more when it clicks
         real, calls = desktop._spot, []
         desktop._spot = lambda node: real(node) if calls.append(1) or len(calls) > 1 else {}
+    elif what == "stop in the last look at a drawn list":    # reading the picture takes a moment, and then Stop is pressed
+        from kiro.tools import shown
+        choose, look = ui_actions._choose_drawn, shown.give_names
+
+        def drawn(*a, **k):
+            shown.give_names = lambda *b, **c: (ctx.stop.set(), look(*b, **c))[1]
+            try:
+                return choose(*a, **k)
+            finally:
+                shown.give_names = look
+        ui_actions._choose_drawn = drawn
     elif what == "stop after the press":
         for module, name in ((ui_actions, "_start"), (ui_actions, "press")):
             real = getattr(module, name)

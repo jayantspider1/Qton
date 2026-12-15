@@ -3,12 +3,13 @@ program does not offer such a command.
 
 A command has a time limit: some programs only answer after the dialog that they opened is closed again.
 """
+import difflib
 import re
 import threading
 import time
 
-from . import old_controls, pictures, targets, ui_tree, uia, windows
-from .base import Cancelled, NotSure, ToolContext, ToolError
+from . import old_controls, pictures, shown, targets, ui_tree, uia, windows
+from .base import Cancelled, NotSure, ToolContext, ToolError, clip
 
 LIMIT = 3.0                     # seconds for one command
 APPEAR = 4.0                    # seconds for a menu or a list to open or to be filled
@@ -116,7 +117,7 @@ def post(node: uia.Node, main: int, arrow: bool = False) -> bool:
             _post_click(box, *node.middle)
             return True
         if "LISTBOX" in cls:
-            return old_controls.choose_at(box, *node.middle, node.name)
+            return old_controls.choose_at(box, *node.middle, node.name, node.drawn)
     if node.hwnd or node.kind not in ("MenuItem", "Button", "SplitButton", "Hyperlink") or node.size[0] <= 0 or \
             not windows.cls_of(main).startswith("WindowsForms10"):
         return False
@@ -223,7 +224,7 @@ def press(node: uia.Node, main: int = 0, ctx: ToolContext | None = None) -> str:
         p = uia.pattern(node, "select")
         if p is not None:
             return send(p.Select)
-    if node.kind == "CheckBox":
+    if node.kind == "CheckBox" or node.kind == "Button" and node.can_toggle and not node.can_invoke:
         p = uia.pattern(node, "toggle")
         if p is not None:
             return send(p.Toggle)
@@ -303,17 +304,25 @@ def _first(n: uia.Node, kinds) -> list[uia.Node]:
     return [x for c in n.children for x in _first(c, kinds)]
 
 
-def named(entries: list[uia.Node], name: str, where: str) -> uia.Node | None:
-    """The entry with exactly this name. Two of them: KIRO does not guess."""
+def named(entries: list[uia.Node], name: str, where: str, by_title: bool = False) -> uia.Node | None:
+    """The entry with exactly this name. Two of them: KIRO does not guess. by_title: an entry of several lines counts by its first line."""
     want = ui_tree.plain_name(name)
     hits = [e for e in entries if ui_tree.plain_name(e.name) == want or not e.name and ui_tree.plain_name(inner_text(e)) == want]
     hits = hits or [e for e in entries if e.kind in ("ListItem", "TreeItem") and ui_tree.plain_name(inner_text(e)) == want]
+    if by_title and not hits and len(want) > 2:
+        hits = [e for e in entries if e.kind in ("ListItem", "TreeItem") and lines_of(e)[:1] == [want]]
     if not hits:                                            # a row of a table: by one of its cells
         hits = [e for e in entries if e.kind in ("DataItem", "Custom") and (want in [ui_tree.plain_name(c) for c in ui_tree.cells(e)] or ui_tree.plain_name(" | ".join(ui_tree.cells(e))) == want)]
     unique = list({e.runtime_id or id(e): e for e in hits}.values())
     if len(unique) > 1:
         raise ToolError(f"{len(unique)} entries in {where} are called '{name}', so nothing was chosen. Open it, read it and use the number of the right one.")
     return unique[0] if unique else None
+
+
+def lines_of(e: uia.Node) -> list[str]:
+    """The texts inside an entry, from top to bottom."""
+    texts = [c for c in e.walk() if c is not e and c.kind == "Text" and c.name]
+    return [ui_tree.plain_name(c.name) for c in sorted(texts, key=lambda c: (c.rect[1] // 8, c.rect[0]))]
 
 
 def inner_text(e: uia.Node) -> str:
@@ -327,6 +336,8 @@ def names(entries: list[uia.Node], most: int = 40) -> str:
     rows = [e for e in entries if e.kind in targets.ROWS]
     if rows:                                                # cells can be private, and only read_window knows the names of the columns
         return f"{len(rows)} rows (read_window shows them)"
+    if any(e.drawn for e in entries):
+        entries = [e for e in entries if not shown.mute(e)]             # a technical name helps nobody
     seen = {e.name or inner_text(e): e for e in reversed(entries)}
     texts = [t for t in dict.fromkeys(e.name or inner_text(e) for e in entries) if t]
     return ", ".join(f"'{t}'" + (" (opens more)" if _opens_more(seen[t]) else "") for t in texts[:most]) + (f" and {len(texts) - most} more" if len(texts) > most else "")
@@ -631,12 +642,13 @@ def list_entry(ctx: ToolContext, node: uia.Node, path: list[str], also: bool, ju
         if chosen:
             return "", chosen[0], chosen[1]
     was_open = drop and any(c.kind == "ListItem" and visible_now(c) for c in uia.children(node))
-    hit = None
+    hit, seen = None, []
     for step, name in enumerate(path):
         parent_, last = hit or node, step == len(path) - 1
 
-        def look(parent_=parent_, name=name):
-            return named(_entries(parent_, kinds, drop), name, where)
+        def look(parent_=parent_, name=name, by_title=False):
+            seen[:] = _entries(parent_, kinds, drop)
+            return named(seen, name, where, by_title)
         found = look()
         if found is None and drop and not was_open:
             open_list(node)                                 # some lists are only filled when they are opened
@@ -645,12 +657,19 @@ def list_entry(ctx: ToolContext, node: uia.Node, path: list[str], also: bool, ju
         if found is None and inside_tree and parent_.can_expand and parent_.expand != 1:
             send(uia.pattern(parent_, "expand").Expand)
         if found is None:
-            found = by_property(parent_, name, where) or wait_for(ctx, look, APPEAR if drop or inside_tree else 1.0) or scroll_to(ctx, parent_, kinds, name, where)
+            found = by_property(parent_, name, where) or wait_for(ctx, lambda: look() or look(by_title=True), APPEAR if drop or inside_tree else 1.0)
+            if found is None or named([found], name, where) is None:            # only its first line: the whole list has to be seen first
+                first = found
+                found = scroll_to(ctx, parent_, kinds, name, where)
+                if found is None and any(len(lines_of(e)) > 1 for e in seen):
+                    found = scroll_to(ctx, parent_, kinds, name, where, True) or first and look(by_title=True)
         if found is None:
             have = _entries(parent_, kinds, drop)
+            said_in = [e for e in have if ui_tree.plain_name(name) in lines_of(e)]
             if drop:
                 close_list(node)
             raise ToolError(f"There is no '{name}' in {where}, so nothing was chosen. It has: {names(have) or 'nothing that Windows knows'}." +
+                            (f" '{name}' is only a line further down in: {names(said_in) or 'a private entry'}. Give the whole name when that one is meant." if said_in else "") +
                             (OTHER_TEXT if drop and _types_too(node) else " Give the full way when it is inside one of these." if any(map(_opens_more, have)) else ""))
         elif last:
             by_property(parent_, name, where)               # a second one of the same name can be further down
@@ -660,11 +679,15 @@ def list_entry(ctx: ToolContext, node: uia.Node, path: list[str], also: bool, ju
     hit = into_view(hit)
     if not hit.enabled:
         raise ToolError(f"'{path[-1]}' is grey, so it cannot be chosen now.")
+    if drop:
+        ctx.state["other_entries"] = [e.name or inner_text(e) for e in seen if not e.same(hit)]
     if judge:
         judge(hit)
     ctx.check_stop()
     p = uia.pattern(hit, "select")
-    if p is None and drop:
+    if hit.drawn and len(path) == 1 and is_older(node) is not None:     # the older kinds do not tell their program about a direct command
+        answer = _choose_drawn(ctx, node, hit, kinds, drop, also)
+    elif p is None and drop:
         p = uia.pattern(hit, "invoke")
         answer = send(p.Invoke) if p is not None else _no_command()
     elif p is None and hit.can_invoke:
@@ -703,6 +726,8 @@ def _older_list(ctx: ToolContext, node: uia.Node, name: str, also: bool, where: 
     if texts is None:
         return None
     hits = [i for i, t in enumerate(texts) if ui_tree.plain_name(t) == want]
+    if not hits and shown.by_the_program(texts):
+        return None                                         # their names are read in the picture
     if not hits and drop:                                   # some lists are only filled when they are opened
         opened = True
         old_controls.ask(node.hwnd, 0x14F, 1)               # CB_SHOWDROPDOWN
@@ -724,6 +749,20 @@ def _older_list(ctx: ToolContext, node: uia.Node, name: str, also: bool, where: 
             old_controls.ask(node.hwnd, 0x14F, 0)
 
 
+def _choose_drawn(ctx: ToolContext, node: uia.Node, hit: uia.Node, kinds, drop: bool, also: bool) -> str:
+    """By its place in the list, because its name only exists in the picture."""
+    place, there = next(((i, e) for i, e in enumerate(_entries(node, kinds, drop)) if e.same(hit)), (None, None))
+    count = old_controls.ask(node.hwnd, 0x146 if drop else 0x18B)
+    ctx.check_stop()                                        # reading the picture took a moment
+    if place is None or not count or place >= count or not shown.same_text(there.name, hit.name):
+        raise ToolError("The list changed while KIRO looked at it, so nothing was chosen. Read the window again.")
+    if drop:
+        old_controls.ask(node.hwnd, 0x14F, 0)               # CB_SHOWDROPDOWN: closed first, or the old choice comes back when it closes
+    if not (old_controls.choose_in_drop_down(node.hwnd, place) if drop else old_controls.choose_in_list(node.hwnd, place, also)):
+        raise NotSure("The program did not answer clearly when the entry was chosen. Look at the window.")
+    return ""
+
+
 def _types_too(node: uia.Node) -> bool:
     node.children = node.children or uia.children(node)
     return ui_tree.takes_text(node)
@@ -741,7 +780,7 @@ def is_older(node: uia.Node) -> bool | None:
 
 def _some(texts: list[str], most: int = 40) -> str:
     seen = [t for t in dict.fromkeys(texts) if t]
-    return ", ".join(f"'{t}'" for t in seen[:most]) + (f" and {len(seen) - most} more" if len(seen) > most else "")
+    return ", ".join(f"'{ui_tree.may_be_said(t, 'entry')}'" for t in seen[:most]) + (f" and {len(seen) - most} more" if len(seen) > most else "")
 
 
 def _no_command():
@@ -758,6 +797,9 @@ def _entries(node: uia.Node, kinds, drop: bool) -> list[uia.Node]:
                     out += [x for x in _first(uia.tree(h), kinds)]
                 except uia.Gone:
                     pass
+    shown.give_names(out)
+    if drop and any(e.drawn for e in out):
+        shown.name_the_chosen(out, node)
     return out
 
 
@@ -777,7 +819,7 @@ def by_property(node: uia.Node, name: str, where: str = "this list") -> uia.Node
     return hit if hit is not None and ui_tree.plain_name(hit.name) == ui_tree.plain_name(name) else None
 
 
-def scroll_to(ctx: ToolContext, node: uia.Node, kinds, name: str, where: str) -> uia.Node | None:
+def scroll_to(ctx: ToolContext, node: uia.Node, kinds, name: str, where: str, by_title: bool = False) -> uia.Node | None:
     """Page by page to the end, because there can be a second one of the same name. Then back to the place where it was."""
     p = uia.pattern(node, "scroll")
     if p is None:
@@ -791,7 +833,7 @@ def scroll_to(ctx: ToolContext, node: uia.Node, kinds, name: str, where: str) ->
             if ctx.stop.is_set():
                 raise Cancelled("Stopped by the user. Nothing was chosen.")
             time.sleep(0.04)
-            at, hit = p.CurrentVerticalScrollPercent, named(_entries(node, kinds, False), name, where)
+            at, hit = p.CurrentVerticalScrollPercent, named(_entries(node, kinds, False), name, where, by_title)
             if hit is not None:
                 view, height = p.CurrentVerticalViewSize or 100, node.size[1] or 1
                 whole = height * 100 / view                 # how far down it is in the whole list, so that the same one on two pages counts once
@@ -810,7 +852,7 @@ def scroll_to(ctx: ToolContext, node: uia.Node, kinds, name: str, where: str) ->
             return None
         p.SetScrollPercent(-1, places[0][1])
         time.sleep(0.1)
-        return named(_entries(node, kinds, False), name, where)
+        return named(_entries(node, kinds, False), name, where, by_title)
     except ToolError:
         raise
     except Exception:
@@ -889,19 +931,82 @@ def _number(node: uia.Node, text: str) -> float:
     return number
 
 
-def current(node: uia.Node) -> str:
-    """What is in the field now."""
+def cell_entry(cell: uia.Node, text: str) -> str:
+    """The entry of a drop-down inside a table. A table of Windows Forms takes every text, and only complains later with an error message. So the
+    cell is opened for a moment to see which entries it has. Any other cell takes the text as it is."""
+    if not windows.cls_of(uia.window_of(cell)).startswith("WindowsForms10"):
+        return text
+    if not ui_tree.can_change(cell):                        # a button or a link in a cell: opening it would press it
+        raise ToolError("This cell is nothing to write in, so nothing was changed.")
+    import win32gui
+    table, found = uia.window_of(cell), []
+
+    def drop_downs() -> list[int]:
+        inside = []
+        win32gui.EnumChildWindows(table, lambda h, _: inside.append(h) or True, None)
+        return [h for h in inside if "COMBOBOX" in windows.cls_of(h).upper() and win32gui.IsWindowVisible(h)]
+    for _ in range(2):                                      # the first time can also end what was open before
+        send(uia.pattern(cell, "invoke").Invoke)
+        time.sleep(0.15)
+        if found := drop_downs():
+            break
+    if not found:
+        return text
+    every = old_controls.entries(found[0], True) or []
+    want = ui_tree.plain_name(text)
+    hits = [e for e in every if ui_tree.plain_name(e) == want]
+    send(uia.pattern(cell, "invoke").Invoke)                # closes it again, as it was
+    if every and len(hits) != 1:
+        raise ToolError(f"There is no '{text}' in this cell, so nothing was chosen. It has: {', '.join(repr(clip(e, 60)) for e in every[:40])}.")
+    return hits[0] if hits else text
+
+
+def current(node: uia.Node, picture: bool = False) -> str:
+    """What is in the field now. picture: also when only the picture shows it, so a letter can be wrong. Good enough to compare, never to write."""
+    return _now(node, picture)[0]
+
+
+def _now(node: uia.Node, picture: bool) -> tuple[str, bool]:
+    """(what is in the field, was it read in the picture?)"""
     try:
         now = uia.refresh(node)
     except uia.Gone:
-        return ""
+        return "", False
     if now.kind == "Date":
-        return old_controls.get_date(now.hwnd) or now.value
+        return old_controls.get_date(now.hwnd) or now.value, False
     whole = date_field(now)
     if whole is not None:
-        return whole.value.split(" ")[0]
+        return whole.value.split(" ")[0], False
     now.children = uia.children(now) if now.kind in ("ComboBox", "Spinner") else []
-    return ui_tree.value_of(now)
+    now.near = node.near
+    if picture:
+        shown.give_names([now])
+    return ui_tree.value_of(now, picture), now.drawn
+
+
+def told(node: uia.Node) -> str:
+    """The value as the program says it, also when that is only a technical name."""
+    try:
+        return uia.refresh(node).value.strip()
+    except uia.Gone:
+        return ""
+
+
+def shows(node: uia.Node, entry: str, asked: str, others: list[str] = ()) -> bool:
+    """Does the drop-down show the entry that was chosen? entry: its whole text, asked: the words that it was chosen by, others: the other entries."""
+    have, drawn = _now(node, True)
+    have, plain = ui_tree.plain_name(have), ui_tree.plain_name
+    if not have:
+        return not entry
+    if have in (plain(entry), plain(ui_tree.may_be_said(entry)), plain(ui_tree.may_be_said(entry, "entry"))):
+        return True
+    others = [plain(o) for o in others]
+    if have == plain(asked):                                # a closed drop-down often shows only the first line of its entry
+        return not any(o == have or o.startswith(have + " ") for o in others)
+
+    def near(text: str) -> float:
+        return difflib.SequenceMatcher(None, have, text, False).ratio()
+    return drawn and shown.alike(have, plain(entry)) and all(near(o) < near(plain(entry)) for o in others)      # a letter can be wrong in a picture
 
 
 def is_on(node: uia.Node) -> bool | None:

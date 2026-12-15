@@ -8,7 +8,7 @@ import re
 import unicodedata
 
 PAY = ("kaufen", "jetzt kaufen", "bezahlen", "zahlen", "zahlungspflichtig", "bestellen", "bestellung", "spenden", "überweisen", "buchen", "payer", "acheter", "commander",
-       "achat", "réserver", "virement", "comprar", "pagar", "pago", "compra", "pedido", "donar", "transferir", "reservar", "acquista", "paga", "ordina", "compre",
+       "achat", "réserver", "prenota", "prenotare", "boeken", "virement", "comprar", "pagar", "pago", "compra", "pedido", "donar", "transferir", "reservar", "acquista", "paga", "ordina", "compre",
        "koop", "kopen", "betalen", "bestel", "खरीद", "ख़रीद", "भुगतान", "ऑर्डर", "पेमेंट", "दान करें", "बुक करें", "కొన", "చెల్లి", "ఆర్డర్", "పేమెంట్", "బుక్ చేయ", "কিনুন", "পেমেন্ট",
        "অর্ডার", "পরিশোধ", "বুক করুন")
 ACT = ("senden", "absenden", "löschen", "entfernen", "bestätigen", "zustimmen", "akzeptieren", "annehmen", "registrieren", "abonnieren", "teilen", "veröffentlichen", "hochladen",
@@ -37,7 +37,7 @@ PROGRAM_ACT = (
     "follow", "join", "leave", "weiterleiten", "antworten", "drucken", "anrufen", "transférer", "répondre", "imprimer", "appeler", "reenviar", "responder", "imprimir", "llamar", "inoltra", "rispondi",
     "stampa", "doorsturen", "beantwoorden", "afdrukken", "encaminhar",
     # contracts
-    "cancel subscription", "cancel membership", "cancel order", "cancel booking", "cancel appointment", "cancel account", "cancel plan", "kündigen", "stornieren", "résilier", "annuler la commande",
+    "cancel subscription", "cancel membership", "cancel order", "cancel booking", "complete booking", "finish booking", "place booking", "make booking", "make a booking", "finalise booking", "finalize booking", "cancel appointment", "cancel account", "cancel plan", "kündigen", "stornieren", "résilier", "annuler la commande",
     "cancelar suscripción", "make public", "public", "go public", "flash", "firmware", "burn", "discharge", "admit", "prescribe", "abgeben", "einreichen", "soumettre", "déposer", "valider", "presentar",
     "inviare", "indienen", "enrol", "enroll", "apply now", "vote", "file claim", "claim", "schedule")
 PROGRAM_PAY = ("renew", "top up", "top-up", "withdraw", "bid", "bid now", "rent", "add funds", "deposit", "refund", "invest", "sell", "trade", "tip", "recharge", "lease", "hire", "redeem", "settle",
@@ -52,10 +52,11 @@ WARNING = ("are you sure", "cannot be undone", "can't be undone", "can not be un
 # how much or how far: 'Delete' and 'Delete everything' are not the same question
 HOW_MUCH = ("all", "every", "everyone", "everybody", "everything", "whole", "entire", "completely", "for good", "admin", "administrator", "system", "disk", "drive", "hard disk", "folder", "account", "database",
             "usd", "eur", "inr", "gbp", "rs", "dollar", "dollars", "euro", "euros", "rupees", "pounds", "alle", "alles", "allen", "ganze", "tous", "toutes", "tout", "todo", "todos", "todas", "tutti", "tutto")
+BOOK = re.compile(r"book(?!\w|[ -](?:titles?|lists?|clubs?|details?|reviews?|info|information|covers?|shelf|shelves|views?|mode|names?|search|store|shop|authors?|chapters?|pages?|settings|format|type|icon|value|keeping|keeper|reader|antiqua)(?!\w)| \d+(?: of \d+)?$)")      # 'Book' on a button binds you; 'Book title' is a book
 FORMAT_DISK = re.compile(r"(?<!\w)format(?!\w).{0,40}(?:drive|disk|usb|volume|sd card|(?<!\w)[a-z]:)")
 TURNED = re.compile("[\u202a-\u202e\u2066-\u2069\u200e\u200f]")           # signs that let a text be shown from right to left
 SECRET = ("password", "passcode", "passphrase", "otp", "pin", "cvv", "cvc", "csc", "2fa", "mfa", "totp", "security code", "verification code", "one time code", "one-time code", "login code",
-          "auth code", "authentication code", "pass word", "pass code", "secret answer", "security answer", "secret question", "master key", "mtan", "tan code", "tan number", "tan-nummer", "geheimzahl", "recovery code", "backup code", "secret key", "api key", "access token", "private key", "seed phrase", "recovery phrase",
+          "auth code", "authentication code", "pass word", "pass code", "secret answer", "security answer", "secret question", "master key", "mtan", "tan code", "tan number", "tan-nummer", "geheimzahl", "recovery code", "backup code", "door code", "gate code", "entry code", "access code", "alarm code", "unlock code", "secret key", "api key", "access token", "private key", "seed phrase", "recovery phrase",
           "passwort", "kennwort", "sicherheitscode", "prüfcode", "mot de passe", "code de sécurité", "contraseña", "clave", "código de seguridad", "senha", "parola d'ordine", "wachtwoord",
           "पासवर्ड", "ओटीपी", "पिन", "गुप्त", "పాస్వర్డ్", "ఓటీపీ", "పిన్", "পাসওয়ার্ড", "ওটিপি", "পিন")
 BANK = ("card number", "credit card", "debit card", "iban", "account number", "card no", "card nr", "account no", "account nr", "konto nr", "kontonr", "sort code", "routing number", "ifsc", "upi", "kreditkarte", "kartennummer", "kontonummer", "carte bancaire",
@@ -76,14 +77,22 @@ def plain(text: str) -> str:
     return re.sub(r"(?<!\w)\w(?:[ ._*-]\w){2,}(?!\w)", lambda m: "\0" + re.sub(r"[ ._*-]", "", m.group()) + "\0", t)
 
 
+def _plurals(words_: tuple) -> tuple:
+    """'PINs', 'Account numbers', 'Passwords' too."""
+    return (*words_, *(w + "s" for w in words_ if w.isascii() and w[-1].isalpha() and not w.endswith("s") and w != "pin"))       # 'Map pins' are no PINs
+
+
+_SECRET, _BANK, _PERSONAL = _plurals(SECRET), _plurals(BANK), _plurals(PERSONAL)
+
+
 def private(said: str, name: str = "", autocomplete: str = "") -> str:
     """What kind of field only you fill in: 'personal' (identity papers), 'secret' (passwords, codes) or 'bank'. '' = a normal field.
     'said' went through plain() already, 'name' is what the programmer calls the field."""
-    if found(said, PERSONAL):
+    if found(said, _PERSONAL):
         return "personal"
-    if found(said, SECRET) or SECRET_NAME.search(plain(name)) or SECRET_FILL.search(autocomplete):
+    if found(said, _SECRET) or SECRET_NAME.search(plain(name)) or SECRET_FILL.search(autocomplete) or re.search(r"\bPINs\b|(?i:\byour pins\b)", name):
         return "secret"
-    return "bank" if found(said, BANK) or BANK_FILL.search(autocomplete) else ""
+    return "bank" if found(said, _BANK) or BANK_FILL.search(autocomplete) else ""
 
 
 def apart(text: str) -> str:

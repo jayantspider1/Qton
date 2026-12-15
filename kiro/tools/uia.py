@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from . import old_controls, windows
 from ..privacy import known
+from ..security.words import BANK, PERSONAL, SECRET, plain, private
 
 SECONDS = 4                 # a program that does not answer in this time is treated as not readable
 KINDS = {50000: "Button", 50001: "Calendar", 50002: "CheckBox", 50003: "ComboBox", 50004: "Edit", 50005: "Hyperlink", 50006: "Image",
@@ -28,7 +29,7 @@ PATTERNS = {"invoke": (10000, "IUIAutomationInvokePattern"), "value": (10002, "I
             "scroll": (10004, "IUIAutomationScrollPattern"), "into_view": (10017, "IUIAutomationScrollItemPattern"),
             "realize": (10020, "IUIAutomationVirtualizedItemPattern"), "container": (10019, "IUIAutomationItemContainerPattern"),
             "selection": (10001, "IUIAutomationSelectionPattern"),
-            "text": (10014, "IUIAutomationTextPattern")}
+            "text": (10014, "IUIAutomationTextPattern"), "older": (10018, "IUIAutomationLegacyIAccessiblePattern")}
 _lock = threading.Lock()
 _made: dict = {}
 
@@ -108,6 +109,10 @@ class Node:
     looked: bool = False                # the words next to it and in it were looked for already
     real: str = ""                      # the name as the program gives it. Only to compare and to show it to the user: 'name' can be without a private part
     over: str = ""                      # for a field inside a table: the names of its columns
+    kind_name: str = ""                 # what all entries of its list are called, when 'name' is the words inside this one
+    drawn: bool = False                 # its name was read in the picture, because Windows only knows a technical one
+    risky: str = ""                     # what was read there looks like private data (a long number)
+    beside: str = ""                    # for a field without a name: other words that could mean it. Only to find out that it is private
 
     @property
     def size(self) -> tuple[int, int]:
@@ -205,9 +210,57 @@ def _tree(el, parent=None, depth=0) -> Node:
         except Exception:
             kids = []
         n.children = [_tree(k, n, depth + 1) for k in kids]
-        _visible_name(n)
-        if n.kind == "ComboBox" and any(c.kind == "Spinner" for c in n.children):
-            n.kind = "Spinner"              # the number field of Windows Forms calls itself a drop-down
+        _finish(n)
+    return n
+
+
+def _finish(n: Node):
+    _visible_name(n)
+    _one_name_for_all(n)
+    if n.kind == "ComboBox" and any(c.kind == "Spinner" for c in n.children):
+        n.kind = "Spinner"                  # the number field of Windows Forms calls itself a drop-down
+
+
+def open_drop_downs(hwnd: int) -> set[int]:
+    """The older drop-downs in this window (or this one itself) whose list is open now."""
+    import win32gui
+    found = [hwnd]
+    try:
+        win32gui.EnumChildWindows(hwnd, lambda h, _: found.append(h) or True, None)
+    except Exception:
+        pass
+    return {h for h in found if "COMBOBOX" in windows.cls_of(h).upper() and win32gui.IsWindowVisible(h) and old_controls.ask(h, 0x157) == 1}        # CB_GETDROPPEDSTATE
+
+
+def _beside_open_lists(el, open_: set[int], parent=None, depth=0) -> Node:
+    """Like _tree, for a window with an open drop-down of an older kind. Windows says that all windows of the PC are parts of such a drop-down, also the
+    one that it is in and open lists of other programs. So reading everything at once would never come to an end, and only its own list is a part of it."""
+    import win32gui
+    n = _node(el, parent)
+    if n.hwnd not in open_ and not any(n.hwnd and win32gui.IsChild(n.hwnd, h) for h in open_):
+        try:
+            return _tree(el.BuildUpdatedCache(_made[7]), parent, depth)
+        except Exception:
+            if n.hwnd:
+                raise
+    if depth < 60:
+        found = el.FindAllBuildCache(2, _made["api"].ControlViewCondition, _made[1])
+        its_list = old_controls.list_of(n.hwnd) if n.hwnd in open_ else 0
+        for i in range(found.Length):
+            k = found.GetElement(i)
+            try:
+                h, process = int(k.CachedNativeWindowHandle or 0), k.CurrentProcessId
+            except Exception:
+                continue                                    # it is gone
+            if n.hwnd not in open_:
+                mine = not h or windows.root_of(h) != h
+            elif h:
+                mine = h == its_list and not windows.closed_to_kiro(h) or bool(win32gui.IsChild(n.hwnd, h))
+            else:
+                mine = process == windows.process_of(n.hwnd)[0]
+            if mine:
+                n.children.append(_beside_open_lists(k, open_, n, depth + 1))
+        _finish(n)
     return n
 
 
@@ -218,12 +271,38 @@ def _visible_name(n: Node):
     """Some programs call an entry 'Shop.Country' or 'Country { Code = IN, Name = India }', and on the screen stands 'India'. Then that is its name.
     But 'plan.docx' stays 'plan.docx' when that stands on the screen."""
     if n.kind in ("ListItem", "TreeItem") and TECHNICAL.search(n.name):
-        seen = " ".join(c.name for k in n.children if k.kind != n.kind for c in k.walk() if c.kind == "Text" and c.name)
-        n.name = seen[:400] if seen and n.name not in seen else n.name
+        seen = _words_inside(n)
+        if seen and n.name not in seen:
+            n.name, n.kind_name = seen, n.name
+
+
+def _words_inside(n: Node) -> str:
+    return " ".join(c.name for k in n.children if k.kind != n.kind for c in k.walk() if c.kind == "Text" and c.name)[:400]
+
+
+A_CLASS = re.compile(r"[A-Z]\w*")
+
+
+def _one_name_for_all(of: Node):
+    """All entries are called 'Helper', and on the screen stands 'Ida Holm', 'Per Dahl'? Then 'Helper' is only the kind of thing that they are.
+    Windows' own older lists always tell the real text, so there the name stays."""
+    entries = [c for c in of.children if c.kind in ("ListItem", "TreeItem")]
+    if len(entries) < 2 or of.hwnd or len({c.name for c in entries}) > 1 or not A_CLASS.fullmatch(entries[0].name):
+        return
+    seen = [_words_inside(c) for c in entries]
+    told, kind = [s for s in seen if s], entries[0].name        # a long list does not have the words of the entries that nobody sees yet
+    if len(set(told)) > 1 and not any(kind in s for s in told):
+        for c, s in zip(entries, seen):
+            if s:
+                c.name, c.kind_name = s, kind
 
 
 NEEDS_WORDS = {"Edit", "ComboBox", "Spinner", "Slider", "Date", "Document"}
 TABLES = {"Table", "DataGrid", "List", "Tree"}
+
+
+def _needs_words(n: Node) -> bool:
+    return n.kind in NEEDS_WORDS or (n.kind == "List" or n.kind == "Button" and n.can_toggle) and not n.name
 
 
 def name_fields(root: Node):
@@ -237,8 +316,15 @@ def name_fields(root: Node):
 def _name_fields(root: Node, everything: list):
     """Many fields have no name of their own, only words in front of them or above them. Then these words are noted in 'near'."""
     words = [n for n in everything if n.kind == "Text" and any(c.isalnum() for c in n.name) and n.size[0] > 0 and not n.offscreen]
-    fields = [n for n in everything if n.kind in NEEDS_WORDS and n.size[0] > 0]
+    fields = [n for n in everything if _needs_words(n) and n.size[0] > 0]
+    every_word, home = words, {id(w): _entry_of(w) for w in words}
+
+    def for_field(f: Node) -> list[Node]:
+        """Writing on another button or in another entry is no label of this field. But the heading that a part of the window is opened with is."""
+        above = list(_above(f))
+        return [w for w in every_word if (h := home[id(w)]) is None or any(h is a for a in above) or h.kind == "Button" and h.can_toggle and any(h.parent is a for a in above)]
     for f in fields:
+        words = for_field(f)
         f.looked = True
         if f.kind in HINTED and not f.value and f.size[1] < 200:
             mine = [w for w in words if not w.inside and w.parent is not f and w.rect[0] >= f.rect[0] - 2 and w.rect[1] >= f.rect[1] - 2 and
@@ -251,9 +337,14 @@ def _name_fields(root: Node, everything: list):
         for f in t.walk() if heads else ():
             if f.kind in NEEDS_WORDS:
                 f.over = " | ".join(h.name for h in heads if over(h, f))[:200]
-    words = [w for w in words if not w.inside]
+    every_word = [w for w in every_word if not w.inside]
     for f in fields:
-        if f.name or f.kind == "Document" and len(fields) > 1:
+        words = for_field(f)
+        # Windows Forms names a drop-down after the label that comes before it in the program, also when that is a message somewhere else ("Saved.").
+        # A private name stays: it can only make KIRO more careful
+        same = [w for w in words if w.name == f.name] if f.kind == "ComboBox" and f.hwnd else []
+        lent = same and not any(_next_to(w, f, fields) for w in same) and not private(plain(f.name), f.name)
+        if f.name and not lent or f.kind == "Document" and len(fields) > 1:
             continue
         above = f.parent
         while above is not None and above.kind in NEEDS_WORDS | {"Custom"} and not f.near:
@@ -262,22 +353,69 @@ def _name_fields(root: Node, everything: list):
             above = above.parent
         if f.near:
             continue
-        left, top, right, bottom = f.rect
-        best = None
-        for w in words:
-            a, b, c, d = w.rect
-            together = min(d, bottom) - max(b, top)
-            if together >= 0.5 * min(d - b, bottom - top) and a < left and c <= left + 8:                    # in front of it
-                between = any(g is not f and g.rect[0] >= c - 8 and g.rect[2] <= left + 8 and min(g.rect[3], bottom) - max(g.rect[1], top) > 0 for g in fields)
-                score = left - c if not between else None
-            elif 0 <= top - d + 4 <= 1.2 * (bottom - top) + 8 and a < right and c > left and abs(a - left) < 60:      # above it
-                score = 400 + top - d
-            else:
-                score = None
-            if score is not None and (best is None or score < best[0]):
-                best = score, w.name
-        if best:
-            f.near = best[1].strip(" :*")[:120]
+        best = _nearest(f, words, fields)
+        if best and lent:
+            f.name = best
+        elif best:
+            f.near = best
+        if not lent:
+            around = [_nearest(f, every_word, fields)]
+            for a in _above(f):                             # the name of the part of the window that holds only this field, or says 'PIN' for all of them
+                if a.kind in ("Group", "Pane", "Custom", "TabItem") and a.name and (_only_private(a.name) or a.kind != "TabItem" and sum(1 for x in a.walk() if x.kind in NEEDS_WORDS and x.parent.kind not in NEEDS_WORDS) == 1):
+                    around.append(a.name[:120])
+            f.beside = " | ".join(dict.fromkeys(x for x in around if x and x != f.near))
+
+
+FILLING = {"", "s", "code", "codes", "number", "numbers", "your", "my", "new", "old", "all", "the"}
+
+
+def _only_private(name: str) -> bool:
+    """'PIN', 'PIN codes', 'Your passwords', but not 'Password options'."""
+    text = plain(name)
+    left = re.sub("|".join(rf"(?<!\w){re.escape(w)}s?(?!\w)" for w in sorted((*SECRET, *BANK, *PERSONAL), key=len, reverse=True)), " ", text)
+    return left != text and {w.strip(".:*()") for w in left.split()} <= FILLING
+
+
+def _nearest(f: Node, words: list[Node], fields: list[Node]) -> str:
+    """The words in front of a field, or above it."""
+    left, top, right, bottom = f.rect
+    best = None
+    for w in words:
+        a, b, c, d = w.rect
+        together = min(d, bottom) - max(b, top)
+        if together >= 0.5 * min(d - b, bottom - top) and a < left and c <= left + 8:                    # in front of it
+            between = any(g is not f and g.rect[0] >= c - 8 and g.rect[2] <= left + 8 and min(g.rect[3], bottom) - max(g.rect[1], top) > 0 for g in fields)
+            score = left - c if not between else None
+        elif 0 <= top - d + 4 <= 1.2 * (bottom - top) + 8 and a < right and c > left and abs(a - left) < 60:      # above it
+            score = 400 + top - d
+        else:
+            score = None
+        if score is not None and (best is None or score < best[0]):
+            best = score, w.name
+    return best[1].strip(" :*")[:120] if best else ""
+
+
+def _next_to(w: Node, f: Node, fields: list[Node]) -> bool:
+    """Do these words stand right beside the field, on any side? Then they can really be its label."""
+    (a, b, c, d), (left, top, right, bottom) = w.rect, f.rect
+    high = bottom - top
+    if min(d, bottom) - max(b, top) >= 0.5 * min(d - b, high):
+        low, end = (c, left) if c <= left + 8 else (right, a)
+        between = any(g is not f and g.rect[0] >= low - 8 and g.rect[2] <= end + 8 and min(g.rect[3], bottom) - max(g.rect[1], top) > 0 for g in fields)
+        return not between and (c <= left + 8 or a - right <= 3 * high)
+    return min(c, right) > max(a, left) and -4 <= max(top - d, b - bottom) <= 0.8 * high
+
+
+def _above(n: Node):
+    """Everything that this is inside of."""
+    while n.parent is not None:
+        n = n.parent
+        yield n
+
+
+def _entry_of(n: Node) -> Node | None:
+    """The entry or button that this is a part of."""
+    return next((a for a in _above(n) if a.kind in ("ListItem", "TreeItem", "Button", "MenuItem", "TabItem")), None)
 
 
 def over(heading: Node, cell: Node) -> bool:
@@ -290,17 +428,19 @@ def words_near(node: Node) -> str:
     """The same for one element that was not read together with its window (the field with the keyboard). Its hint is noted too, also when the
     field has a name: a field 'Entry' with the hint 'PIN' is for a PIN."""
     hwnd = window_of(node)
-    if node.kind not in NEEDS_WORDS or not hwnd:
+    if not _needs_words(node) or not hwnd:
         return ""
     try:
         root = tree(windows.root_of(hwnd))
     except Gone:
         return ""
     node.looked = True
-    same = next((n for n in root.walk() if n.kind == node.kind and n.rect == node.rect and n.name == node.name), None)
+    same = next((n for n in root.walk() if n.kind == node.kind and n.rect == node.rect and (n.name == node.name or n.runtime_id and n.runtime_id == node.runtime_id)), None)
     if same is None:
         return ""
-    node.hint, node.over = same.hint or node.hint, same.over
+    node.hint, node.over, node.beside = same.hint or node.hint, same.over, same.beside
+    if same.name != node.name:
+        return same.name
     return same.near
 
 
@@ -312,21 +452,56 @@ def refresh(node_or_el) -> Node:
         n = _node(el.BuildUpdatedCache(_made[1]))
     except Exception as e:
         raise Gone(str(e)) from None
-    if n.kind in ("ListItem", "TreeItem") and TECHNICAL.search(n.name):
+    if n.kind in ("ListItem", "TreeItem") and (TECHNICAL.search(n.name) or getattr(node_or_el, "kind_name", "") == n.name != ""):
         n.children = children(n)
         _visible_name(n)
+        if not TECHNICAL.search(n.name) and (seen := _words_inside(n)) and n.name not in seen:
+            n.kind_name, n.name = n.name, seen
     return n
+
+
+def chosen_in(n: Node) -> list[Node]:
+    """The entries that are chosen in a closed list."""
+    p = pattern(n, "selection")
+    try:
+        found = p.GetCurrentSelection()
+        chosen = [refresh(found.GetElement(i)) for i in range(min(found.Length, 5))]
+    except Exception:
+        return []
+    for c in chosen:
+        if A_CLASS.fullmatch(c.name) and not n.hwnd and c.name.casefold() in (n.name or n.near).casefold():        # 'Helper' = 'Helper'?
+            c.children = children(c)
+            seen = _words_inside(c)
+            if seen and c.name not in seen:
+                c.name, c.kind_name = seen, c.name
+    return chosen
 
 
 def tree(hwnd: int) -> Node:
     """A window with everything in it."""
     api, _ = _client()
     try:
-        root = _tree(api.ElementFromHandleBuildCache(hwnd, _made[7]))
+        open_ = open_drop_downs(hwnd)
+        root = _beside_open_lists(api.ElementFromHandleBuildCache(hwnd, _made[1]), open_) if open_ else _tree(api.ElementFromHandleBuildCache(hwnd, _made[7]))
     except Exception as e:
         raise Gone(str(e)) from None
     name_fields(root)
     return root
+
+
+def labels(hwnd: int) -> list[str]:
+    """Only the names of the things in a window, quicker than tree(). Never what stands in a field."""
+    api, dll = _client()
+    if open_drop_downs(hwnd):                               # everything below such a window would be every window of the PC
+        return [n.name for n in tree(hwnd).walk() if n.name]
+    ask = api.CreateCacheRequest()
+    ask.TreeFilter = api.ControlViewCondition
+    ask.AddProperty(30005)
+    try:
+        every = api.ElementFromHandle(hwnd).FindAllBuildCache(4, api.ControlViewCondition, ask)
+        return [str(n) for i in range(min(every.Length, 3000)) if (n := every.GetElement(i).CachedName)]
+    except Exception as e:
+        raise Gone(str(e)) from None
 
 
 def at(x: int, y: int) -> Node | None:
@@ -360,7 +535,8 @@ def children(node: Node) -> list[Node]:
     """What is in the element now."""
     _client()
     try:
-        return _tree(node.el.BuildUpdatedCache(_made[7])).children
+        open_ = open_drop_downs(node.hwnd) if node.hwnd else ()
+        return (_beside_open_lists(node.el.BuildUpdatedCache(_made[1]), open_) if open_ else _tree(node.el.BuildUpdatedCache(_made[7]))).children
     except Exception:
         return []
 

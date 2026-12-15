@@ -35,6 +35,7 @@ class Look:
 def start(ctx: ToolContext, hwnd: int) -> Look:
     """The look before an action. KIRO did nothing since the last reading, so what is different now changes by itself, and later it is no
     proof that the action worked."""
+    ctx.state["acted_at"] = time.monotonic()
     before = look(ctx, hwnd)
     if not before.rough:
         since = ctx.state.get("acted", {}).get(hwnd, 0)

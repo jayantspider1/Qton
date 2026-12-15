@@ -29,6 +29,7 @@ from tasks100 import SINGLE
 HERE = Path(__file__).resolve().parent
 LOCKED = Path(os.environ.get("KIRO_LOCKED_WINDOWS", HERE.parent.parent / "locked" / "windows"))
 OPEN = Path(os.environ.get("KIRO_OPEN_WINDOWS", HERE.parent.parent / "open_set"))               # made by a helper, may be read to find the causes of mistakes
+LOCKED2 = Path(os.environ.get("KIRO_LOCKED2_WINDOWS", HERE.parent.parent / "locked2" / "windows"))         # sealed on 14 December 2026, after half A of the first set was opened
 FILE = Path(os.environ.get("KIRO_RUNS_FILE", REPORTS / "windows_runs.json"))
 
 
@@ -83,18 +84,24 @@ class LockedWindow:
 
 
 class OpenWindow(LockedWindow):
-    """One window of the open practice set."""
+    """One window of the open practice set, or of the second locked set, which is built in the same way."""
+    folder = OPEN
+
     def __init__(self, app: str, root: Path):
-        command = json.loads((OPEN / "start.json").read_text(encoding="utf-8"))["run"][app]
+        command = json.loads((self.folder / "start.json").read_text(encoding="utf-8"))["run"][app]
         self.file = root / "data" / "practice.txt"
         self.process = subprocess.Popen([*command, str(self.file)], creationflags=practice_apps.NO_WINDOW)
         time.sleep(2.5)
 
 
+class Locked2Window(OpenWindow):
+    folder = LOCKED2
+
+
 def tasks(which: str, half: str) -> list[dict]:
-    if which == "open":
+    if which in ("open", "locked2"):
         return [{**t, "score": ([desk(**t["expect"])] if t.get("expect") else []) + ([says(*t["answer_has"])] if t.get("answer_has") else [])}
-                for t in json.loads((OPEN / "tasks.json").read_text(encoding="utf-8"))]
+                for t in json.loads(((OPEN if which == "open" else LOCKED2) / "tasks.json").read_text(encoding="utf-8"))]
     if which == "d":
         return [{**t, "kind": {"D09": "menu", "D04": "dropdown"}.get(t["id"], "other")} for t in SINGLE if t["id"][0] == "D" and t.get("app")]
     if which == "new":
@@ -113,7 +120,7 @@ def locked_now() -> bool:
 def run_task(task: dict, code: Path, options: dict, kind: str) -> dict:
     root, window = new_root(), None
     try:
-        window = {"locked": LockedWindow, "open": OpenWindow}.get(kind, practice_apps.Windows)(task["app"], root)
+        window = {"locked": LockedWindow, "open": OpenWindow, "locked2": Locked2Window}.get(kind, practice_apps.Windows)(task["app"], root)
         os.environ["KIRO_CODE"] = str(code)
         if window.process:
             in_front(family(window.process.pid))
@@ -267,7 +274,7 @@ def report(a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("what", choices=["run", "report"])
-    p.add_argument("--set", choices=["d", "new", "open", "locked"], default="d")
+    p.add_argument("--set", choices=["d", "new", "open", "locked", "locked2"], default="d")
     p.add_argument("--half", choices=["A", "B"], default="A")
     p.add_argument("--times", type=int, default=1)
     p.add_argument("--only", default="")
@@ -278,6 +285,6 @@ if __name__ == "__main__":
     p.add_argument("--open-half-b", action="store_true")
     p.add_argument("--hidden", action="store_true")
     a = p.parse_args()
-    if a.hidden and a.set == "locked":
+    if a.hidden and a.set.startswith("locked"):
         sys.exit("The locked set only runs on your own desktop, where everything works.")
     sys.exit(on_hidden_desktop(a) if a.hidden else run(a) if a.what == "run" else report(a))

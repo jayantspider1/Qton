@@ -1,12 +1,74 @@
 # KIRO Pro
 
-A self-improving personal agent for your Windows PC. It plans and does tasks (files, folders, apps,
-commands, websites, research), checks its own work, asks you before anything risky, and **learns from
-your corrections** so it does not repeat a mistake.
+<p align="center">
+  <img src="images/kiro_window.png" alt="The KIRO Pro window" width="820">
+</p>
 
-Built from `self_improving_agent_blueprint.pdf` (sections 01-11): core loop + Windows PC control + learning engine +
-security layer + desktop window. **This is version 2.1, phase 1** (12 December 2026): it reads and uses Windows programs directly
-(menus, lists, dates, tables) and says honestly when it is not sure that a step worked. Results and limits: `docs/REPORT_V2.1_phase1.md`. Android, voice and fine-tuning come later.
+<p align="center">
+  <b>A self-improving personal agent for your Windows PC, running on your own Claude account.</b>
+</p>
+
+<p align="center">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.1.1-blue">
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6">
+  <img alt="Python" src="https://img.shields.io/badge/python-3.12-3776AB">
+  <img alt="Licence" src="https://img.shields.io/badge/licence-MIT-green">
+</p>
+
+KIRO Pro plans and does tasks on your PC (files, folders, programs, commands, websites, research), checks its own work,
+asks you before anything risky, and **learns from your corrections** so it does not repeat a mistake.
+
+## Highlights
+
+- **Safety in code, not in the prompt.** What KIRO may do without asking, what it must ask about and what it never does is
+  decided by Python rules outside the model. KIRO cannot change its own rules, code or settings.
+- **Honest results.** Python checks the result on the PC (is the file there, does it open). KIRO says "not sure" when it cannot tell.
+- **Learning you control.** A correction becomes a lesson only after you approve it. Lessons are found by meaning, on the PC.
+- **Uses Windows programs.** Menus, drop-down lists, tables, dates and sliders by direct commands, with a picture of one
+  window only and private fields covered before anything is sent.
+- **Private data stays private.** Passwords, card and account numbers are hidden from the model. KIRO never types passwords or one-time codes.
+
+## Testing
+
+1,178 automated tests run without using Claude. Practice programs with made-up data measure how well KIRO handles real
+Windows windows:
+
+<p align="center"><img src="images/practice_programs.png" alt="Practice programs" width="760"></p>
+
+## Requirements
+
+- Windows 10 or 11
+- Python 3.12
+- Your own **Claude Pro or Max** account. You sign in yourself in KIRO's settings; KIRO never sees or stores your credentials.
+- About 600 MB of disk space for packages and the small language model
+
+## Quick start
+
+```powershell
+git clone https://github.com/jayantspider1/KIRO-Pro.git
+cd KIRO-Pro
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+.\start_kiro.bat
+```
+
+Then open **Settings -> Sign in with Claude** and sign in with your own account. The full user guide follows below.
+
+## Versions
+
+Every version is a git tag, from `v1.0.0` (11 December 2026) to `v2.1.1` (15 December 2026). What changed in each one:
+[CHANGELOG.md](CHANGELOG.md).
+
+## About this repository
+
+- This public copy holds the code, the tests and the practice programs. Plans, reports and raw measurement records are
+  not included, so the `docs/` files named in the guide are missing.
+- KIRO Pro is a personal project. It is not affiliated with Anthropic, and it is not related to Amazon's coding tool "Kiro".
+  It uses the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python); use it under Anthropic's terms for your plan.
+- Licence: [MIT](LICENSE).
+
+---
+
+# User guide
 
 ## Start
 
@@ -199,6 +261,8 @@ chats are saved, reopened and continued in the same conversation; a lost convers
 and the Analytics numbers compared with a direct count in the database.
 
 ## Versions
+
+The complete list is in [CHANGELOG.md](CHANGELOG.md).
 
 - **1.1 (11 December 2026), stabilization:** four security gaps closed, second lock for KIRO's own files, real Stop, one
   window, clean closing, folders from Windows, `preview_file`, honest results. Details: `docs/PLAN_V1.1_V1.2.md`.
